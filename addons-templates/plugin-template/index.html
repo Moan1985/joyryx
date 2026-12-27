@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>My Plugin</title>
+<script src="rally-plugin://sdk/joyryx.js"></script>
+<style>
+  body { margin: 0; background: #06080C; color: #EEF1F6; font-family: "Segoe UI", sans-serif; padding: 6vh 6vw; }
+  .item { padding: 14px 18px; margin: 6px 0; border-radius: 12px; background: #10151D; border: 2px solid transparent; }
+  .item.on { border-color: var(--accent, #5CF2C4); }
+</style></head>
+<body>
+  <h1>Hello from my plugin</h1>
+  <p>Up and down to move, A to play, B to go back.</p>
+  <div id="list"></div>
+<script>
+  let games = [], sel = 0;
+  function draw() {
+    const list = document.getElementById('list'); list.innerHTML = '';
+    games.slice(0, 12).forEach((g, i) => { const d = document.createElement('div'); d.className = 'item' + (i === sel ? ' on' : ''); d.textContent = g.title; list.appendChild(d); });
+  }
+  // 1. Add an item to Joyryx's Guide
+  Joyryx.guide.add({ id: 'open', title: 'My plugin', desc: 'Opens my page' });
+  // 2. When it's picked, load data and show this page full screen
+  Joyryx.on('guide', async () => { games = await Joyryx.games.list(); sel = 0; draw(); Joyryx.page.show(); });
+  // 3. Controller buttons arrive as 'input' events while the page is showing
+  Joyryx.on('input', (e) => {
+    if (e.key === 'up') sel = Math.max(0, sel - 1);
+    if (e.key === 'down') sel = Math.min(games.length - 1, sel + 1);
+    if (e.key === 'a' && games[sel]) Joyryx.games.launch(games[sel].id);   // needs "games:launch"
+    if (e.key === 'b') Joyryx.page.close();
+    draw();
+  });
+  Joyryx.on('theme', (t) => document.documentElement.style.setProperty('--accent', t.accent));
+</script></body></html>

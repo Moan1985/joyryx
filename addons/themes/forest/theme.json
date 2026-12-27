@@ -1,0 +1,17 @@
+{
+  "id": "forest",
+  "version": "1.0.0",
+  "author": "JOYRYX",
+  "name": "Forest",
+  "description": "Deep greens with a slow aurora.",
+  "colors": {
+    "accent": "#5BD68A",
+    "glow": "#2E8B57",
+    "bg": "#040A07"
+  },
+  "font": "",
+  "background": {
+    "dynamic": "flow"
+  },
+  "css": "theme.css"
+}

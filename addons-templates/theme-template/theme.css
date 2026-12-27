@@ -1,0 +1,17 @@
+/* Your theme's CSS. Joyryx loads it after its own styles, so anything here wins.
+   Images and fonts next to this file can be used with url("my-image.png").
+
+   Handy places to start:
+     .tile            game tiles on Home and in the library
+     .dk              the four big buttons on Home (Library, Store, Friends, Emulators)
+     .trow            rows in Settings, Control Center and lists
+     .trow.on         the row the controller is on
+     #top             the bar at the top
+     .guide           the Guide panel
+     .hints           the button hints at the bottom
+   Variables: --accent, --glow, --bg (from theme.json colors)
+*/
+
+/* Example: a soft glow on focused tiles
+.tile.on { box-shadow: 0 0 40px color-mix(in srgb, var(--accent) 50%, transparent); }
+*/

@@ -1,0 +1,50 @@
+name: Bug report
+description: Something in JOYRYX doesn't work the way it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing JOYRYX! Please don't paste API keys, passwords or anything personal here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen again
+      placeholder: |
+        1. Open Discover
+        2. Press A on ...
+  - type: input
+    id: version
+    attributes:
+      label: JOYRYX version
+      description: Settings › About
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+  - type: input
+    id: controller
+    attributes:
+      label: Controller
+      placeholder: Xbox Series controller (USB), 8BitDo Ultimate 2 (Bluetooth)...
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where in JOYRYX?
+      options: [Home, Discover, Playroom, My Journey, Command, Workshop, Arcade, Social Hub, Library or Store, Game details, Guide or Quick Tune, Emulators, Start-up or install, Something else]
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshots or video
+      description: Drag images here if you have them.

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "addons": [
+    {
+      "id": "example-theme",
+      "kind": "theme",
+      "name": "Example Theme",
+      "author": "Joyryx",
+      "version": "1.0.0",
+      "description": "Replace this with real add-ons. Each one needs a download link to a .zip and its sha256.",
+      "preview": "https://raw.githubusercontent.com/Moan1985/joyryx-addons/main/previews/example-theme.png",
+      "download": "https://github.com/Moan1985/joyryx-addons/releases/download/example-theme-1.0.0/example-theme-1.0.0.zip",
+      "sha256": "",
+      "permissions": []
+    }
+  ]
+}

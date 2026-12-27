@@ -1,0 +1,14 @@
+{
+  "id": "classic-mint",
+  "version": "1.0.0",
+  "author": "JOYRYX",
+  "name": "Classic Mint",
+  "description": "The mint and gold look from the early test builds.",
+  "colors": {
+    "accent": "#5CF2C4",
+    "glow": "#F2C46B",
+    "bg": "#06080C"
+  },
+  "font": "",
+  "css": "theme.css"
+}

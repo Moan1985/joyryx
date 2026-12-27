@@ -1,0 +1,81 @@
+{
+  "name": "joyryx",
+  "version": "0.1.0",
+  "description": "JOYRYX: a controller-first gaming dashboard that turns a Windows PC into a living-room console",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win",
+    "dist:portable": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^37.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "productName": "JOYRYX",
+  "author": "Moan1985",
+  "homepage": "https://github.com/Moan1985/joyryx",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Moan1985/joyryx.git"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "build": {
+    "appId": "io.github.moan1985.joyryx",
+    "productName": "JOYRYX",
+    "copyright": "JOYRYX contributors",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      "!dist/**",
+      "!docs/**",
+      "!.github/**",
+      "!config.json",
+      "!controller-log.json",
+      "!*.log",
+      "!Start JOYRYX.bat",
+      "!config.example.json"
+    ],
+    "extraResources": [],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "ui/brand/joyryx.ico",
+      "artifactName": "JOYRYX-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "JOYRYX-Portable-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "JOYRYX",
+      "installerIcon": "ui/brand/joyryx.ico",
+      "uninstallerIcon": "ui/brand/joyryx.ico",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Moan1985",
+        "repo": "joyryx",
+        "releaseType": "prerelease"
+      }
+    ],
+    "asar": false
+  }
+}

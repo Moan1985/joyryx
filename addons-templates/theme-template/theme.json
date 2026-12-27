@@ -1,0 +1,12 @@
+{
+  "id": "my-theme",
+  "name": "My Theme",
+  "version": "1.0.0",
+  "author": "Your name",
+  "description": "What your theme looks like, in one or two sentences.",
+  "colors": { "accent": "#5CF2C4", "glow": "#F2C46B", "bg": "#06080C" },
+  "font": "Bahnschrift",
+  "radius": "round",
+  "background": { "dynamic": "flow" },
+  "css": "theme.css"
+}

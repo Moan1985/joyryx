@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>JOYRYX keyboard</title>
+<style>
+  html, body { margin: 0; background: transparent; font-family: "Segoe UI", system-ui, sans-serif; color: #FFF5ED; overflow: hidden; user-select: none; }
+  .wrap { margin: 6px; border-radius: 22px; background: rgba(16,11,16,.94); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 20px 60px rgba(0,0,0,.6); padding: 14px; }
+  #hint { display: none; align-items: center; gap: 18px; padding: 14px 20px; font-size: 15px; white-space: nowrap; }
+  #hint b { color: #FF6542; letter-spacing: .12em; font-size: 13px; }
+  #hint span { display: inline-flex; align-items: center; gap: 6px; color: #C9BFC4; }
+  .g { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; font-size: 12px; font-weight: 800; background: #232C38; color: #fff; }
+  .ga { background: #2FA84F; } .gb { background: #D9363E; } .gx { background: #2E6BD9; } .gy { background: #C9A227; }
+  #kb { display: none; flex-direction: column; gap: 8px; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 0 4px 4px; font-size: 13px; color: #A89CA5; }
+  .top b { color: #FF6542; letter-spacing: .14em; }
+  #rows { display: flex; flex-direction: column; gap: 7px; }
+  .row { display: flex; gap: 8px; justify-content: center; }
+  .k { width: 78px; height: 50px; border-radius: 12px; background: #18202B; border: 2px solid transparent; display: grid; place-items: center; font-size: 21px; font-weight: 600; transition: transform .08s, background .08s; }
+  .k.w2 { width: 164px; font-size: 16px; } .k.w3 { width: 250px; font-size: 16px; } .k.w5 { width: 420px; font-size: 16px; }
+  .k.on { border-color: #FF6542; background: #1E3A35; transform: scale(1.06); }
+  .k.lit { background: #2B4A44; }
+  .legend { display: flex; gap: 16px; justify-content: center; font-size: 13px; color: #A89CA5; padding-top: 4px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+</style></head>
+<body>
+<div class="wrap" id="hint">
+  <b>CONTROLLER MOUSE</b>
+  <span>Left stick: move</span><span><i class="g ga">A</i> click</span><span><i class="g gb">B</i> right-click</span>
+  <span><i class="g gy">Y</i> keyboard</span><span>Right stick: scroll</span><span><i class="g">Home</i> back to Joyryx</span>
+</div>
+<div class="wrap" id="kb">
+  <div class="top"><b>KEYBOARD</b><span>Types into the app in front</span></div>
+  <div id="rows"></div>
+  <div class="legend"><span><i class="g ga">A</i> type</span><span><i class="g gb">B</i> delete</span><span><i class="g gx">X</i> space</span><span><i class="g">LB</i> shift</span><span><i class="g">RB</i> symbols</span><span><i class="g">Menu</i> enter</span><span><i class="g gy">Y</i> close</span></div>
+</div>
+<script>
+  const LET = [['1','2','3','4','5','6','7','8','9','0'], ['q','w','e','r','t','y','u','i','o','p'], ['a','s','d','f','g','h','j','k','l','@'], ['z','x','c','v','b','n','m','.','-','_']];
+  const SYM = [['!','?','#','$','%','&','*','(',')','/'], ['+','=',':',';','"',"'",',','<','>','\\'], ['[',']','{','}','|','~','^','`','€','£'], ['.com','www.','https://','.net','.org','@gmail.com','@outlook.com','é','ñ','ü']];
+  const BOTTOM = [['Shift', 'shift', 'w2'], ['Symbols', 'sym', 'w2'], ['Space', 'space', 'w5'], ['⌫', 'back', 'w2'], ['Enter', 'enter', 'w2']];
+  let shift = false, sym = false, r = 1, c = 0;
+  function grid() { return (sym ? SYM : LET).map((row) => row.map((ch) => ({ t: shift && !sym ? ch.toUpperCase() : ch, out: shift && !sym ? ch.toUpperCase() : ch }))).concat([BOTTOM.map(([t, k, w]) => ({ t, k, w }))]); }
+  function draw() {
+    const g = grid(); r = Math.min(r, g.length - 1); c = Math.min(c, g[r].length - 1);
+    document.getElementById('rows').innerHTML = g.map((row, ri) => '<div class="row">' + row.map((k, ci) => '<div class="k ' + (k.w || '') + (ri === r && ci === c ? ' on' : '') + ((k.k === 'shift' && shift) || (k.k === 'sym' && sym) ? ' lit' : '') + '">' + k.t.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</div>').join('') + '</div>').join('');
+  }
+  function press() {
+    const k = grid()[r][c];
+    if (k.k === 'shift') { shift = !shift; draw(); return; }
+    if (k.k === 'sym') { sym = !sym; draw(); return; }
+    if (k.k) { kbApi.out({ type: 'key', k: k.k }); return; }
+    kbApi.out({ type: 'text', s: k.out });
+    if (shift) { shift = false; draw(); }
+  }
+  kbApi.on((d) => {
+    if (d.mode) { document.getElementById('hint').style.display = d.mode === 'hint' ? 'flex' : 'none'; document.getElementById('kb').style.display = d.mode === 'kb' ? 'flex' : 'none'; if (d.mode === 'kb') draw(); return; }
+    const g = grid();
+    if (d.nav === 'up') r = (r + g.length - 1) % g.length;
+    if (d.nav === 'down') r = (r + 1) % g.length;
+    if (d.nav === 'left') c = (c + g[r].length - 1) % g[r].length;
+    if (d.nav === 'right') c = (c + 1) % g[r].length;
+    if (d.nav) { const ng = grid(); c = Math.min(c, ng[r].length - 1); draw(); }
+    if (d.press) press();
+    if (d.key) kbApi.out({ type: 'key', k: d.key });
+    if (d.shift) { shift = !shift; draw(); }
+    if (d.sym) { sym = !sym; draw(); }
+  });
+</script>
+</body></html>

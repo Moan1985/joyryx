@@ -1,0 +1,28 @@
+# Testing JOYRYX
+
+Thanks for helping! This build is a beta, so things will break. That's what testing is for.
+
+## Install
+1. Download the latest `JOYRYX-Setup-….exe` from the Releases page.
+2. If Windows shows **"Windows protected your PC"**, choose **More info → Run anyway**. (The app isn't code-signed yet.)
+3. Start JOYRYX from the Start menu or the desktop shortcut.
+
+## Good to know before you start
+- **Quick Tune changes Windows settings.** It creates a restore point first and every change can be undone, but only apply what you understand.
+- **"Boot into JOYRYX" (Settings › Console mode)** makes JOYRYX open when you sign in. To get back to normal, turn it off in the same place, or open **Guide › Windows desktop**.
+- **Game Profiles** change the power plan and volume while a game runs and put them back afterwards.
+- Your library, play history and settings stay on your PC.
+
+## What to try
+- Connect your controller. Does it move around Home? Does the Guide (Xbox/Home) button open the Guide, even over a game?
+- Launch and close games from each launcher you have.
+- Press LB / RB to visit every page: Discover, Playroom, My Journey, Command, Workshop, Arcade, Social Hub.
+- Try Gaming Session, the roulette, a tournament, Dashboard Studio and a theme.
+- If you have a TV, try it there.
+
+## Reporting a problem
+Open **Issues → New issue → Bug report** and fill in the form: what happened, how to make it happen again, your JOYRYX version (Settings › About), Windows version and controller. Screenshots help a lot.
+
+Please never paste API keys, passwords or personal details into an issue.
+
+Ideas are welcome too: **Issues → New issue → Idea or feature request**, or **Discussions**.

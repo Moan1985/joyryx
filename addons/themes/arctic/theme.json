@@ -1,0 +1,17 @@
+{
+  "id": "arctic",
+  "version": "1.0.0",
+  "author": "JOYRYX",
+  "name": "Arctic",
+  "description": "Icy blue and calm waves.",
+  "colors": {
+    "accent": "#7FD3FF",
+    "glow": "#3D7BFF",
+    "bg": "#050A12"
+  },
+  "font": "Segoe UI",
+  "background": {
+    "dynamic": "waves"
+  },
+  "css": "theme.css"
+}

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: file:; media-src 'self' file:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src rally-plugin:">
+<title>JOYRYX</title>
+<link rel="icon" href="brand/joyryx-32.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="features.css">
+</head>
+<body>
+<div id="boot" aria-hidden="true"><img src="brand/joyryx-boot-4k.svg" alt=""></div>
+<div id="app">
+  <div id="bg">
+    <div class="bgl" id="bgA"></div>
+    <div class="bgl" id="bgB"></div>
+    <div id="bgMedia"></div>
+    <canvas id="bgDyn"></canvas>
+    <div id="bgDim"></div>
+    <span class="blob b1" id="blob1"></span><span class="blob b2" id="blob2"></span><span class="blob b3"></span>
+    <div class="shade-l"></div><div class="shade-b"></div>
+  </div>
+
+  <header id="top">
+    <div class="brand"><img class="brandLogo" src="brand/joyryx-horizontal-solar-ember.svg" alt="JOYRYX"></div>
+    <nav id="pills"><span id="pillSlide"></span></nav>
+    <div class="topRight"><div id="qbar" class="qbar"></div><button id="dlChip" class="dlChip" hidden></button><button id="friendsBtn" class="friendsBtn" aria-label="Friends"></button><span id="padIcon" class="padIcon" title="No controller yet"></span><span id="clock"></span></div>
+  </header>
+
+  <section id="hero">
+    <div class="chips" id="heroChips"></div>
+    <div id="heroTitleWrap"><h1 id="heroTitle"></h1><img id="heroLogo" alt=""></div>
+    <div class="meta" id="heroMeta"></div>
+    <div class="actions" id="heroActions"></div>
+  </section>
+
+  <aside id="side"></aside>
+
+  <section id="home">
+    <div class="rowLbl" id="lbl0"><i></i>Jump back in</div>
+    <div class="strip" id="recentStrip"><div class="strack" id="recentTrack"></div></div>
+    <div id="dock"></div>
+    <div class="rowLbl" id="lbl2"><i></i>Launchers <span>· open one to see its games</span></div>
+    <div class="strip" id="lnStrip"><div class="strack" id="lnTrack"></div></div>
+  </section>
+
+  <section id="library">
+    <div id="libHead"><div><div id="libTitle"></div><div id="libSub"></div></div><div id="libFocus"></div></div>
+    <div id="emuBar"></div>
+    <div id="emuEmpty"></div>
+    <div id="gridWrap"><div id="grid"></div></div>
+  </section>
+
+  <div id="panel" class="panel"></div>
+  <div id="sheet" class="sheet"></div>
+
+  <footer id="hints"></footer>
+
+  <div id="plugins"></div>
+  <div id="overlay" hidden></div>
+  <div id="toast" hidden></div>
+</div>
+<script src="qrcode.js"></script><script src="app.js"></script>
+<script src="pages.js"></script>
+</body>
+</html>

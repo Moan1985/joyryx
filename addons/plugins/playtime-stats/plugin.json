@@ -1,0 +1,9 @@
+{
+  "id": "playtime-stats",
+  "name": "Playtime Stats",
+  "version": "1.0.0",
+  "author": "JOYRYX",
+  "description": "See which games you play most, with bars for each game. Press A on one to play it. Opens from the Guide.",
+  "main": "index.html",
+  "permissions": ["ui", "games:read", "games:launch"]
+}

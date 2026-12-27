@@ -1,0 +1,17 @@
+{
+  "id": "neon-midnight",
+  "version": "1.0.0",
+  "author": "JOYRYX",
+  "name": "Neon Midnight",
+  "description": "Hot pink neon over a retro grid at midnight.",
+  "colors": {
+    "accent": "#FF3DF0",
+    "glow": "#7A3DFF",
+    "bg": "#08040F"
+  },
+  "font": "Bahnschrift",
+  "background": {
+    "dynamic": "grid"
+  },
+  "css": "theme.css"
+}

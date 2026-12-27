@@ -1,0 +1,9 @@
+{
+  "id": "web-apps",
+  "name": "Cloud & Web Apps",
+  "version": "1.0.0",
+  "author": "JOYRYX",
+  "description": "Adds Xbox Cloud Gaming, GeForce NOW, YouTube on TV and Twitch to your library. They open in Joyryx's browser, so you can play and watch with the controller.",
+  "main": "index.html",
+  "permissions": ["games:add", "web"]
+}

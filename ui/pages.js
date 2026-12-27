@@ -1,0 +1,986 @@
+/* JOYRYX pages: Discover, Playroom, My Journey, Command, Workshop, Arcade, Social Hub.
+   Home stays in app.js. This file adds the top tab row, a shared controller focus engine and the pages.
+   Data comes from the existing app (window.JX) and the main-process services in hub.js.
+   Rule everywhere: real data only. Unknown is shown as unknown, never guessed. */
+(function () {
+  const J = window.JX; if (!J) return;
+  const { R, S, esc, svg, glyph, toast, sfx, clamp } = J;
+  const $ = (id) => document.getElementById(id);
+  const P = () => J.P;
+
+  // ---------------------------------------------------------------- shared data
+  const D = { meta: {}, tags: {}, ses: { list: [], open: null }, shots: [], mon: null, free: null, fgames: {}, loaded: {} };
+  const backlog = () => J.load('rally.backlog', {});
+  const setBacklog = (id, v) => { const b = backlog(); if (v) b[id] = Object.assign({}, b[id], v, { t: Date.now() }); else delete b[id]; J.save('rally.backlog', b); };
+  const STATUSES = [['want', 'Want to play'], ['playing', 'Playing'], ['paused', 'Paused'], ['completed', 'Completed'], ['dropped', 'Dropped']];
+  const statusName = (s) => (STATUSES.find((x) => x[0] === s) || [0, ''])[1];
+  const appidOf = (g) => (g.appid ? String(g.appid) : (/^steam-(\d+)$/.exec(g.id) || [])[1] || null);
+  const allGames = () => { const seen = new Set(), out = []; S.games.concat(S.emu, S.owned || []).forEach((g) => { if (g && !seen.has(g.id)) { seen.add(g.id); out.push(g); } }); return out; };
+  const installed = (g) => !g.notInstalled;
+  // Combined facts for a game: Steam store info plus the user's own tags (tags win). null = unknown.
+  function info(g) {
+    const m = D.meta[appidOf(g)] || {}, t = D.tags[g.id] || {};
+    const pick = (k) => (t[k] === true || t[k] === false ? t[k] : (m.missing || m[k] === undefined ? null : m[k]));
+    return {
+      genres: m.genres || [], local: pick('local'), online: pick('online'), coop: pick('coop'), split: pick('split'),
+      year: t.year || m.year || null, age: t.age != null ? t.age : (m.age || null), family: t.family === true, players: t.players || null,
+      moods: t.moods || [], known: !!(m.t && !m.missing) || Object.keys(t).length > 0, src: m.t && !m.missing ? 'Steam store' : (Object.keys(t).length ? 'your tags' : null)
+    };
+  }
+  async function loadMeta() {
+    try { D.tags = await R.hubTags(); } catch (e) {}
+    const ids = allGames().map(appidOf).filter(Boolean);
+    try { Object.assign(D.meta, await R.hubGameInfo(ids)); } catch (e) {}
+  }
+  let metaT = null;
+  R.onHubGameInfo && R.onHubGameInfo((m) => { D.meta[m.appid] = m.info; clearTimeout(metaT); metaT = setTimeout(() => { if (S.tab !== 'home' && !J.busy()) render(); }, 1200); });
+  async function loadSessions() { try { D.ses = await R.hubSessions(); } catch (e) {} }
+  // Tracked time per game from the session log (JOYRYX's own record; separate from launcher playtime)
+  function tracked(fromMs, toMs) {
+    const per = {}; let total = 0, n = 0; const days = new Set();
+    (D.ses.list || []).forEach((s) => {
+      const a = Math.max(s.start, fromMs || 0), b = Math.min(s.end, toMs || Date.now());
+      if (b <= a) return;
+      const ms = b - a; total += ms; n++;
+      per[s.gameId] = per[s.gameId] || { id: s.gameId, title: s.title, ms: 0, n: 0, last: 0 };
+      per[s.gameId].ms += ms; per[s.gameId].n++; per[s.gameId].last = Math.max(per[s.gameId].last, s.end);
+      days.add(new Date(s.start).toDateString());
+    });
+    return { total, n, days: days.size, games: Object.values(per).sort((x, y) => y.ms - x.ms) };
+  }
+  const dur = (ms) => { const m = Math.round(ms / 60000); if (m < 60) return m + ' min'; const h = Math.floor(m / 60); return h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); };
+  const art = (g) => J.artOf(g) || {};
+
+  // ---------------------------------------------------------------- shell: tabs + engine
+  const PAGES = [
+    { id: 'home', t: 'Home' }, { id: 'discover', t: 'Discover' }, { id: 'playroom', t: 'Playroom' }, { id: 'journey', t: 'My Journey' },
+    { id: 'command', t: 'Command' }, { id: 'workshop', t: 'Workshop' }, { id: 'arcade', t: 'Arcade' }, { id: 'social', t: 'Social Hub' }
+  ];
+  const PG = {}; // page objects, filled below
+  const focus = {}; // per page: { r, c, scroll }
+  let root = null, monT = null;
+
+  function mountShell() {
+    if ($('tabs')) return;
+    const nav = document.createElement('nav'); nav.id = 'tabs'; nav.setAttribute('aria-label', 'Pages');
+    const top = $('top'); top.insertBefore(nav, top.children[1] || null);
+    root = document.createElement('section'); root.id = 'pages'; root.setAttribute('aria-live', 'polite');
+    $('app').insertBefore(root, $('hints'));
+    nav.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b && !J.busy()) go(b.dataset.tab); });
+    root.addEventListener('click', (e) => {
+      if (J.busy()) return;
+      const el = e.target.closest('.pf'); if (!el) return;
+      const rows = getRows(); rows.forEach((row, r) => { const c = row.indexOf(el); if (c >= 0) { focus[S.tab].r = r; focus[S.tab].c = c; } });
+      applyFocus(); act(el);
+    });
+    renderTabs();
+  }
+  function renderTabs() {
+    const nav = $('tabs'); if (!nav) return;
+    nav.innerHTML = PAGES.map((p) => '<button data-tab="' + p.id + '" class="' + (S.tab === p.id ? 'on' : '') + '"' + (S.tab === p.id ? ' aria-current="page"' : '') + '>' + esc(p.t) + '</button>').join('') +
+      (NIGHT.on ? '<span class="nightTag">GAME NIGHT</span>' : '');
+    const on = nav.querySelector('.on'); if (on) on.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }
+  function go(id, opts) {
+    if (!PAGES.some((p) => p.id === id)) return;
+    const was = S.tab;
+    if (was !== 'home' && root) focus[was] = Object.assign(focus[was] || {}, { scroll: root.scrollTop });
+    if (was !== id) { sfx('move'); }
+    S.tab = id; document.body.classList.toggle('tab-page', id !== 'home'); document.body.dataset.tab = id;
+    clearInterval(monT); monT = null;
+    renderTabs();
+    if (id === 'home') { root.innerHTML = ''; J.renderAll(); J.renderHints(); return; }
+    focus[id] = focus[id] || { r: 0, c: 0, scroll: 0 };
+    if (opts && opts.sub) PG[id].sub = opts.sub;
+    const p = PG[id];
+    render();
+    if (p.enter) Promise.resolve(p.enter()).then(() => { if (S.tab === id) render(); });
+  }
+  function step(d) { const i = PAGES.findIndex((p) => p.id === S.tab); go(PAGES[(i + d + PAGES.length) % PAGES.length].id); }
+  function render() {
+    if (!root || S.tab === 'home') return;
+    const p = PG[S.tab], f = focus[S.tab];
+    let html = '';
+    try { html = p.render(); } catch (e) { html = '<div class="pgError"><h2>Something went wrong on this page</h2><p>' + esc(String(e && e.message || e)) + '</p></div>'; console.error(e); }
+    root.innerHTML = '<div class="pgInner pg-' + S.tab + (p.sub ? ' sub' : '') + '">' + html + '</div>';
+    root.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => img.classList.add('broken')));
+    root.scrollTop = f.scroll || 0;
+    applyFocus(true);
+    J.renderHints();
+  }
+  function getRows() { return [...root.querySelectorAll('.prow')].map((r) => [...r.querySelectorAll('.pf')]).filter((r) => r.length); }
+  function applyFocus(keepScroll) {
+    const rows = getRows(), f = focus[S.tab];
+    root.querySelectorAll('.pf.on').forEach((e) => e.classList.remove('on'));
+    if (!rows.length) return;
+    f.r = clamp(f.r, 0, rows.length - 1); f.c = clamp(f.c, 0, rows[f.r].length - 1);
+    const el = rows[f.r][f.c]; el.classList.add('on');
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: J.reducedMotion() || keepScroll ? 'auto' : 'smooth' });
+    root.querySelectorAll('.prow').forEach((r) => r.classList.toggle('cur', r.contains(el)));
+  }
+  function move(k) {
+    const rows = getRows(), f = focus[S.tab]; if (!rows.length) return;
+    if (k === 'left' || k === 'right') {
+      const c = clamp(f.c + (k === 'left' ? -1 : 1), 0, rows[f.r].length - 1);
+      if (c !== f.c) { f.c = c; sfx('move'); applyFocus(); }
+      return;
+    }
+    const r = clamp(f.r + (k === 'up' ? -1 : 1), 0, rows.length - 1);
+    if (r === f.r) return;
+    const cur = rows[f.r][f.c].getBoundingClientRect(), cx = cur.left + cur.width / 2;
+    let best = 0, bd = Infinity;
+    rows[r].forEach((el, i) => { const b = el.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - cx); if (d < bd) { bd = d; best = i; } });
+    f.r = r; f.c = best; sfx('move'); applyFocus();
+  }
+  function focused() { const rows = getRows(), f = focus[S.tab]; return rows.length ? rows[f.r][f.c] : null; }
+  function act(el) { if (!el || el.disabled) return; const p = PG[S.tab]; sfx('ok'); p.act && p.act(el.dataset.a, el.dataset, el); }
+  function press(k) {
+    const p = PG[S.tab];
+    if (p.press && p.press(k, focused())) return;
+    if (['up', 'down', 'left', 'right'].includes(k)) { move(k); return; }
+    if (k === 'a') { act(focused()); return; }
+    if (k === 'lb' || k === 'rb') { step(k === 'lb' ? -1 : 1); return; }
+    if (k === 'b') {
+      if (p.sub) { p.sub = null; sfx('back'); focus[S.tab] = p.subFocus || { r: 0, c: 0 }; render(); return; }
+      sfx('back'); go('home'); return;
+    }
+    const el = focused();
+    if (k === 'y' && el && el.dataset.id) { cycleBacklog(el.dataset.id); return; }
+    if (k === 'x') { if (S.running) J.askEnd(); return; }
+  }
+  function openSub(page, sub) { const p = PG[page]; p.subFocus = Object.assign({}, focus[page]); p.sub = sub; focus[page] = { r: 0, c: 0, scroll: 0 }; render(); }
+  function hints() {
+    const p = PG[S.tab], el = focused();
+    const h = (p.hints && p.hints(el)) || [['◀▶▲▼', 'Move'], ['a', el && el.dataset.hint ? el.dataset.hint : 'Select']];
+    if (el && el.dataset.id && !(p.hints && p.hints(el))) h.push(['y', 'Backlog']);
+    if (S.running) h.push(['x', 'End game']);
+    h.push(['LB/RB', 'Pages']); h.push(['b', p.sub ? 'Back' : 'Home']);
+    return h;
+  }
+  function cycleBacklog(id) {
+    const g = J.byId(id) || allGames().find((x) => x.id === id); if (!g) return;
+    const cur = (backlog()[id] || {}).status, i = STATUSES.findIndex((s) => s[0] === cur), next = i + 1 < STATUSES.length ? STATUSES[i + 1][0] : null;
+    setBacklog(id, next ? { status: next } : null);
+    toast(g.title + ': ' + (next ? statusName(next) : 'removed from your backlog'));
+    render();
+  }
+
+  // ---------------------------------------------------------------- building blocks
+  const ic = (d) => svg(d);
+  const I = {
+    play: 'M8 5v14l11-7z', dice: 'M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01', clock: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+    people: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7.5M22 21a7 7 0 0 0-5-6.7', trophy: 'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8',
+    pad: 'M6 9h12a4 4 0 0 1 0 8c-1.5 0-2.3-1-3-2H9c-.7 1-1.5 2-3 2a4 4 0 0 1 0-8zM8 11v4M6 13h4', cpu: 'M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
+    brush: 'M14 4l6 6-9 9H5v-6zM12 6l6 6', star: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z', cal: 'M4 6h16v14H4zM4 10h16M9 3v5M15 3v5',
+    image: 'M4 5h16v14H4zM8 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM20 16l-5-5-9 8', gift: 'M4 10h16v10H4zM12 10v10M3 7h18v3H3zM12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0',
+    bolt: 'M13 3L4 14h7l-1 7 9-11h-7z', screen: 'M3 4h18v12H3zM8 20h8M12 16v4', sound: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6', wifi: 'M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0',
+    disk: 'M3 14h18v6H3zM5 14l2-9h10l2 9', layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5', time: 'M3 12h18M7 8v8M12 6v12M17 9v6', chat: 'M4 5h16v11H9l-5 4z', link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
+    shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', plus: 'M12 5v14M5 12h14', back: 'M15 6l-6 6 6 6', film: 'M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4'
+  };
+  function hero(kicker, title, sub, buttons, side) {
+    return '<header class="pgHero"><div class="pgHeroMain"><span class="pgKick"><i></i>' + esc(kicker) + '</span><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') +
+      (buttons ? '<div class="prow pgBtns">' + buttons + '</div>' : '') + '</div>' + (side || '') + '</header>';
+  }
+  const btn = (a, label, opts) => { opts = opts || {}; return '<button class="pf pbtn' + (opts.primary ? ' primary' : '') + '" data-a="' + a + '"' + (opts.data || '') + (opts.hint ? ' data-hint="' + esc(opts.hint) + '"' : '') + '>' + (opts.icon ? ic(opts.icon) : (opts.primary ? glyph('a') : '')) + '<span>' + esc(label) + '</span></button>'; };
+  function rail(title, sub, items, opts) {
+    opts = opts || {};
+    if (!items.length && !opts.empty) return '';
+    return '<section class="pgSec"><h2 class="pgH"><i></i>' + esc(title) + (sub ? ' <span>' + sub + '</span>' : '') + '</h2>' +
+      (items.length ? '<div class="prow rail' + (opts.cls ? ' ' + opts.cls : '') + '">' + items.join('') + '</div>' : '<div class="pgEmpty">' + opts.empty + '</div>') + '</section>';
+  }
+  function grid(title, sub, items, opts) {
+    opts = opts || {};
+    if (!items.length && !opts.empty) return '';
+    const cols = opts.cols || 4, rows = [];
+    for (let i = 0; i < items.length; i += cols) rows.push('<div class="prow pgGridRow" style="--cols:' + cols + '">' + items.slice(i, i + cols).join('') + '</div>');
+    return '<section class="pgSec"><h2 class="pgH"><i></i>' + esc(title) + (sub ? ' <span>' + sub + '</span>' : '') + '</h2>' + (items.length ? rows.join('') : '<div class="pgEmpty">' + opts.empty + '</div>') + '</section>';
+  }
+  function gameCard(g, a, reason, extra) {
+    const A = art(g), b = (backlog()[g.id] || {}).status;
+    return '<button class="pf gcard" data-a="' + (a || 'game') + '" data-id="' + esc(g.id) + '" data-hint="' + (g.notInstalled ? 'Details · install' : 'Details') + '"' + (extra || '') + '>' +
+      '<span class="gcArt" style="background:' + J.grad(g.title) + '">' + (A.cover ? '<img src="' + esc(A.cover) + '" alt="">' : '<b>' + esc(g.title) + '</b>') + '</span>' +
+      (g.notInstalled ? '<em class="gcTag">Not installed</em>' : '') + (b ? '<em class="gcTag bl">' + esc(statusName(b)) + '</em>' : '') +
+      '<span class="gcText"><b>' + esc(g.title) + '</b>' + (reason ? '<small>' + esc(reason) + '</small>' : '') + '</span><span class="wedge"></span></button>';
+  }
+  function tile(a, icon, title, sub, opts) {
+    opts = opts || {};
+    return '<button class="pf ptile' + (opts.cls ? ' ' + opts.cls : '') + '" data-a="' + a + '"' + (opts.data || '') + (opts.hint ? ' data-hint="' + esc(opts.hint) + '"' : '') + (opts.disabled ? ' aria-disabled="true"' : '') + '>' +
+      '<span class="ptIco">' + ic(icon) + '</span><span class="ptText"><b>' + esc(title) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (opts.badge ? '<em class="ptBadge">' + esc(opts.badge) + '</em>' : '') + '<span class="wedge"></span></button>';
+  }
+  const stat = (label, value, note) => '<div class="pstat"><span>' + esc(label) + '</span><b>' + value + '</b>' + (note ? '<small>' + note + '</small>' : '') + '</div>';
+  function openGame(id) { const g = J.byId(id) || allGames().find((x) => x.id === id); if (g) J.openDetail(g); }
+  function playGame(id) { const g = J.byId(id) || allGames().find((x) => x.id === id); if (g) J.tryPlay(g); }
+
+  // ---------------------------------------------------------------- DISCOVER
+  const hiddenPicks = () => J.load('rally.discoverHide', {});
+  function genreAffinity() {
+    const w = {};
+    allGames().forEach((g) => { const m = info(g), h = (g.minutes || 0) / 60 + (tracked(0).games.find((x) => x.id === g.id) || { ms: 0 }).ms / 3.6e6; if (h > 0.5) m.genres.forEach((gn) => { w[gn] = (w[gn] || 0) + Math.log2(1 + h); }); });
+    return w;
+  }
+  // A transparent local score. Each point comes with the reason it is shown to the player.
+  function recommend(filter) {
+    const now = Date.now(), aff = genreAffinity(), favs = S.fav || {}, bl = backlog(), hide = hiddenPicks();
+    const top = Object.entries(aff).sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => x[0]);
+    return allGames().filter((g) => g.launcher !== 'plugin' && !(hide[g.id] && now - hide[g.id] < 30 * 864e5)).filter(filter || (() => true)).map((g) => {
+      const m = info(g), b = (bl[g.id] || {}).status; let s = 0; const why = [];
+      if (installed(g)) s += 2; else why.push('Owned, not installed');
+      if (favs[g.id]) { s += 2; why.push('A favorite'); }
+      if (b === 'want') { s += 3; why.push('On your want-to-play list'); } else if (b === 'playing') { s += 2.5; why.push('You are playing it'); } else if (b === 'paused') { s += 1; why.push('Paused, pick it back up'); }
+      if (b === 'completed' || b === 'dropped') s -= 6;
+      const days = g.lastPlayed ? (now - g.lastPlayed) / 864e5 : null;
+      if (days != null && days < 4) { s += 2; why.unshift('Played ' + J.ago(g.lastPlayed)); }
+      if (days != null && days > 60 && (g.minutes || 0) > 300) { s += 1.5; why.push('You put ' + J.hours(g.minutes) + ' into it'); }
+      if (g.launcher !== 'emu' && g.minutes === 0 && appidOf(g)) { s += 1; why.push('Never played'); }
+      const match = m.genres.filter((x) => top.includes(x));
+      if (match.length) { s += 1.2 * match.length; why.push('You like ' + match.slice(0, 2).join(' and ')); }
+      return { g, s, why: why.slice(0, 2).join(' · ') || (m.genres[0] ? m.genres.slice(0, 2).join(', ') : 'In your library') };
+    }).sort((a, b) => b.s - a.s || a.g.title.localeCompare(b.g.title));
+  }
+  const DF = () => Object.assign({ installedOnly: false, genre: '', mp: 'any' }, P().discoverFilters || {});
+  function dFilter(f) {
+    return (g) => (!f.installedOnly || installed(g)) && (!f.genre || info(g).genres.includes(f.genre)) &&
+      (f.mp === 'any' || (f.mp === 'local' ? info(g).local === true : info(g).online === true));
+  }
+  function allGenres() { const s = new Set(); allGames().forEach((g) => info(g).genres.forEach((x) => s.add(x))); return [...s].sort(); }
+  const MOODS = [
+    ['relax', 'Relax', ['Casual', 'Simulation', 'Puzzle', 'Indie']], ['adventure', 'Adventure', ['Adventure', 'RPG', 'Action']], ['competitive', 'Competitive', ['Sports', 'Racing', 'Massively Multiplayer']],
+    ['multiplayer', 'Multiplayer', []], ['retro', 'Retro', []], ['surprise', 'Surprise me', []]
+  ];
+  const TIMES = [[30, '30 minutes'], [60, '1 hour'], [120, '2 hours'], [0, 'No limit']];
+  const SHORT_GENRES = ['Casual', 'Racing', 'Sports', 'Puzzle', 'Action', 'Indie'], LONG_GENRES = ['RPG', 'Strategy', 'Massively Multiplayer'];
+  function sessionPicks(o) {
+    const mood = MOODS.find((m) => m[0] === o.mood) || MOODS[5];
+    let list = recommend((g) => (!o.installedOnly || installed(g)) && (o.where === 'any' || (o.where === 'local' ? info(g).local === true : info(g).online === true)));
+    list = list.map((r) => {
+      const m = info(r.g), why = [r.why]; let s = r.s;
+      if (mood[0] === 'retro') { if (r.g.launcher === 'emu') { s += 5; why.unshift('Retro'); } else s -= 10; }
+      else if (mood[0] === 'multiplayer') { if (m.local || m.online || m.coop) { s += 4; why.unshift(m.local ? 'Local multiplayer' : 'Online multiplayer'); } else s -= 10; }
+      else if (mood[0] !== 'surprise') { const hit = m.genres.filter((x) => mood[2].includes(x)); if (hit.length) { s += 2 + hit.length; why.unshift(hit[0]); } else if (m.genres.length) s -= 3; }
+      else s += Math.random() * 6;
+      if (o.minutes && o.minutes <= 60) {
+        if (m.genres.some((x) => SHORT_GENRES.includes(x)) || r.g.launcher === 'emu') { s += 1; why.push('Usually works in short sessions (by genre)'); }
+        if (m.genres.some((x) => LONG_GENRES.includes(x))) s -= 1.5;
+      }
+      return { g: r.g, s, why: why.filter(Boolean).slice(0, 2).join(' · ') };
+    }).filter((r) => r.s > -5).sort((a, b) => b.s - a.s);
+    if (!list.length) return [];
+    const start = ((o.reroll || 0) * 5) % list.length, rot = list.slice(start).concat(list.slice(0, start));
+    return rot.slice(0, Math.min(5, list.length));
+  }
+  PG.discover = {
+    async enter() { await loadMeta(); await loadSessions(); if (!D.free) R.hubFreeGames && R.hubFreeGames().then((f) => { D.free = f; if (S.tab === 'discover' && !this.sub) render(); }).catch(() => {}); },
+    render() {
+      if (this.sub && this.sub.type === 'session') return renderSession(this.sub);
+      if (this.sub && this.sub.type === 'roulette') return renderRoulette(this.sub);
+      const f = DF(), recs = recommend(dFilter(f)), feat = recs[0], now = Date.now();
+      const featArt = feat ? art(feat.g) : {};
+      const side = feat ? '<button class="pf featCard" data-a="game" data-id="' + esc(feat.g.id) + '" data-hint="Details">' +
+        (featArt.hero || featArt.cover ? '<img src="' + esc(featArt.hero || featArt.cover) + '" alt="">' : '') + '<span class="fcText"><small>TOP PICK FOR YOU</small><b>' + esc(feat.g.title) + '</b><em>' + esc(feat.why) + '</em></span><span class="wedge"></span></button>' : '';
+      let h = hero('DISCOVER', 'What should I play?', allGames().length ? 'Picks from your own library, ranked on this PC. Nothing is sent anywhere.' : 'Your library is empty. Install or add games and they show up here.',
+        btn('session', 'Start a Gaming Session', { primary: true }) + (feat ? btn('playFeat', feat.g.notInstalled ? 'Install top pick' : 'Play top pick', { icon: I.play, data: ' data-id="' + esc(feat.g.id) + '"' }) : '') + btn('roulette', 'Surprise me', { icon: I.dice }), '<div class="prow featRow">' + side + '</div>');
+      h += '<div class="prow pgFilters">' +
+        btn('fInstalled', f.installedOnly ? 'Installed only' : 'Installed and owned', { icon: I.layers, hint: 'Change' }) +
+        btn('fGenre', f.genre ? 'Genre: ' + f.genre : 'Any genre', { icon: I.star, hint: 'Next genre' }) +
+        btn('fMp', f.mp === 'any' ? 'Any players' : (f.mp === 'local' ? 'Local multiplayer' : 'Online multiplayer'), { icon: I.people, hint: 'Change' }) + '</div>';
+      const cont = allGames().filter((g) => g.lastPlayed && now - g.lastPlayed < 14 * 864e5).sort((a, b) => b.lastPlayed - a.lastPlayed);
+      const never = allGames().filter((g) => g.launcher === 'steam' || g.launcher === 'own').filter((g) => g.minutes === 0 && appidOf(g) && dFilter(f)(g));
+      const gems = allGames().filter((g) => installed(g) && g.minutes > 0 && g.minutes < 120 && (!g.lastPlayed || now - g.lastPlayed > 60 * 864e5) && dFilter(f)(g));
+      const bl = backlog(), blp = allGames().filter((g) => ['want', 'paused', 'playing'].includes((bl[g.id] || {}).status));
+      const pals = (S.fr.list || []).filter((p) => p.state === 'game' && p.appid);
+      h += rail('Top picks for you', recs.length ? 'why each one is shown is under its name' : '', recs.slice(1, 13).map((r) => gameCard(r.g, 'game', r.why, ' data-feedback="1"')), { empty: 'No games match these filters.' });
+      h += rail('Continue your adventure', '', cont.slice(0, 12).map((g) => gameCard(g, 'game', 'Played ' + J.ago(g.lastPlayed))));
+      h += rail('Backlog picks', 'Y on any game changes its backlog status', blp.slice(0, 12).map((g) => gameCard(g, 'game', statusName(bl[g.id].status))));
+      h += rail('Never played', 'Steam games with zero recorded playtime', never.slice(0, 12).map((g) => gameCard(g, 'game', g.notInstalled ? 'Owned, not installed' : 'Installed')));
+      h += rail('Hidden gems', 'installed, barely played, not opened in two months', gems.slice(0, 12).map((g) => gameCard(g, 'game', J.hours(g.minutes) + ' played')));
+      if (pals.length) {
+        h += rail('Friends are playing', 'from Steam', pals.slice(0, 12).map((p) => { const mine = allGames().find((g) => appidOf(g) === String(p.appid)); return mine ? gameCard(mine, 'game', p.name + ' is playing') : tile('friendGame', I.people, p.game || 'A game', esc(p.name) + ' · not in your library', { data: ' data-appid="' + esc(p.appid) + '"', hint: 'Open in Steam store' }); }));
+      }
+      const fr = D.free;
+      if (fr && fr.list && fr.list.length) {
+        h += rail('Free right now', 'source: ' + esc(fr.source || 'GamerPower') + (fr.stale ? ' · could not refresh, showing saved list' : '') + ' · offers change, check the store page', fr.list.slice(0, 12).map((x) =>
+          '<button class="pf fgcard" data-a="freeGame" data-url="' + esc(x.url) + '" data-title="' + esc(x.title) + '" data-hint="Open the offer">' + (x.image ? '<img src="' + esc(x.image) + '" alt="">' : '') +
+          '<span><b>' + esc(x.title) + '</b><small>' + esc([x.platforms.split(',').slice(0, 2).join(', '), x.ends ? 'ends ' + x.ends.slice(0, 10) : 'no end date given', x.worth ? 'normally ' + x.worth : ''].filter(Boolean).join(' · ')) + '</small></span><span class="wedge"></span></button>'));
+      }
+      return h;
+    },
+    hints(el) {
+      if (this.sub) return null;
+      if (el && el.dataset.feedback) return [['◀▶▲▼', 'Move'], ['a', 'Details'], ['y', 'Backlog'], ['x', 'Not interested']];
+      return null;
+    },
+    press(k, el) {
+      if (this.sub && this.sub.type === 'session') return sessionPress(this.sub, k, el);
+      if (this.sub && this.sub.type === 'roulette') return roulettePress(this.sub, k, el);
+      if (k === 'x' && el && el.dataset.feedback) { const h = hiddenPicks(); h[el.dataset.id] = Date.now(); J.save('rally.discoverHide', h); toast('Got it. That game stays out of your picks for 30 days.'); render(); return true; }
+      return false;
+    },
+    act(a, d) {
+      const f = DF(), saveF = () => { P().discoverFilters = f; J.saveP(); render(); };
+      if (a === 'game') return openGame(d.id);
+      if (a === 'playFeat') return playGame(d.id);
+      if (a === 'session') return openSub('discover', Object.assign({ type: 'session', step: 0, minutes: 60, mood: 'surprise', installedOnly: true, where: 'any', reroll: 0 }, P().sessionPrefs || {}, { step: 0 }));
+      if (a === 'roulette') return openSub('discover', { type: 'roulette', installedOnly: true, genre: '', mp: 'any', pick: null });
+      if (a === 'fInstalled') { f.installedOnly = !f.installedOnly; return saveF(); }
+      if (a === 'fGenre') { const gs = [''].concat(allGenres()); f.genre = gs[(gs.indexOf(f.genre) + 1) % gs.length]; if (gs.length === 1) toast('Genres show up once game info has loaded from Steam'); return saveF(); }
+      if (a === 'fMp') { f.mp = { any: 'local', local: 'online', online: 'any' }[f.mp]; return saveF(); }
+      if (a === 'freeGame') return J.openBrowser(d.url, d.title);
+      if (a === 'friendGame') return J.openBrowser('https://store.steampowered.com/app/' + encodeURIComponent(d.appid), 'Steam store');
+    }
+  };
+  // ---- Gaming Session (signature)
+  function renderSession(o) {
+    const steps = ['How long?', 'What mood?', 'Anything else?', 'Your picks'];
+    let h = '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>GAMING SESSION · STEP ' + (o.step + 1) + ' OF 4</span><h1>' + esc(steps[o.step]) + '</h1></div></header><div class="sesSteps">' + steps.map((s, i) => '<span class="' + (i === o.step ? 'on' : (i < o.step ? 'done' : '')) + '">' + esc(s) + '</span>').join('') + '</div>';
+    if (o.step === 0) h += '<div class="prow choiceRow">' + TIMES.map(([m, t]) => '<button class="pf choice' + (o.minutes === m ? ' picked' : '') + '" data-a="time" data-v="' + m + '">' + ic(I.clock) + '<b>' + esc(t) + '</b></button>').join('') + '</div>';
+    if (o.step === 1) h += '<div class="prow choiceRow">' + MOODS.map(([id, t]) => '<button class="pf choice' + (o.mood === id ? ' picked' : '') + '" data-a="mood" data-v="' + id + '">' + ic(id === 'retro' ? I.pad : id === 'multiplayer' ? I.people : id === 'surprise' ? I.dice : id === 'competitive' ? I.trophy : id === 'relax' ? I.sound : I.star) + '<b>' + esc(t) + '</b></button>').join('') + '</div>';
+    if (o.step === 2) h += '<div class="prow choiceRow">' + '<button class="pf choice' + (o.installedOnly ? ' picked' : '') + '" data-a="opt" data-v="installed">' + ic(I.layers) + '<b>' + (o.installedOnly ? 'Installed games only' : 'Include games to install') + '</b></button>' +
+      '<button class="pf choice picked" data-a="opt" data-v="where">' + ic(I.people) + '<b>' + ({ any: 'Solo or with others', local: 'With people on this couch', online: 'With people online' }[o.where]) + '</b></button>' +
+      '<button class="pf choice primary" data-a="see">' + ic(I.play) + '<b>Show my picks</b></button></div>';
+    if (o.step === 3) {
+      const picks = sessionPicks(o);
+      h += picks.length ? '<div class="prow rail sesPicks">' + picks.map((r, i) => gameCard(r.g, 'sesPick', (i === 0 ? 'Best match · ' : '') + r.why)).join('') + '</div>' +
+        '<p class="pgNote">Session length is your plan, not a promise about the game. ' + (o.minutes ? 'JOYRYX can remind you when ' + esc(TIMES.find((t) => t[0] === o.minutes)[1]) + ' is up; it never closes your game.' : '') + '</p>' +
+        '<div class="prow pgBtns">' + btn('reroll', 'Show other picks', { icon: I.dice }) + (o.minutes ? btn('remind', o.remind ? 'Reminder on' : 'Remind me when time is up', { icon: I.clock }) : '') + btn('restart', 'Start over', { icon: I.back }) + '</div>'
+        : '<div class="pgEmpty">Nothing matches all of that. <div class="prow pgBtns">' + btn('relax', 'Loosen the filters', { primary: true }) + btn('restart', 'Start over', { icon: I.back }) + '</div></div>';
+    }
+    return h;
+  }
+  function sessionPress(o, k, el) {
+    if (k === 'b' && o.step > 0) { o.step--; focus.discover = { r: 0, c: 0 }; sfx('back'); render(); return true; }
+    return false;
+  }
+  function savePrefs(o) { P().sessionPrefs = { minutes: o.minutes, mood: o.mood, installedOnly: o.installedOnly, where: o.where }; J.saveP(); }
+  Object.assign(PG.discover, {});
+  const sesAct = (a, d) => {
+    const o = PG.discover.sub, next = () => { o.step++; focus.discover = { r: 0, c: 0 }; render(); };
+    if (a === 'time') { o.minutes = +d.v; return next(); }
+    if (a === 'mood') { o.mood = d.v; return next(); }
+    if (a === 'opt') { if (d.v === 'installed') o.installedOnly = !o.installedOnly; else o.where = { any: 'local', local: 'online', online: 'any' }[o.where]; return render(); }
+    if (a === 'see') { savePrefs(o); return next(); }
+    if (a === 'reroll') { o.reroll = (o.reroll || 0) + 1; return render(); }
+    if (a === 'restart') { o.step = 0; o.reroll = 0; focus.discover = { r: 0, c: 0 }; return render(); }
+    if (a === 'relax') { o.installedOnly = false; o.where = 'any'; o.mood = 'surprise'; return render(); }
+    if (a === 'remind') { o.remind = !o.remind; toast(o.remind ? 'JOYRYX will remind you when your time is up. It will not close the game.' : 'Reminder off'); return render(); }
+    if (a === 'sesPick') {
+      const g = J.byId(d.id) || allGames().find((x) => x.id === d.id); if (!g) return;
+      if (o.remind && o.minutes) REMIND.plan = { id: g.id, title: g.title, minutes: o.minutes };
+      J.openDetail(g);
+    }
+  };
+  const discAct = PG.discover.act;
+  PG.discover.act = function (a, d) { if (this.sub && this.sub.type === 'session') return sesAct(a, d); if (this.sub && this.sub.type === 'roulette') return roulAct(a, d); return discAct.call(this, a, d); };
+  // Session reminders and recap: from the real launch/exit events
+  const REMIND = { plan: null, active: null };
+  R.onGameState && R.onGameState((s) => {
+    if (s.state === 'running' && REMIND.plan && S.running && S.running.id === REMIND.plan.id) { REMIND.active = Object.assign({ at: Date.now() + REMIND.plan.minutes * 60000 }, REMIND.plan); REMIND.plan = null; }
+  });
+  setInterval(() => { const r = REMIND.active; if (r && Date.now() >= r.at) { REMIND.active = null; if (S.running) { toast('Your ' + dur(r.minutes * 60000) + ' with ' + r.title + ' is up. Keep going or save and stop, your call.', 12000); sfx('ok'); } } }, 20000);
+  R.onSessionEnded && R.onSessionEnded((s) => {
+    REMIND.active = null; D.ses.list = (D.ses.list || []).concat([s]);
+    if (P().recapOff) return;
+    toast('Session recap: ' + s.title + ' for ' + dur(s.end - s.start) + '. See it in My Journey.', 8000);
+  });
+  // ---- Roulette
+  function renderRoulette(o) {
+    const pool = allGames().filter((g) => g.launcher !== 'plugin' && (!o.installedOnly || installed(g)) && (!o.genre || info(g).genres.includes(o.genre)) && (o.mp === 'any' || (o.mp === 'local' ? info(g).local === true : info(g).online === true)));
+    o.pool = pool.length;
+    let h = '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>GAME ROULETTE</span><h1>Let fate pick</h1><p>' + pool.length + ' game' + (pool.length === 1 ? '' : 's') + ' in the draw. Nothing starts until you press Play.</p></div></header>';
+    h += '<div class="prow pgFilters">' + btn('rInst', o.installedOnly ? 'Installed only' : 'Installed and owned', { icon: I.layers }) + btn('rGenre', o.genre ? 'Genre: ' + o.genre : 'Any genre', { icon: I.star }) +
+      btn('rMp', o.mp === 'any' ? 'Any players' : (o.mp === 'local' ? 'Local multiplayer' : 'Online multiplayer'), { icon: I.people }) + btn('spin', o.pick ? 'Spin again' : 'Spin', { primary: true }) + '</div>';
+    const g = o.pick && (J.byId(o.pick) || allGames().find((x) => x.id === o.pick));
+    if (g) {
+      const A = art(g), m = info(g);
+      h += '<div class="rouPick">' + (A.hero || A.cover ? '<img src="' + esc(A.hero || A.cover) + '" alt="">' : '') + '<div><small>THE WHEEL SAYS</small><h2>' + esc(g.title) + '</h2><p>' + esc([J.LAUNCHERS[g.launcher] ? J.LAUNCHERS[g.launcher].t : '', m.genres.slice(0, 3).join(', '), g.minutes ? J.hours(g.minutes) + ' played' : ''].filter(Boolean).join(' · ')) + '</p>' +
+        '<div class="prow pgBtns">' + btn('rPlay', g.notInstalled ? 'Install' : 'Play', { primary: true, data: ' data-id="' + esc(g.id) + '"' }) + btn('rDet', 'Details', { icon: I.layers, data: ' data-id="' + esc(g.id) + '"' }) + btn('spin', 'Spin again', { icon: I.dice }) + btn('rNo', 'Dismiss', { icon: I.back }) + '</div></div></div>';
+    } else if (!pool.length) h += '<div class="pgEmpty">No games fit those filters. Loosen one and spin.</div>';
+    return h;
+  }
+  function roulettePress() { return false; }
+  function roulAct(a, d) {
+    const o = PG.discover.sub;
+    if (a === 'rInst') { o.installedOnly = !o.installedOnly; o.pick = null; return render(); }
+    if (a === 'rGenre') { const gs = [''].concat(allGenres()); o.genre = gs[(gs.indexOf(o.genre) + 1) % gs.length]; o.pick = null; return render(); }
+    if (a === 'rMp') { o.mp = { any: 'local', local: 'online', online: 'any' }[o.mp]; o.pick = null; return render(); }
+    if (a === 'spin') {
+      const pool = allGames().filter((g) => g.launcher !== 'plugin' && (!o.installedOnly || installed(g)) && (!o.genre || info(g).genres.includes(o.genre)) && (o.mp === 'any' || (o.mp === 'local' ? info(g).local === true : info(g).online === true)) && g.id !== o.pick);
+      if (!pool.length) { toast('Nothing else in the draw'); return; }
+      o.pick = pool[Math.floor(Math.random() * pool.length)].id; focus.discover = { r: 1, c: 0 }; return render();
+    }
+    if (a === 'rPlay') return playGame(d.id);
+    if (a === 'rDet') return openGame(d.id);
+    if (a === 'rNo') { o.pick = null; focus.discover = { r: 0, c: 3 }; return render(); }
+  }
+
+  // ---------------------------------------------------------------- PLAYROOM
+  const NIGHT = { on: false, players: 2, before: null };
+  const TOUR = () => J.load('rally.tournament', null);
+  function localGames(n) {
+    return allGames().filter((g) => installed(g) && info(g).local === true && (!n || !info(g).players || info(g).players >= n));
+  }
+  function familyOk(g, mode) {
+    if (mode !== 'family') return true;
+    const m = info(g); return m.family || (m.age != null && m.age < 13);
+  }
+  PG.playroom = {
+    async enter() { await loadMeta(); try { D.pads = await R.battery(); } catch (e) { D.pads = null; } },
+    render() {
+      if (this.sub && this.sub.type === 'tour') return renderTour(this.sub);
+      const pads = Array.isArray(D.pads) ? D.pads.map((p) => ({ index: p.pad, level: p.wired ? 'wired' : ['empty', 'low', 'medium', 'full'][p.level] || null })) : null, fam = P().playroomFamily || 'all', n = NIGHT.on ? NIGHT.players : 0;
+      const guests = (P().nightGuests || []).slice(0, 4);
+      const lg = localGames(n).filter((g) => familyOk(g, fam)), split = lg.filter((g) => info(g).split === true);
+      const unknownLocal = allGames().filter((g) => installed(g) && info(g).local === null && g.launcher !== 'emu').length;
+      const favs = lg.filter((g) => S.fav[g.id]);
+      const t = TOUR();
+      const slots = [0, 1, 2, 3].map((i) => {
+        const p = pads && pads.find((x) => +x.index === i), name = guests[i] || (i === 0 ? (P().profileName || 'Player 1') : 'Player ' + (i + 1));
+        return '<button class="pf slot' + (p ? ' live' : '') + '" data-a="slot" data-i="' + i + '" data-hint="Rename"><span class="slotN">P' + (i + 1) + '</span><b>' + esc(name) + '</b><small>' + (p ? 'Controller ' + (i + 1) + (p.level ? ' · battery ' + esc(p.level) : '') : (pads ? 'No Xbox-type controller in this slot' : 'Controller info unavailable')) + '</small></button>';
+      });
+      let h = '';
+      if (this.ask) { const g = J.byId(this.ask); if (g) h += '<div class="pgAsk"><b>Can people play ' + esc(g.title) + ' together on this PC?</b><div class="prow pgBtns">' + btn('askYes', 'Yes, local multiplayer', { primary: true }) + btn('askNo', 'No', { icon: I.back }) + btn('askCancel', 'Not sure', { icon: I.back }) + '</div></div>'; }
+      h += hero(NIGHT.on ? 'GAME NIGHT IS ON' : 'PLAYROOM', NIGHT.on ? 'Game Night: ' + NIGHT.players + ' players' : 'Couch multiplayer', NIGHT.on ? 'Picks below fit ' + NIGHT.players + ' people on one screen. Exit puts everything back.' : 'Local co-op, split screen, guests and tournaments for everyone on the couch.',
+        (NIGHT.on ? btn('nightOff', 'Exit Game Night', { primary: true }) + btn('players', NIGHT.players + ' players', { icon: I.people, hint: 'Change' }) : btn('nightOn', 'Start Game Night', { primary: true })) + btn('queue', 'Party queue (' + (S.queue || []).length + ')', { icon: I.layers }) + btn('tour', t ? 'Tournament in progress' : 'Tournament', { icon: I.trophy }) + btn('guest', J.isGuest() ? 'Exit guest mode' : 'Guest mode', { icon: I.shield }) + ((P().nightGuests || []).some(Boolean) ? btn('clearGuests', 'Clear guest names', { icon: I.back }) : ''),
+        '<div class="pstats">' + stat('Controllers seen', pads ? String(pads.length) : '—', pads ? 'Xbox-type (XInput) pads' : 'not available') + stat('Local multiplayer games', String(localGames(0).length), unknownLocal ? unknownLocal + ' still unknown' : 'from Steam info and your tags') + '</div>');
+      h += '<section class="pgSec"><h2 class="pgH"><i></i>Players <span>slots are for JOYRYX only; each game decides its own player order</span></h2><div class="prow rail slots">' + slots.join('') + tile('identify', I.pad, 'Test controllers', 'press buttons and see them light up', { hint: 'Open the test' }) + '</div></section>';
+      h += '<div class="prow pgFilters">' + btn('family', fam === 'family' ? 'Family friendly only' : 'All games', { icon: I.shield, hint: 'Change' }) + '</div>' + (fam === 'family' ? '<p class="pgNote">Family friendly means rated under 13 in the Steam store or marked family-friendly by you. Games with no rating are left out. This helps you choose; it is not parental control.</p>' : '');
+      h += rail('Local multiplayer', n ? 'fits ' + n + ' players where the player count is known' : 'everyone on one PC', lg.slice(0, 20).map((g) => gameCard(g, 'game', [info(g).split ? 'Split screen' : 'Shared screen', info(g).players ? 'up to ' + info(g).players : ''].filter(Boolean).join(' · '))), { empty: 'No local multiplayer games found yet. Steam info loads in the background; for other games, open one in Unknown below and tag it.' });
+      if (split.length) h += rail('Split screen', '', split.slice(0, 20).map((g) => gameCard(g, 'game', 'Split screen')));
+      if (favs.length) h += rail('Party favorites', 'your favorites that are local multiplayer', favs.map((g) => gameCard(g, 'game', 'Favorite')));
+      const unk = allGames().filter((g) => installed(g) && info(g).local === null && g.launcher !== 'emu').slice(0, 20);
+      if (unk.length) h += rail('Unknown: tag these', 'A marks a game as local multiplayer or not', unk.map((g) => gameCard(g, 'tagLocal', 'Local multiplayer? unknown')));
+      return h;
+    },
+    hints(el) {
+      if (this.sub) return tourHints(this.sub, el);
+      if (el && el.dataset.a === 'tagLocal') return [['◀▶▲▼', 'Move'], ['a', 'Tag local multiplayer'], ['y', 'Backlog']];
+      return null;
+    },
+    press(k, el) { if (this.sub && this.sub.type === 'tour') return tourPress(this.sub, k, el); return false; },
+    act(a, d) {
+      if (this.sub && this.sub.type === 'tour') return tourAct(a, d);
+      if (a === 'game') return openGame(d.id);
+      if (a === 'nightOn') { NIGHT.on = true; NIGHT.players = Math.max(2, Array.isArray(D.pads) ? D.pads.length : 2); NIGHT.before = { tab: 'home' }; renderTabs(); toast('Game Night is on'); return render(); }
+      if (a === 'nightOff') { NIGHT.on = false; renderTabs(); render(); toast('Game Night is over. Your normal Home and settings were never changed.' + ((P().nightGuests || []).length ? ' Clear guest names below if you like.' : '')); return; }
+      if (a === 'clearGuests') { P().nightGuests = []; J.saveP(); toast('Guest names cleared'); return render(); }
+      if (a === 'players') { NIGHT.players = NIGHT.players >= 8 ? 2 : NIGHT.players + 1; return render(); }
+      if (a === 'queue') return J.openQueue();
+      if (a === 'tour') return openSub('playroom', { type: 'tour' });
+      if (a === 'guest') return J.isGuest() ? J.exitGuest() : J.startGuest();
+      if (a === 'family') { P().playroomFamily = (P().playroomFamily || 'all') === 'all' ? 'family' : 'all'; J.saveP(); return render(); }
+      if (a === 'slot') {
+        const i = +d.i, g = (P().nightGuests || []).slice();
+        return J.openTextIn({ title: 'Name for player ' + (i + 1), sub: 'Only used in JOYRYX tonight. Leave empty to reset.', value: g[i] || '', cancel: () => go('playroom'), done: (v) => { g[i] = String(v || '').slice(0, 20); P().nightGuests = g; J.saveP(); go('playroom'); } });
+      }
+      if (a === 'identify') return J.startSetup(J.activePad());
+      if (a === 'tagLocal') { this.ask = d.id; focus.playroom = { r: 0, c: 0 }; return render(); }
+      if (a === 'askYes' || a === 'askNo') {
+        const id = this.ask; this.ask = null;
+        return R.hubSetTags(id, Object.assign({}, D.tags[id], { local: a === 'askYes' })).then((t) => { D.tags[id] = t; render(); });
+      }
+      if (a === 'askCancel') { this.ask = null; return render(); }
+    }
+  };
+  // Cancel in that dialog marks the game as not local (handled after the dialog closes)
+  // ---- Tournament (single elimination with byes, saved locally)
+  function newBracket(names) {
+    let size = 2; while (size < names.length) size *= 2;
+    const seeds = names.slice(), slots = [];
+    for (let i = 0; i < size; i++) slots.push(seeds[i] || null);
+    // spread byes: pair 1 vs last etc.
+    const first = [];
+    for (let i = 0; i < size / 2; i++) first.push({ a: slots[i], b: slots[size - 1 - i], sa: null, sb: null, w: null });
+    first.forEach((m) => { if (m.a && !m.b) m.w = m.a; if (m.b && !m.a) m.w = m.b; });
+    const rounds = [first];
+    while (rounds[rounds.length - 1].length > 1) rounds.push(Array.from({ length: rounds[rounds.length - 1].length / 2 }, () => ({ a: null, b: null, sa: null, sb: null, w: null })));
+    return advance({ v: 1, names, rounds, created: Date.now() });
+  }
+  function advance(t) {
+    for (let r = 0; r < t.rounds.length - 1; r++) t.rounds[r].forEach((m, i) => { const nx = t.rounds[r + 1][Math.floor(i / 2)]; if (i % 2 === 0) nx.a = m.w; else nx.b = m.w; });
+    for (let r = 1; r < t.rounds.length; r++) t.rounds[r].forEach((m) => { if (m.w && m.w !== m.a && m.w !== m.b) { m.w = null; m.sa = m.sb = null; } });
+    const fin = t.rounds[t.rounds.length - 1][0]; t.champion = fin.w || null;
+    return t;
+  }
+  function renderTour(o) {
+    const t = TOUR();
+    if (!t) {
+      const names = o.names || [];
+      return '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>TOURNAMENT</span><h1>Who is playing?</h1><p>Add 2 to 16 players or teams. Odd numbers get byes. Saved on this PC.</p></div></header>' +
+        '<div class="prow rail">' + names.map((n, i) => '<button class="pf slot live" data-a="tRemove" data-i="' + i + '" data-hint="Remove"><span class="slotN">' + (i + 1) + '</span><b>' + esc(n) + '</b></button>').join('') + tile('tAdd', I.plus, 'Add player', '', { hint: 'Type a name' }) + '</div>' +
+        '<div class="prow pgBtns">' + btn('tStart', 'Make the bracket', { primary: true }) + '</div>';
+    }
+    const roundName = (r) => (r === t.rounds.length - 1 ? 'Final' : r === t.rounds.length - 2 ? 'Semifinals' : 'Round ' + (r + 1));
+    let h = '';
+    if (o.choose) { const m = t.rounds[o.choose.r][o.choose.i]; h += '<div class="pgAsk"><b>Who won ' + esc(m.a) + ' vs ' + esc(m.b) + '?</b><div class="prow pgBtns">' + btn('tWin', m.a, { primary: true, data: ' data-w="a"' }) + btn('tWin', m.b, { icon: I.trophy, data: ' data-w="b"' }) + btn('tCancel', 'Cancel', { icon: I.back }) + '</div></div>'; }
+    h += '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>TOURNAMENT · ' + t.names.length + ' ENTRANTS</span><h1>' + (t.champion ? esc(t.champion) + ' wins!' : 'Bracket') + '</h1><p>Pick a match, then press A on the winner. Left and right on a score change it.</p></div></header><div class="bracket">';
+    t.rounds.forEach((round, r) => {
+      h += '<div class="bRound"><h3>' + roundName(r) + '</h3><div class="prow bCol">' + round.map((m, i) => {
+        const can = m.a && m.b;
+        const side = (who, sc, key) => '<span class="bSide' + (m.w && m.w === who ? ' win' : '') + '">' + esc(who || (r === 0 ? 'bye' : 'TBD')) + (can ? '<em>' + (sc == null ? '–' : sc) + '</em>' : '') + '</span>';
+        return '<button class="pf bMatch' + (can ? '' : ' wait') + '" data-a="tMatch" data-r="' + r + '" data-i="' + i + '" data-hint="' + (can ? 'Set winner' : 'Waiting') + '">' + side(m.a, m.sa) + side(m.b, m.sb) + '</button>';
+      }).join('') + '</div></div>';
+    });
+    h += '</div><div class="prow pgBtns">' + btn('tReset', 'Reset tournament', { icon: I.back }) + '</div>';
+    return h;
+  }
+  function tourHints(o, el) {
+    if (el && el.dataset.a === 'tMatch') return [['▲▼◀▶', 'Move'], ['a', 'Pick winner'], ['x', 'Score A +1'], ['y', 'Score B +1'], ['b', 'Back']];
+    return null;
+  }
+  function tourPress(o, k, el) {
+    const t = TOUR();
+    if (t && el && el.dataset.a === 'tMatch' && (k === 'x' || k === 'y')) {
+      const m = t.rounds[+el.dataset.r][+el.dataset.i]; if (!m.a || !m.b) return true;
+      if (k === 'x') m.sa = (m.sa || 0) + 1; else m.sb = (m.sb || 0) + 1;
+      J.save('rally.tournament', t); render(); return true;
+    }
+    return false;
+  }
+  function tourAct(a, d) {
+    const o = PG.playroom.sub;
+    if (a === 'tAdd') return J.openTextIn({ title: 'Player or team name', value: '', cancel: () => go('playroom'), done: (v) => { v = String(v || '').trim().slice(0, 24); if (v) { o.names = (o.names || []).concat([v]).slice(0, 16); } go('playroom'); } });
+    if (a === 'tRemove') { o.names.splice(+d.i, 1); return render(); }
+    if (a === 'tStart') { if ((o.names || []).length < 2) { toast('Add at least two players'); return; } J.save('rally.tournament', newBracket(o.names)); focus.playroom = { r: 0, c: 0 }; return render(); }
+    if (a === 'tReset') return J.confirmBox('Reset the tournament?', 'The bracket and scores are deleted.', 'Reset', () => { J.save('rally.tournament', null); o.names = []; go('playroom'); }, true);
+    if (a === 'tMatch') {
+      const t = TOUR(), m = t.rounds[+d.r][+d.i]; if (!m.a || !m.b) { toast('This match is waiting for earlier results'); return; }
+      o.choose = { r: +d.r, i: +d.i }; focus.playroom = { r: 0, c: 0 }; return render();
+    }
+    if (a === 'tWin') {
+      const t = TOUR(), c = o.choose; if (!c) return; const m = t.rounds[c.r][c.i];
+      m.w = d.w === 'a' ? m.a : m.b; o.choose = null; advance(t); J.save('rally.tournament', t); render();
+      if (t.champion) toast(t.champion + ' wins the tournament!', 6000);
+      return;
+    }
+    if (a === 'tCancel') { o.choose = null; return render(); }
+  }
+
+  // ---------------------------------------------------------------- MY JOURNEY
+  PG.journey = {
+    async enter() { await loadSessions(); await loadMeta(); try { D.shots = await R.hubScreenshots(); } catch (e) { D.shots = []; } },
+    render() {
+      if (this.sub && this.sub.type === 'shot') return renderShot(this.sub);
+      if (this.sub && this.sub.type === 'trophies') return renderTrophies();
+      if (this.sub && this.sub.type === 'privacy') return renderPrivacy();
+      const now = new Date(), wk = Date.now() - 7 * 864e5, mo = new Date(now.getFullYear(), now.getMonth(), 1).getTime(), yr = new Date(now.getFullYear(), 0, 1).getTime();
+      const all = tracked(0), w = tracked(wk), m = tracked(mo), y = tracked(yr);
+      const steamMin = S.games.filter((g) => g.launcher === 'steam').reduce((a, g) => a + (g.minutes || 0), 0);
+      const aff = genreAffinity(), favGenre = Object.entries(aff).sort((a, b) => b[1] - a[1])[0];
+      const bl = backlog(), name = P().profileName || 'Player 1';
+      const since = (D.ses.list || [])[0];
+      let h = hero('MY JOURNEY', esc(name), since ? 'JOYRYX has recorded your play since ' + new Date(since.start).toLocaleDateString() + '.' : 'Play something through JOYRYX and your history starts here.',
+        btn('rename', 'Edit name', { icon: I.brush }) + btn('trophies', 'Trophy Room', { primary: true }) + btn('privacy', 'History and privacy', { icon: I.shield }),
+        '<div class="pstats">' + stat('Recorded by JOYRYX', all.total ? dur(all.total) : '—', all.n ? all.n + ' sessions' : 'no sessions yet') + stat('Steam playtime', steamMin ? J.hours(steamMin) : '—', 'Steam\'s own total, counted separately') + stat('Favorite genre', favGenre ? esc(favGenre[0]) : '—', favGenre ? 'from your playtime' : 'needs Steam game info') + '</div>');
+      const recap = (t, label) => '<button class="pf recap" data-a="recap" data-hint="Top games"><small>' + label + '</small><b>' + (t.total ? dur(t.total) : 'No play yet') + '</b><span>' + (t.total ? t.n + ' session' + (t.n === 1 ? '' : 's') + ' · ' + t.days + ' day' + (t.days === 1 ? '' : 's') + (t.games[0] ? ' · most: ' + esc(t.games[0].title) : '') : 'Recaps use only what JOYRYX recorded') + '</span><span class="wedge"></span></button>';
+      h += '<section class="pgSec"><h2 class="pgH"><i></i>Recaps <span>JOYRYX-recorded play only</span></h2><div class="prow rail">' + recap(w, 'LAST 7 DAYS') + recap(m, now.toLocaleString(undefined, { month: 'long' }).toUpperCase()) + recap(y, String(now.getFullYear())) + '</div></section>';
+      const recent = (D.ses.list || []).slice(-30).reverse();
+      h += rail('Recent activity', '', recent.slice(0, 16).map((s) => { const g = J.byId(s.gameId); return '<button class="pf act' + (g ? '' : ' gone') + '" data-a="game" data-id="' + esc(s.gameId) + '" data-hint="Details"><small>' + esc(new Date(s.start).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })) + '</small><b>' + esc(s.title) + '</b><span>' + dur(s.end - s.start) + (s.how === 'recovered' ? ' · ended unexpectedly, time up to the last check' : '') + '</span></button>'; }), { empty: 'No sessions recorded yet. Start a game from JOYRYX and it appears here when you finish.' });
+      const top = all.games.slice(0, 12).map((x) => { const g = J.byId(x.id); return g ? gameCard(g, 'game', dur(x.ms) + ' recorded') : ''; }).filter(Boolean);
+      h += rail('Most played', 'recorded by JOYRYX', top);
+      STATUSES.forEach(([st, label]) => {
+        const list = allGames().filter((g) => (bl[g.id] || {}).status === st);
+        if (list.length) h += rail(label, st === 'completed' ? 'A opens, Y changes status' : '', list.map((g) => gameCard(g, 'game', bl[g.id].rating ? '★'.repeat(bl[g.id].rating) : (bl[g.id].t ? 'since ' + new Date(bl[g.id].t).toLocaleDateString() : ''))));
+      });
+      if (!Object.keys(bl).length) h += '<section class="pgSec"><h2 class="pgH"><i></i>Backlog</h2><div class="pgEmpty">Press Y on any game here, in Discover or anywhere on these pages to put it on your backlog: Want to play, Playing, Paused, Completed or Dropped.</div></section>';
+      h += rail('Screenshots', D.shots.length + ' from JOYRYX and Steam', D.shots.slice(0, 24).map((s, i) => '<button class="pf shot" data-a="shot" data-i="' + i + '" data-hint="View"><img src="' + esc('file:///' + s.path.replace(/\\/g, '/')) + '" alt="" loading="lazy"><small>' + esc(s.source + ' · ' + new Date(s.time).toLocaleDateString()) + '</small></button>'), { empty: 'No screenshots yet. Use Screenshot in the Guide while you play.' });
+      return h;
+    },
+    hints(el) {
+      if (this.sub && this.sub.type === 'shot') return [['◀▶', 'Previous / next'], ['y', P().shotFav && P().shotFav[(D.shots[this.sub.i] || {}).path] ? 'Unfavorite' : 'Favorite'], ['x', 'Recycle'], ['a', 'Show in folder'], ['b', 'Back']];
+      return null;
+    },
+    press(k, el) {
+      if (this.sub && this.sub.type === 'shot') {
+        const o = this.sub, s = D.shots[o.i];
+        if (k === 'left' || k === 'right') { o.i = clamp(o.i + (k === 'left' ? -1 : 1), 0, D.shots.length - 1); sfx('move'); render(); return true; }
+        if (k === 'y' && s) { const f = P().shotFav || {}; f[s.path] = !f[s.path]; P().shotFav = f; J.saveP(); render(); return true; }
+        if (k === 'x' && s) { J.confirmBox('Move this screenshot to the Recycle Bin?', s.name + '\nYou can restore it from the Recycle Bin.', 'Recycle', () => R.hubTrashShot(s.path).then((r) => { if (r.error) toast(r.error); else { D.shots.splice(o.i, 1); o.i = Math.min(o.i, D.shots.length - 1); if (!D.shots.length) this.sub = null; } go('journey'); }), true); return true; }
+        if (k === 'a' && s) { R.hubShowShot(s.path); return true; }
+      }
+      if (this.sub && this.sub.type === 'trophies' && k === 'x') { const el2 = focused(); if (el2 && el2.dataset.pin) { togglePin(el2.dataset.pin); render(); } return true; }
+      return false;
+    },
+    act(a, d) {
+      if (a === 'game') return openGame(d.id);
+      if (a === 'rename') return J.openTextIn({ title: 'Your name in JOYRYX', value: P().profileName || '', cancel: () => go('journey'), done: (v) => { P().profileName = String(v || '').trim().slice(0, 24); J.saveP(); go('journey'); } });
+      if (a === 'trophies') return openSub('journey', { type: 'trophies' });
+      if (a === 'privacy') return openSub('journey', { type: 'privacy' });
+      if (a === 'shot') return openSub('journey', { type: 'shot', i: +d.i });
+      if (a === 'recap') return toast('Your top games are in Most played below');
+      if (a === 'retention') { const opts = [0, 30, 90, 365]; const cur = D.ses.keepDays || 0; const nx = opts[(opts.indexOf(cur) + 1) % opts.length]; return R.hubRetention(nx).then((r) => { D.ses.keepDays = r.keepDays; loadSessions().then(render); }); }
+      if (a === 'clearHist') return J.confirmBox('Delete your JOYRYX play history?', 'Recorded sessions and recaps are deleted from this PC. Steam\'s own playtime is not affected.', 'Delete history', () => R.hubClearSessions(0).then(() => loadSessions().then(() => go('journey'))), true);
+      if (a === 'recapToggle') { P().recapOff = !P().recapOff; J.saveP(); return render(); }
+      if (a === 'pinAch') return pinAchievements(d.id);
+    }
+  };
+  function renderShot(o) {
+    const s = D.shots[o.i]; if (!s) return '<div class="pgEmpty">No screenshot</div>';
+    const fav = P().shotFav && P().shotFav[s.path];
+    return '<div class="shotView"><img src="' + esc('file:///' + s.path.replace(/\\/g, '/')) + '" alt=""><div class="shotBar"><b>' + (fav ? '★ ' : '') + esc(s.name) + '</b><span>' + esc(s.source + ' · ' + new Date(s.time).toLocaleString() + ' · ' + (o.i + 1) + ' of ' + D.shots.length) + '</span></div></div><div class="prow" style="display:none"><button class="pf" data-a="none"></button></div>';
+  }
+  function renderPrivacy() {
+    const k = D.ses.keepDays || 0;
+    return '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>HISTORY AND PRIVACY</span><h1>Your history stays on this PC</h1><p>JOYRYX records when games start and stop, only on this PC. Nothing is uploaded.</p></div></header>' +
+      '<div class="prow pgList">' + tile('retention', I.clock, 'Keep history', k ? 'for ' + k + ' days, older sessions are deleted' : 'forever (until you delete it)', { hint: 'Change' }) +
+      tile('recapToggle', I.layers, 'Recap after each game', P().recapOff ? 'off' : 'on', { hint: 'Change' }) + tile('clearHist', I.shield, 'Delete play history', (D.ses.list || []).length + ' sessions recorded', { hint: 'Delete' }) + '</div>';
+  }
+  // ---- Trophy Room (signature): completed games, pinned real achievements, milestones from real records
+  const pins = () => P().trophyPins || [];
+  function togglePin(key) { const p = pins().slice(), i = p.indexOf(key); if (i >= 0) p.splice(i, 1); else p.push(key); P().trophyPins = p.slice(-60); J.saveP(); }
+  function milestones() {
+    const t = tracked(0), out = [];
+    if ((D.ses.list || []).length) out.push(['First session recorded', new Date(D.ses.list[0].start).toLocaleDateString()]);
+    [[10, '10 hours'], [50, '50 hours'], [100, '100 hours']].forEach(([h, l]) => { if (t.total >= h * 3.6e6) out.push([l + ' recorded in JOYRYX', '']); });
+    const done = Object.values(backlog()).filter((b) => b.status === 'completed').length;
+    [[1, 'First game completed'], [10, '10 games completed']].forEach(([n, l]) => { if (done >= n) out.push([l, 'marked by you']); });
+    return out;
+  }
+  function renderTrophies() {
+    const bl = backlog(), done = allGames().filter((g) => (bl[g.id] || {}).status === 'completed'), p = pins();
+    const pinned = (P().trophyAch || []).filter((a) => p.includes('ach:' + a.key));
+    let h = '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>TROPHY ROOM</span><h1>Your collection</h1><p>Completed games you marked, real achievements you pin, and milestones from your recorded play. X pins or unpins.</p></div></header>';
+    h += grid('Completed games', done.length + ' marked completed', done.map((g) => '<button class="pf trophy" data-a="game" data-id="' + esc(g.id) + '" data-pin="game:' + esc(g.id) + '" data-hint="Details"><span class="tArt">' + (art(g).cover ? '<img src="' + esc(art(g).cover) + '" alt="">' : '') + '</span><b>' + (p.includes('game:' + g.id) ? '📌 ' : '') + esc(g.title) + '</b><small>' + (bl[g.id].rating ? '★'.repeat(bl[g.id].rating) : 'Completed') + '</small></button>'), { cols: 6, empty: 'Mark a game Completed with Y and it takes a place here.' });
+    const steamGames = S.games.filter((g) => g.launcher === 'steam').sort((a, b) => (b.minutes || 0) - (a.minutes || 0)).slice(0, 10);
+    h += rail('Achievements to pin', 'Steam, with your Steam Web API key · pick a game to load its unlocked achievements', steamGames.map((g) => gameCard(g, 'pinAch', J.hours(g.minutes) + ' played')));
+    h += grid('Pinned achievements', 'real unlocks from Steam', pinned.map((a) => '<button class="pf trophy ach" data-a="none" data-pin="ach:' + esc(a.key) + '" data-hint="Unpin with X">' + (a.icon ? '<img src="' + esc(a.icon) + '" alt="">' : '') + '<b>' + esc(a.name) + '</b><small>' + esc(a.game + (a.when ? ' · ' + new Date(a.when).toLocaleDateString() : '')) + '</small></button>'), { cols: 5, empty: 'None pinned yet.' });
+    h += grid('JOYRYX milestones', 'from your own records, not launcher achievements', milestones().map(([t, s]) => '<button class="pf trophy mile" data-a="none"><span class="tIco">' + ic(I.trophy) + '</span><b>' + esc(t) + '</b><small>' + esc(s) + '</small></button>'), { cols: 5, empty: 'Milestones appear as you play through JOYRYX.' });
+    return h;
+  }
+  async function pinAchievements(id) {
+    const g = J.byId(id), appid = g && appidOf(g); if (!appid) return;
+    toast('Loading achievements for ' + g.title + '…');
+    let r; try { r = await R.gameAchievements(appid); } catch (e) { r = null; }
+    const list = r && r.items;
+    if (!r || r.error || !Array.isArray(list)) { toast(r && r.error === 'nokey' ? 'Add your Steam Web API key in Settings to load achievements' : r && r.error === 'private' ? 'Your Steam game details are private, so achievements cannot be read' : r && r.error === 'none' ? g.title + ' has no Steam achievements' : 'Could not load achievements for this game'); return; }
+    const got = list.filter((a) => a.done).slice(0, 200);
+    if (!got.length) { toast('No unlocked achievements in ' + g.title + ' yet'); return; }
+    const store = (P().trophyAch || []).filter((a) => a.appid !== appid);
+    got.forEach((a) => store.push({ key: appid + ':' + a.name, appid, game: g.title, name: a.name, icon: /^https:/.test(a.icon || '') ? a.icon : '', when: a.when > 1 ? a.when : 0 }));
+    P().trophyAch = store.slice(-500); J.saveP();
+    const p = pins().slice(); got.slice(0, 3).forEach((a) => { const k = 'ach:' + appid + ':' + a.name; if (!p.includes(k)) p.push(k); }); P().trophyPins = p; J.saveP();
+    toast(got.length + ' unlocked achievement' + (got.length === 1 ? '' : 's') + ' found. The first three are pinned; X unpins.');
+    render();
+  }
+
+  // ---------------------------------------------------------------- COMMAND
+  const pct = (v) => (v == null ? '<span class="na">n/a</span>' : v + '%');
+  const gb = (b) => (b / 1073741824).toFixed(b > 107374182400 ? 0 : 1) + ' GB';
+  PG.command = {
+    async enter() {
+      const tick = async () => { try { D.mon = await R.hubMonitor(); } catch (e) { D.mon = null; } if (S.tab === 'command' && !J.busy() && !this.sub) updateMon(); };
+      await tick(); clearInterval(monT);
+      // Sample every 3 s only while this page is open; stops on leaving and while a game runs
+      monT = setInterval(() => { if (S.tab !== 'command') { clearInterval(monT); monT = null; return; } if (!S.running) tick(); }, 3000);
+    },
+    render() {
+      if (this.sub && this.sub.type === 'profiles') return renderProfiles();
+      const m = D.mon;
+      let h = hero('COMMAND', 'Your PC', m ? esc(m.cpuName || 'This PC') + ' · ' + m.cores + ' threads · up ' + dur(m.uptime * 1000) : 'Reading this PC…',
+        btn('cc', 'Control Center', { primary: true }) + btn('tune', 'Quick Tune', { icon: I.bolt }) + btn('profiles', 'Game Profiles', { icon: I.layers }),
+        '<div class="pstats" id="monStats">' + monStats(m) + '</div>');
+      h += grid('Settings', '', [
+        tile('ccSec', I.screen, 'Display & TV', 'resolution, refresh rate, HDR, TV mode', { data: ' data-sec="display"' }),
+        tile('ccSec', I.sound, 'Sound', 'output device, volume, per-app volume', { data: ' data-sec="sound"' }),
+        tile('ccSec', I.wifi, 'Wi-Fi', 'networks and connection', { data: ' data-sec="wifi"' }),
+        tile('ccSec', I.link, 'Bluetooth', 'pair controllers and headsets', { data: ' data-sec="bluetooth"' }),
+        tile('pads', I.pad, 'Controllers', 'set up buttons, battery, Menu button'),
+        tile('ccSec', I.disk, 'Storage', 'free space, what is filling your drives', { data: ' data-sec="storage"' }),
+        tile('ccSec', I.shield, 'Game Doctor', 'checks for common game problems', { data: ' data-sec="doctor"' }),
+        tile('ccSec', I.cpu, 'Running apps', 'see and close apps you started', { data: ' data-sec="apps"' }),
+        tile('ccSec', I.bolt, 'Power', 'sleep, restart, shut down', { data: ' data-sec="power"' })
+      ], { cols: 3 });
+      return h;
+    },
+    press() { return false; },
+    act(a, d) {
+      if (this.sub && this.sub.type === 'profiles') return profAct(a, d);
+      if (a === 'cc') return J.openCC('power');
+      if (a === 'ccSec') return J.openCC(d.sec);
+      if (a === 'tune') return J.openPanel('tune');
+      if (a === 'pads') return J.startSetup(J.activePad());
+      if (a === 'profiles') return openSub('command', { type: 'profiles' });
+    }
+  };
+  function monStats(m) {
+    if (!m) return stat('CPU', '—') + stat('Memory', '—');
+    const d = (m.drives || [])[0];
+    return stat('CPU', pct(m.cpu), 'all cores') + stat('Graphics', pct(m.gpu), m.gpu == null ? 'not reported on this PC' : '3D engine') +
+      stat('Memory', Math.round(m.ram.used / m.ram.total * 100) + '%', gb(m.ram.used) + ' of ' + gb(m.ram.total)) +
+      (d ? stat('Drive ' + esc(d.root.replace(/\\$/, '')), gb(d.free) + ' free', 'of ' + gb(d.total)) : '') + stat('Temperatures', '<span class="na">n/a</span>', 'Windows does not report them without vendor tools');
+  }
+  function updateMon() { const el = $('monStats'); if (el) el.innerHTML = monStats(D.mon); }
+  // ---- Game Profiles (signature): reuses the per-game launch settings JOYRYX already applies and undoes
+  function renderProfiles() {
+    const games = (P().games ? Object.keys(P().games) : []).map((id) => J.byId(id)).filter(Boolean);
+    const withProf = games.filter((g) => { const o = J.gameOpt(g.id); return o.profile !== 'balanced' || o.fps || o.cap || o.volume != null; });
+    const last = P().profileLog || [];
+    let h = '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>GAME PROFILES</span><h1>Per-game settings</h1><p>JOYRYX applies a game\'s profile only when that game actually starts, and puts your previous settings back when it ends, fails to start, or JOYRYX restarts after a crash.</p></div></header>';
+    h += grid('Games with a profile', withProf.length + ' set up', withProf.map((g) => { const o = J.gameOpt(g.id), p = J.PROFILES.find((x) => x.id === o.profile) || {}; return tile('editProf', I.layers, g.title, [p.t, o.volume != null ? 'volume ' + o.volume + '%' : '', o.fps ? 'FPS counter' : '', o.cap ? 'cap ' + o.cap + ' fps' : ''].filter(Boolean).join(' · '), { data: ' data-id="' + esc(g.id) + '"', hint: 'Edit' }); }), { cols: 3, empty: 'No profiles yet. Pick a game below.' });
+    const recentG = J.recents().filter((g) => !withProf.includes(g)).slice(0, 12);
+    h += rail('Add a profile', 'opens the game\'s launch settings', recentG.map((g) => gameCard(g, 'editProf', 'No profile')));
+    if (withProf.length) h += '<div class="prow pgBtns">' + btn('resetProf', 'Turn off all profiles', { icon: I.back }) + '</div>';
+    if (last.length) h += '<section class="pgSec"><h2 class="pgH"><i></i>Recent results</h2><div class="pgLog">' + last.slice(-6).reverse().map((l) => '<p><b>' + esc(l.title) + '</b> ' + esc(l.note) + ' <small>' + esc(new Date(l.t).toLocaleString()) + '</small></p>').join('') + '</div></section>';
+    return h;
+  }
+  function profAct(a, d) {
+    if (a === 'editProf' || a === 'game') return openGame(d.id);
+    if (a === 'resetProf') return J.confirmBox('Turn off every game profile?', 'Games launch with your normal settings again. Nothing on the PC changes right now.', 'Turn off', () => { Object.keys(P().games || {}).forEach((id) => { P().games[id] = Object.assign({}, P().games[id], { profile: 'balanced', fps: false, cap: 0, volume: null }); }); J.saveP(); go('command'); }, true);
+  }
+
+  // ---------------------------------------------------------------- WORKSHOP
+  const STUDIO_SECTIONS = [['hero', 'Featured game'], ['side', 'Library panel'], ['recent', 'Jump back in'], ['dock', 'Library, Store, Friends, Emulators'], ['launchers', 'Launchers']];
+  function studio() { return Object.assign({ hide: {}, order: ['dock', 'launchers'], presets: {} }, P().studio || {}); }
+  function applyStudio() {
+    const st = studio(), h = st.hide || {}, b = document.body;
+    STUDIO_SECTIONS.forEach(([id]) => b.classList.toggle('hide-' + id, !!h[id]));
+    b.classList.toggle('studio-swap', st.order[0] === 'launchers');
+  }
+  PG.workshop = {
+    async enter() { await J.adLoad(); },
+    render() {
+      if (this.sub && this.sub.type === 'studio') return renderStudio(this.sub);
+      let h = hero('WORKSHOP', 'Make JOYRYX yours', 'Theme: <b>' + esc(J.themeName()) + '</b>. Everything here can be undone; Reset to Solar Ember is always on this page.',
+        btn('studio', 'Dashboard Studio', { primary: true }) + btn('themes', 'Themes', { icon: I.brush }) + btn('plugins', 'Plugins', { icon: I.layers }) + btn('get', 'Get more', { icon: I.gift }) + btn('reset', 'Reset to Solar Ember', { icon: I.back }));
+      h += grid('Create', '', [
+        tile('maker', I.brush, 'Make a theme', 'colors, font, corners, background, live preview'),
+        tile('intro', I.film, 'Boot animation', P().introVideo ? 'your video · A to change' : 'official JOYRYX intro · A to use your own video'),
+        tile('introReset', I.back, 'Official intro', P().introVideo ? 'switch back to the JOYRYX animation' : 'in use', { disabled: !P().introVideo }),
+        tile('folder', I.layers, 'My add-ons folder', 'templates and the developer guide'),
+        tile('guide', I.chat, 'How to make add-ons', 'themes, plugins and the catalog')
+      ], { cols: 3 });
+      return h;
+    },
+    press() { return false; },
+    act(a, d) {
+      if (this.sub && this.sub.type === 'studio') return studioAct(a, d);
+      if (a === 'studio') return openSub('workshop', { type: 'studio', draft: JSON.parse(JSON.stringify(studio())) });
+      if (a === 'themes') return J.openAddons('themes', () => go('workshop'));
+      if (a === 'plugins') return J.openAddons('plugins', () => go('workshop'));
+      if (a === 'get') return J.openAddons('get', () => go('workshop'));
+      if (a === 'maker') return J.openMaker(() => go('workshop'));
+      if (a === 'folder' || a === 'guide') return J.openAddons('make', () => go('workshop'));
+      if (a === 'reset') return J.confirmBox('Reset to Solar Ember?', 'Your themes stay installed; only the active one changes. Your accent color goes back to Solar Ember too.', 'Reset', () => { P().accent = 0; P().accentOverTheme = false; J.saveP(); J.applyTheme(null).then(() => go('workshop')); }, false);
+      if (a === 'intro') return J.openFiles({ pick: ['video'], title: 'Pick a boot video (MP4 or WebM, it is cut off after 8 seconds)', onPick: (it) => { if (!/\.(mp4|webm)$/i.test(it.path)) { toast('Use an MP4 or WebM video'); return; } P().introVideo = it.path; J.saveP(); toast('Boot animation set. It plays next time JOYRYX starts (muted, skippable).'); go('workshop'); }, back: () => go('workshop') });
+      if (a === 'introReset') { if (!P().introVideo) return; P().introVideo = null; J.saveP(); toast('Back to the official JOYRYX intro'); return render(); }
+    }
+  };
+  // ---- Dashboard Studio (signature)
+  function renderStudio(o) {
+    const st = o.draft;
+    let h = '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>DASHBOARD STUDIO</span><h1>Arrange Home</h1><p>Show, hide and reorder Home sections. Save to apply; Cancel leaves Home as it was. The tab row, Guide and this page always stay reachable.</p></div></header>';
+    h += '<div class="prow pgList">' + STUDIO_SECTIONS.map(([id, t]) => tile('sToggle', st.hide[id] ? I.back : I.layers, t, st.hide[id] ? 'hidden' : 'shown', { data: ' data-id2="' + id + '"', hint: st.hide[id] ? 'Show' : 'Hide', cls: st.hide[id] ? 'off' : '' })).join('') + '</div>';
+    h += '<div class="prow pgList">' + tile('sOrder', I.layers, 'Lower rows order', st.order[0] === 'dock' ? 'shortcut cards first, then launchers' : 'launchers first, then shortcut cards', { hint: 'Swap' }) + '</div>';
+    const names = Object.keys(st.presets || {});
+    h += '<div class="prow pgList">' + names.map((n) => tile('sLoad', I.star, n, 'saved layout · A loads it, X deletes', { data: ' data-name="' + esc(n) + '"' })).join('') + tile('sSave', I.plus, 'Save as a named layout', '') + '</div>';
+    h += '<div class="prow pgBtns">' + btn('sApply', 'Save and apply', { primary: true }) + btn('sCancel', 'Cancel', { icon: I.back }) + btn('sReset', 'Default layout', { icon: I.back }) + '</div>';
+    return h;
+  }
+  function studioAct(a, d) {
+    const o = PG.workshop.sub, st = o.draft;
+    if (a === 'sToggle') { st.hide[d.id2] = !st.hide[d.id2]; if (['hero', 'recent', 'dock', 'launchers'].every((k) => st.hide[k])) { st.hide[d.id2] = false; toast('Keep at least one Home row'); } return render(); }
+    if (a === 'sOrder') { st.order = st.order.slice().reverse(); return render(); }
+    if (a === 'sSave') return J.openTextIn({ title: 'Name this layout', value: '', cancel: () => go('workshop'), done: (v) => { v = String(v || '').trim().slice(0, 30); if (v) { st.presets = Object.assign({}, st.presets, { [v]: { hide: Object.assign({}, st.hide), order: st.order.slice() } }); } go('workshop'); } });
+    if (a === 'sLoad') { const p = st.presets[d.name]; if (p) { st.hide = Object.assign({}, p.hide); st.order = p.order.slice(); toast('Loaded ' + d.name + '. Save to apply.'); } return render(); }
+    if (a === 'sApply') { P().studio = st; J.saveP(); applyStudio(); J.renderAll(); toast('Home layout saved'); PG.workshop.sub = null; return render(); }
+    if (a === 'sCancel') { PG.workshop.sub = null; return render(); }
+    if (a === 'sReset') { st.hide = {}; st.order = ['dock', 'launchers']; return render(); }
+  }
+  const wsPress = PG.workshop.press;
+  PG.workshop.press = function (k, el) {
+    if (this.sub && this.sub.type === 'studio' && k === 'x' && el && el.dataset.a === 'sLoad') { delete this.sub.draft.presets[el.dataset.name]; render(); return true; }
+    return wsPress.call(this, k, el);
+  };
+
+  // ---------------------------------------------------------------- ARCADE
+  // Console generations and when each system came out (facts about the systems, not the games)
+  const ERAS = [
+    { id: 'g2', t: '1977–1983', n: 'Second generation', sys: { atari2600: 1977 } },
+    { id: 'g3', t: '1983–1990', n: 'Third generation', sys: { nes: 1983, mastersystem: 1985, atari7800: 1986 } },
+    { id: 'g4', t: '1987–1994', n: 'Fourth generation', sys: { pce: 1987, genesis: 1988, megadrive: 1988, gb: 1989, gamegear: 1990, snes: 1990, neogeo: 1990 } },
+    { id: 'g5', t: '1994–1999', n: 'Fifth generation', sys: { saturn: 1994, psx: 1994, n64: 1996, gbc: 1998 } },
+    { id: 'g6', t: '1998–2005', n: 'Sixth generation', sys: { dreamcast: 1998, ps2: 2000, gba: 2001, gamecube: 2001, xbox: 2001 } },
+    { id: 'g7', t: '2004–2012', n: 'Seventh generation', sys: { nds: 2004, psp: 2004, wii: 2006 } },
+    { id: 'arcade', t: 'Arcade', n: 'Arcade', sys: { arcade: null, mame: null, fbneo: null } }
+  ];
+  const eraOf = (g) => ERAS.find((e) => g.system in e.sys) || null;
+  PG.arcade = {
+    async enter() { try { await R.hubTags().then((t) => { D.tags = t; }); } catch (e) {} },
+    render() {
+      if (this.sub && this.sub.type === 'time') return renderTime(this.sub);
+      const emu = S.emu || [], info0 = S.emuInfo || {}, ra = info0.retroarch;
+      const recent = emu.filter((g) => g.lastPlayed).sort((a, b) => b.lastPlayed - a.lastPlayed), favs = emu.filter((g) => S.fav[g.id]);
+      const cont = recent[0];
+      const bySys = {}; emu.forEach((g) => { (bySys[g.system] = bySys[g.system] || { name: g.systemName, n: 0 }).n++; });
+      let h = hero('ARCADE', cont ? 'Continue ' + esc(cont.title) : 'Retro games', emu.length ? emu.length + ' games across ' + Object.keys(bySys).length + ' systems · your own game files' : 'Put your own game files in your ROMs folder, then rescan.',
+        (cont ? btn('play', 'Continue', { primary: true, data: ' data-id="' + esc(cont.id) + '"' }) : '') + btn('time', 'Time Machine', { icon: I.time, primary: !cont }) + btn('lib', 'All retro games', { icon: I.layers }) + btn('scan', 'Rescan', { icon: I.dice }),
+        '<div class="pstats">' + stat('RetroArch', ra ? 'Ready' : '<span class="na">Needed</span>', ra ? (ra.steam ? 'installed through Steam' : 'installed') : 'free, one press to install') + stat('Systems', String(Object.keys(bySys).length), '') + '</div>');
+      if (!ra) h += '<div class="prow pgBtns">' + btn('raSetup', 'Install RetroArch', { primary: true }) + '</div>';
+      h += rail('Recently played', '', recent.slice(0, 16).map((g) => gameCard(g, 'game', g.systemName + ' · ' + J.ago(g.lastPlayed))));
+      h += rail('Favorites', '', favs.map((g) => gameCard(g, 'game', g.systemName)));
+      h += grid('Systems', 'A opens that system in your library', Object.entries(bySys).sort((a, b) => b[1].n - a[1].n).map(([id, s]) => { const e = ERAS.find((x) => id in x.sys); return tile('sys', I.pad, s.name, s.n + ' game' + (s.n === 1 ? '' : 's') + (e && e.sys[id] ? ' · ' + e.sys[id] : ''), { data: ' data-sys="' + esc(id) + '"', cls: 'sysTile' }); }), { cols: 4, empty: 'No systems yet.' });
+      h += grid('Tools', '', [
+        tile('states', I.layers, 'Save states', 'resume where you saved'), tile('layouts', I.pad, 'Controls & screen', 'buttons and CRT look per system'),
+        tile('bios', I.shield, 'BIOS check', 'what each system needs (you supply the files)'), tile('files', I.disk, 'Game files', 'copy, move and sort ROMs')
+      ], { cols: 4 });
+      return h;
+    },
+    press() { return false; },
+    act(a, d) {
+      if (this.sub && this.sub.type === 'time') return timeAct(a, d);
+      if (a === 'game') return openGame(d.id);
+      if (a === 'play') return playGame(d.id);
+      if (a === 'time') return openSub('arcade', { type: 'time', era: null });
+      if (a === 'lib') { go('home'); return J.openTab('emu'); }
+      if (a === 'scan') { toast('Scanning your game folders…'); return J.loadEmu(true).then(() => render()); }
+      if (a === 'raSetup') return J.openOv({ type: 'raSetup', row: 0 });
+      if (a === 'sys') { go('home'); J.openTab('emu'); const i = J.sysTabs().indexOf(d.sys); if (i > 0) { S.sys = i; J.renderAll(); } return; }
+      if (a === 'states') return J.openStates();
+      if (a === 'layouts') return J.openLayouts();
+      if (a === 'bios') return J.openBios();
+      if (a === 'files') return J.openFiles({ dir: (S.emuInfo && S.emuInfo.root) || '', title: 'Game files' });
+    }
+  };
+  // ---- Time Machine (signature)
+  function renderTime(o) {
+    const emu = S.emu || [];
+    const counts = ERAS.map((e) => ({ e, n: emu.filter((g) => eraOf(g) === e).length })).filter((x) => x.n);
+    const other = emu.filter((g) => !eraOf(g));
+    let h = '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>TIME MACHINE</span><h1>' + (o.era ? esc((ERAS.find((e) => e.id === o.era) || { n: 'Other systems' }).n) : 'Travel through your collection') + '</h1><p>Grouped by console generation. A game\'s own year is shown only if you set it (Y); otherwise it sits under Year unknown.</p></div></header>';
+    h += '<div class="prow timeline">' + counts.map(({ e, n }) => '<button class="pf era' + (o.era === e.id ? ' picked' : '') + '" data-a="era" data-era="' + e.id + '"><small>' + esc(e.t) + '</small><b>' + esc(e.n) + '</b><span>' + n + ' game' + (n === 1 ? '' : 's') + '</span></button>').join('') +
+      (other.length ? '<button class="pf era' + (o.era === 'other' ? ' picked' : '') + '" data-a="era" data-era="other"><small>?</small><b>Other systems</b><span>' + other.length + '</span></button>' : '') + '</div>';
+    if (!counts.length && !other.length) return h + '<div class="pgEmpty">No retro games yet.</div>';
+    const era = o.era || (counts[0] && counts[0].e.id);
+    const list = era === 'other' ? other : emu.filter((g) => eraOf(g) && eraOf(g).id === era);
+    const years = {}; list.forEach((g) => { const y = (D.tags[g.id] || {}).year || 'unknown'; (years[y] = years[y] || []).push(g); });
+    Object.keys(years).sort((a, b) => (a === 'unknown') - (b === 'unknown') || a - b).forEach((y) => {
+      h += rail(y === 'unknown' ? 'Year unknown' : String(y), '', years[y].map((g) => gameCard(g, 'game', g.systemName + (y === 'unknown' ? '' : ' · ' + y), ' data-year="1"')));
+    });
+    return h;
+  }
+  function timeAct(a, d) {
+    if (a === 'era') { PG.arcade.sub.era = d.era; return render(); }
+    if (a === 'game') return openGame(d.id);
+  }
+  const arcPress = PG.arcade.press;
+  PG.arcade.press = function (k, el) {
+    if (this.sub && this.sub.type === 'time' && k === 'y' && el && el.dataset.year) {
+      const g = J.byId(el.dataset.id); if (!g) return true;
+      J.openTextIn({ title: 'Release year of ' + g.title, sub: 'Four digits, for example 1994. Leave empty if you do not know.', value: String((D.tags[g.id] || {}).year || ''), cancel: () => go('arcade'), done: (v) => { const y = parseInt(v, 10); R.hubSetTags(g.id, Object.assign({}, D.tags[g.id], { year: y > 1950 && y < 2100 ? y : undefined })).then((t) => { D.tags[g.id] = t; go('arcade'); }); } });
+      return true;
+    }
+    return arcPress.call(this, k, el);
+  };
+  const arcHints = (el) => (PG.arcade.sub && PG.arcade.sub.type === 'time' && el && el.dataset.year ? [['◀▶▲▼', 'Move'], ['a', 'Details'], ['y', 'Set year']] : null);
+  PG.arcade.hints = arcHints;
+
+  // ---------------------------------------------------------------- SOCIAL HUB
+  PG.social = {
+    async enter() { if (!S.fr.list && S.cfg && S.cfg.steamApiKey) { try { await J.loadFriends(); } catch (e) {} } await loadMeta(); },
+    render() {
+      if (this.sub && this.sub.type === 'together') return renderTogether(this.sub);
+      if (this.sub && this.sub.type === 'plan') return renderPlan(this.sub);
+      const L = S.fr.list, online = (L || []).filter((f) => f.state !== 'offline'), plans = (P().nightPlans || []).filter((p) => p.at > Date.now() - 6 * 3600e3).sort((a, b) => a.at - b.at);
+      let h = hero('SOCIAL HUB', online.length ? online.length + ' friend' + (online.length === 1 ? '' : 's') + ' online' : 'Friends', L ? 'From Steam. Only what Steam shares with your key is shown.' : (S.cfg && S.cfg.steamApiKey ? 'Loading your Steam friends…' : 'Connect Steam friends with your free Steam Web API key (Settings › Accounts).'),
+        btn('together', 'Play Together', { primary: true }) + btn('plan', 'Plan a game night', { icon: I.cal }) + btn('discord', 'Discord', { icon: I.chat }) + btn('panel', 'Friends list', { icon: I.people }));
+      h += rail('Online now', 'source: Steam', online.slice(0, 30).map((f) => '<button class="pf friend' + (f.state === 'game' ? ' ingame' : '') + '" data-a="friend" data-fid="' + esc(f.id) + '" data-hint="' + (f.state === 'game' ? 'Join or message' : 'Message') + '">' + (f.avatar ? '<img src="' + esc(f.avatar) + '" alt="">' : '<span class="av0"></span>') + '<b>' + esc(f.name) + '</b><small>' + esc(f.state === 'game' ? 'Playing ' + (f.game || 'a game') : f.state) + '</small></button>'),
+        { empty: L ? 'Nobody is online right now.' : 'Friends show up here once Steam friends are connected.' });
+      h += rail('Planned game nights', 'saved on this PC', plans.map((p) => tile('planOpen', I.cal, p.title, new Date(p.at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + (p.game ? ' · ' + esc(p.game) : '') + ' · ' + (p.who || []).length + ' invited', { data: ' data-pid="' + esc(p.id) + '"', hint: 'Open' })), { empty: 'No plans yet. Plan a game night to pick a time, a game and who is coming.' });
+      const pals = online.filter((f) => f.state === 'game' && f.appid).map((f) => ({ f, g: allGames().find((g) => appidOf(g) === String(f.appid)) })).filter((x) => x.g);
+      if (pals.length) h += rail('Join in', 'friends playing games you have', pals.map(({ f, g }) => gameCard(g, 'game', f.name + ' is playing')));
+      h += grid('Privacy', '', [tile('privacy', I.shield, 'What JOYRYX shares', 'nothing is uploaded; Discord status only if you turn it on in Discord'), tile('clearFriends', I.back, 'Forget friends\' games', 'clears the friend game lists saved for Play Together')], { cols: 2 });
+      return h;
+    },
+    hints(el) { if (this.sub && this.sub.type === 'together' && el && el.dataset.a === 'pickF') return [['◀▶▲▼', 'Move'], ['a', 'Select friend'], ['b', 'Back']]; return null; },
+    press() { return false; },
+    act(a, d) {
+      if (this.sub && this.sub.type === 'together') return togAct(a, d);
+      if (this.sub && this.sub.type === 'plan') return planAct(a, d);
+      if (a === 'together') return openSub('social', { type: 'together', picked: [], result: null });
+      if (a === 'plan') return openSub('social', { type: 'plan', p: { id: 'p' + Date.now(), title: 'Game night', at: nextEvening(), game: '', who: [] } });
+      if (a === 'planOpen') { const p = (P().nightPlans || []).find((x) => x.id === d.pid); if (p) return openSub('social', { type: 'plan', p: JSON.parse(JSON.stringify(p)), saved: true }); return; }
+      if (a === 'discord') return J.openCC('discord');
+      if (a === 'panel') return J.openPanel('friends');
+      if (a === 'game') return openGame(d.id);
+      if (a === 'friend') { const f = (S.fr.list || []).find((x) => x.id === d.fid); if (f) J.friendJoin(f); return; }
+      if (a === 'privacy') return toast('JOYRYX keeps friends and play history on this PC. It never posts or uploads them.', 7000);
+      if (a === 'clearFriends') { D.fgames = {}; toast('Saved friend game lists cleared'); return; }
+    }
+  };
+  function nextEvening() { const d = new Date(); d.setHours(20, 0, 0, 0); if (d.getTime() < Date.now() + 3600e3) d.setDate(d.getDate() + 1); return d.getTime(); }
+  // ---- Play Together (signature)
+  function renderTogether(o) {
+    const L = S.fr.list || [];
+    let h = '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>PLAY TOGETHER</span><h1>Games you all have</h1><p>Pick friends, then JOYRYX compares their Steam libraries with yours. A friend with a private library counts as unknown, never as a match.</p></div></header>';
+    if (!L.length) return h + '<div class="pgEmpty">Steam friends are not connected yet. Add your Steam Web API key in Settings › Accounts.</div>';
+    h += '<div class="prow rail">' + L.slice(0, 40).map((f) => '<button class="pf friend' + (o.picked.includes(f.id) ? ' picked' : '') + '" data-a="pickF" data-fid="' + esc(f.id) + '">' + (f.avatar ? '<img src="' + esc(f.avatar) + '" alt="">' : '<span class="av0"></span>') + '<b>' + esc(f.name) + '</b><small>' + (o.picked.includes(f.id) ? 'Selected' : esc(f.state)) + '</small></button>').join('') + '</div>';
+    h += '<div class="prow pgBtns">' + btn('compare', o.picked.length ? 'Compare with ' + o.picked.length + ' friend' + (o.picked.length === 1 ? '' : 's') : 'Select friends first', { primary: true }) + '</div>';
+    const r = o.result;
+    if (r) {
+      if (r.loading) h += '<div class="pgEmpty">Comparing libraries…</div>';
+      else {
+        h += '<p class="pgNote">' + esc(r.note) + '</p>';
+        h += rail('Everyone has it · multiplayer', 'confirmed by Steam info', r.mp.map((x) => gameCard(x.g, 'game', [x.g.notInstalled ? 'Not installed for you' : 'Installed', x.why].filter(Boolean).join(' · '))), { empty: 'No confirmed multiplayer matches.' });
+        if (r.other.length) h += rail('Everyone has it · multiplayer not confirmed', 'Steam info missing or says single player', r.other.map((x) => gameCard(x.g, 'game', x.g.notInstalled ? 'Not installed for you' : 'Installed')));
+        if (r.unknown.length) h += '<p class="pgNote">Unknown for: ' + esc(r.unknown.join(', ')) + ' (library is private or Steam did not answer).</p>';
+      }
+    }
+    return h;
+  }
+  async function togAct(a, d) {
+    const o = PG.social.sub;
+    if (a === 'pickF') { const i = o.picked.indexOf(d.fid); if (i >= 0) o.picked.splice(i, 1); else o.picked.push(d.fid); return render(); }
+    if (a === 'game') return openGame(d.id);
+    if (a === 'compare') {
+      if (!o.picked.length) { toast('Select at least one friend'); return; }
+      o.result = { loading: true }; render();
+      const mine = allGames().filter((g) => appidOf(g)), lists = [], unknown = [];
+      for (const fid of o.picked) {
+        const f = (S.fr.list || []).find((x) => x.id === fid);
+        let r = D.fgames[fid];
+        if (!r) { try { r = await R.hubFriendGames(fid); } catch (e) { r = { error: 'offline' }; } if (!r.error) D.fgames[fid] = r; }
+        if (r.error || r.private) unknown.push(f ? f.name : fid); else lists.push(new Set(r.games.map((x) => x.appid)));
+      }
+      const common = lists.length ? mine.filter((g) => lists.every((s) => s.has(appidOf(g)))) : [];
+      const mp = [], other = [];
+      common.forEach((g) => { const m = info(g); if (m.online || m.coop || m.local || (D.meta[appidOf(g)] || {}).remotePlay) mp.push({ g, why: m.online ? 'Online' : m.local ? 'Local' : 'Co-op' }); else other.push({ g }); });
+      o.result = { mp, other: other.slice(0, 20), unknown, note: lists.length ? common.length + ' game' + (common.length === 1 ? '' : 's') + ' in common with ' + lists.length + ' friend' + (lists.length === 1 ? '' : 's') + ' whose library is visible.' + (unknown.length ? ' Unknown friends are left out of the comparison.' : '') + ' Crossplay and free access are not checked.' : 'No selected friend has a visible library, so nothing can be confirmed.' };
+      focus.social = { r: 2, c: 0 };
+      return render();
+    }
+  }
+  // ---- Game night planner (local, share by copying the text)
+  function renderPlan(o) {
+    const p = o.p, L = S.fr.list || [];
+    let h = '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>PLAN A GAME NIGHT</span><h1>' + esc(p.title) + '</h1><p>Saved on this PC with a reminder. To invite people, copy the invite text and send it however you like; JOYRYX does not message anyone for you.</p></div></header>';
+    h += '<div class="prow pgList">' + tile('pTitle', I.brush, 'Name', esc(p.title)) + tile('pDay', I.cal, 'Day', new Date(p.at).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }), { hint: 'Next day' }) +
+      tile('pHour', I.clock, 'Time', new Date(p.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + ' (' + Intl.DateTimeFormat().resolvedOptions().timeZone + ')', { hint: '+30 minutes' }) + tile('pGame', I.pad, 'Game', p.game ? esc(p.game) : 'not chosen', { hint: 'Next game' }) + '</div>';
+    if (L.length) h += '<section class="pgSec"><h2 class="pgH"><i></i>Who is coming <span>A selects</span></h2><div class="prow rail">' + L.slice(0, 40).map((f) => '<button class="pf friend' + (p.who.includes(f.name) ? ' picked' : '') + '" data-a="pWho" data-name="' + esc(f.name) + '">' + (f.avatar ? '<img src="' + esc(f.avatar) + '" alt="">' : '<span class="av0"></span>') + '<b>' + esc(f.name) + '</b><small>' + (p.who.includes(f.name) ? 'Invited' : '') + '</small></button>').join('') + '</div></section>';
+    h += '<div class="prow pgBtns">' + btn('pSave', 'Save plan', { primary: true }) + btn('pCopy', 'Copy invite text', { icon: I.link }) + (o.saved ? btn('pDel', 'Delete plan', { icon: I.back }) : '') + '</div>';
+    return h;
+  }
+  function planText(p) { return 'Game night: ' + p.title + '\n' + new Date(p.at).toLocaleString(undefined, { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) + (p.game ? '\nGame: ' + p.game : '') + (p.who.length ? '\nWith: ' + p.who.join(', ') : ''); }
+  function planAct(a, d) {
+    const o = PG.social.sub, p = o.p;
+    if (a === 'pTitle') return J.openTextIn({ title: 'Name this game night', value: p.title, cancel: () => go('social'), done: (v) => { p.title = String(v || 'Game night').slice(0, 40); go('social'); } });
+    if (a === 'pDay') { p.at += 864e5; if (p.at > Date.now() + 60 * 864e5) p.at = nextEvening(); return render(); }
+    if (a === 'pHour') { const dd = new Date(p.at); dd.setMinutes(dd.getMinutes() + 30); if (dd.getHours() === 0 && dd.getMinutes() === 0) dd.setDate(dd.getDate() - 1); p.at = dd.getTime(); return render(); }
+    if (a === 'pGame') { const pool = [''].concat(localGames(0).concat(allGames().filter((g) => info(g).online)).map((g) => g.title)); const u = [...new Set(pool)]; p.game = u[(u.indexOf(p.game) + 1) % u.length]; return render(); }
+    if (a === 'pWho') { const i = p.who.indexOf(d.name); if (i >= 0) p.who.splice(i, 1); else p.who.push(d.name); return render(); }
+    if (a === 'pSave') { const list = (P().nightPlans || []).filter((x) => x.id !== p.id); list.push(p); P().nightPlans = list.slice(-50); J.saveP(); toast('Plan saved. JOYRYX reminds you 30 minutes before.'); PG.social.sub = null; return render(); }
+    if (a === 'pCopy') { const t = planText(p); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Invite text copied. Paste it in any chat app.'), () => toast(t, 9000)); return; }
+    if (a === 'pDel') return J.confirmBox('Delete this plan?', p.title, 'Delete', () => { P().nightPlans = (P().nightPlans || []).filter((x) => x.id !== p.id); J.saveP(); PG.social.sub = null; go('social'); }, true);
+  }
+  // reminders for planned game nights
+  setInterval(() => {
+    const plans = P().nightPlans || []; let changed = false;
+    plans.forEach((p) => { if (!p.reminded && p.at - Date.now() < 30 * 60000 && p.at > Date.now() - 3600e3) { p.reminded = true; changed = true; toast('Game night "' + p.title + '" starts at ' + new Date(p.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + (p.game ? ' · ' + p.game : ''), 12000); sfx('ok'); } });
+    if (changed) J.saveP();
+  }, 60000);
+
+
+  R.onProfileLog && R.onProfileLog((l) => { P().profileLog = (P().profileLog || []).concat([l]).slice(-30); J.saveP(); });
+
+  // ---------------------------------------------------------------- start
+  mountShell(); applyStudio();
+  document.body.classList.toggle('tab-page', S.tab !== 'home');
+  window.JXP = { press, step, go, hints, render, renderTabs, applyStudio, info, backlog, recommend, newBracket, advance, tracked, _D: D, _PG: PG, _focus: focus, NIGHT };
+})();

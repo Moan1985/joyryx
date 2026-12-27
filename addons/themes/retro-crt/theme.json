@@ -1,0 +1,18 @@
+{
+  "id": "retro-crt",
+  "version": "1.0.0",
+  "author": "JOYRYX",
+  "name": "Retro CRT",
+  "description": "Amber monitor glow with scanlines, like an old terminal.",
+  "colors": {
+    "accent": "#FFB000",
+    "glow": "#FF6A00",
+    "bg": "#0A0700"
+  },
+  "font": "Consolas",
+  "radius": "sharp",
+  "background": {
+    "dynamic": "stars"
+  },
+  "css": "theme.css"
+}

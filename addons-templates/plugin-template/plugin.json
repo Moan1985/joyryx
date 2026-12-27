@@ -1,0 +1,9 @@
+{
+  "id": "my-plugin",
+  "name": "My Plugin",
+  "version": "1.0.0",
+  "author": "Your name",
+  "description": "What it does.",
+  "main": "index.html",
+  "permissions": ["ui", "games:read"]
+}

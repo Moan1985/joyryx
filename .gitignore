@@ -1,0 +1,25 @@
+# Installed packages and build output (rebuilt by npm install / npm run dist)
+node_modules/
+dist/
+out/
+
+# Personal and machine-specific files: never upload these
+config.json
+controller-log.json
+*.log
+*.local.json
+.env
+.env.*
+settings.json
+sessions.json
+gametags.json
+gameinfo.json
+profile-restore.json
+launcher-icons/
+
+# Editor and system clutter
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
