@@ -908,7 +908,8 @@ body.tab-page #hero, body.tab-page #side, body.tab-page #home, body.tab-page #li
 body.tab-page #bg { filter: blur(18px) saturate(1.1); opacity: .45; transform: scale(1.06); transition: opacity .4s, filter .4s; }
 #pages { position: absolute; top: 9vh; bottom: 7vh; left: 0; right: 0; overflow-y: auto; overflow-x: hidden; z-index: 1; scrollbar-width: none; scroll-padding: 4vh 0; }
 #pages::-webkit-scrollbar { display: none; }
-.pgInner { padding: 2vh 5vw 6vh; display: flex; flex-direction: column; gap: 3vh; animation: pgIn .32s cubic-bezier(.2,.8,.2,1); }
+.pgInner { padding: 2vh 5vw 6vh; display: flex; flex-direction: column; gap: 3vh; }
+.pgInner.enter { animation: pgIn .32s cubic-bezier(.2,.8,.2,1); }
 @keyframes pgIn { from { opacity: 0; transform: translateY(1.2vh); } to { opacity: 1; transform: none; } }
 .pgHero { display: flex; gap: 3vw; align-items: stretch; justify-content: space-between; }
 .pgHeroMain { display: flex; flex-direction: column; gap: 1.2vh; min-width: 0; flex: 1 1 auto; }
@@ -1048,3 +1049,11 @@ body.calm .pgInner { animation: none; } body.calm .pf.on { transform: none; }
 #heroTitle { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .08em; }
 #heroTitleWrap.long #heroTitle { font-size: clamp(30px, 3.3vw, 60px); }
 @media (max-height: 820px) { #heroTitle { -webkit-line-clamp: 1; } }
+
+/* Page transition (parallax stack, see pages.js): the leaving page's still copy, and Home kept on screen while it slides away */
+.pxGhost { position: absolute; top: 9vh; bottom: 7vh; left: 0; right: 0; overflow: hidden; z-index: 1; pointer-events: none; }
+body.tab-page.pxHomeOut.view-home #hero, body.tab-page.pxHomeOut.view-home #side { display: flex !important; pointer-events: none; }
+body.tab-page.pxHomeOut.view-home #home, body.tab-page.pxHomeOut.view-lib #library { display: block !important; pointer-events: none; }
+#pages { will-change: transform; }
+/* a page sliding in from off screen must never scroll the whole app sideways when it focuses its first item */
+#app { overflow: clip; }

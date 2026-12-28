@@ -81,28 +81,76 @@
       (NIGHT.on ? '<span class="nightTag">GAME NIGHT</span>' : '');
     const on = nav.querySelector('.on'); if (on) on.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }
+  // ---------- page transition: parallax stack ----------
+  // The new page slides in over the old one from the side you pressed (RB from the right, LB from the left),
+  // while the old page drifts a quarter of the way the other way, dims and fades. Home takes part too.
+  // Calm motion and reduced-motion settings switch it off. A new press finishes a running transition at once.
+  const PX_MS = 320, PX_EASE = 'cubic-bezier(.2,.8,.2,1)';
+  let pxRun = null;
+  function pxUnscroll() { const a = $('app'); if (a) { a.scrollLeft = 0; a.scrollTop = 0; } const d = document.scrollingElement; if (d) { d.scrollLeft = 0; d.scrollTop = 0; } }
+  function pxFinish() { if (!pxRun) return; const r = pxRun; pxRun = null; r.anims.forEach((a) => { try { a.cancel(); } catch (e) {} }); r.done(); pxUnscroll(); }
+  function homeEls() { return ['hero', 'side', 'home', 'library'].map((i) => $(i)).filter((e) => e && getComputedStyle(e).display !== 'none'); }
+  function pxIn(el, s, wide) {
+    return el.animate([{ transform: 'translateX(' + (s * 100) + (wide ? 'vw' : '%') + ')', boxShadow: (s > 0 ? '-' : '') + '3vw 0 6vw rgba(0,0,0,.55)' }, { transform: 'none', boxShadow: (s > 0 ? '-' : '') + '3vw 0 6vw rgba(0,0,0,0)' }], { duration: PX_MS, easing: PX_EASE });
+  }
+  function pxOut(el, s) {
+    return el.animate([{ transform: 'none', opacity: 1, filter: 'brightness(1)' }, { transform: 'translateX(' + (-s * 25) + 'vw)', opacity: 0, filter: 'brightness(.45)' }], { duration: PX_MS, easing: PX_EASE, fill: 'forwards' });
+  }
+  function ghostOf(inner) { // a still copy of the page that is leaving, laid exactly where it was
+    const g = document.createElement('div'); g.className = 'pxGhost'; g.setAttribute('aria-hidden', 'true');
+    const c = inner.cloneNode(true); c.removeAttribute('id'); c.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    c.style.animation = 'none'; c.style.transform = 'translateY(' + (-root.scrollTop) + 'px)';
+    g.appendChild(c); root.after(g); return g;
+  }
   function go(id, opts) {
     if (!PAGES.some((p) => p.id === id)) return;
+    pxFinish();
     const was = S.tab;
     if (was !== 'home' && root) focus[was] = Object.assign(focus[was] || {}, { scroll: root.scrollTop });
     if (was !== id) { sfx('move'); }
+    const animate = was !== id && !J.reducedMotion() && root && typeof root.animate === 'function';
+    const wi = PAGES.findIndex((p) => p.id === was), ni = PAGES.findIndex((p) => p.id === id);
+    const s = (opts && opts.dir) || (ni >= wi ? 1 : -1);
+    let ghost = null, oldHome = [];
+    if (animate && was !== 'home' && root.firstElementChild) ghost = ghostOf(root.firstElementChild);
+    if (animate && was === 'home') { oldHome = homeEls(); document.body.classList.add('pxHomeOut'); }
     S.tab = id; document.body.classList.toggle('tab-page', id !== 'home'); document.body.dataset.tab = id;
     clearInterval(monT); monT = null;
     renderTabs();
-    if (id === 'home') { root.innerHTML = ''; J.renderAll(); J.renderHints(); return; }
+    if (id === 'home') {
+      root.innerHTML = ''; J.renderAll(); J.renderHints();
+      if (animate) {
+        const ins = homeEls(), anims = ins.map((e) => pxIn(e, s, true)).concat(ghost ? [pxOut(ghost, s)] : []);
+        pxRun = { anims, done: () => { if (ghost) ghost.remove(); } };
+        Promise.all(anims.map((a) => a.finished)).then(() => { if (pxRun && pxRun.anims === anims) pxFinish(); }, () => {});
+      }
+      return;
+    }
     focus[id] = focus[id] || { r: 0, c: 0, scroll: 0 };
     if (opts && opts.sub) PG[id].sub = opts.sub;
     const p = PG[id];
+    subSeen = { tab: id, sub: p.sub };
     render();
+    if (animate) {
+      pxUnscroll();
+      const anims = [pxIn(root, s, false)].concat(ghost ? [pxOut(ghost, s)] : oldHome.map((e) => pxOut(e, s)));
+      pxRun = { anims, done: () => { if (ghost) ghost.remove(); document.body.classList.remove('pxHomeOut'); } };
+      Promise.all(anims.map((a) => a.finished)).then(() => { if (pxRun && pxRun.anims === anims) pxFinish(); }, () => {});
+    }
     if (p.enter) Promise.resolve(p.enter()).then(() => { if (S.tab === id) render(); });
   }
-  function step(d) { const i = PAGES.findIndex((p) => p.id === S.tab); go(PAGES[(i + d + PAGES.length) % PAGES.length].id); }
+  function step(d) { const i = PAGES.findIndex((p) => p.id === S.tab); go(PAGES[(i + d + PAGES.length) % PAGES.length].id, { dir: d > 0 ? 1 : -1 }); }
+  let subSeen = { tab: null, sub: null };
   function render() {
     if (!root || S.tab === 'home') return;
     const p = PG[S.tab], f = focus[S.tab];
     let html = '';
     try { html = p.render(); } catch (e) { html = '<div class="pgError"><h2>Something went wrong on this page</h2><p>' + esc(String(e && e.message || e)) + '</p></div>'; console.error(e); }
-    root.innerHTML = '<div class="pgInner pg-' + S.tab + (p.sub ? ' sub' : '') + '">' + html + '</div>';
+    // Fade in only when opening or leaving a view inside the page. Switching pages has its own transition,
+    // and a page refreshing its own data (live stats, art arriving) redraws in place without fading again.
+    const fresh = subSeen.tab === S.tab && subSeen.sub !== p.sub;
+    subSeen = { tab: S.tab, sub: p.sub };
+    root.innerHTML = '<div class="pgInner pg-' + S.tab + (p.sub ? ' sub' : '') + (fresh ? ' enter' : '') + '">' + html + '</div>';
     root.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => img.classList.add('broken')));
     root.scrollTop = f.scroll || 0;
     applyFocus(true);

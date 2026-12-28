@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.2 – Page transitions
+
+### Added
+- **Parallax stack page transition.** When you switch pages with LB or RB, or by clicking a page name, the new page slides in over the old one from the side you pressed. The old page drifts away, dims and fades. Home takes part too. The slide takes about a third of a second, and pressing again finishes it at once, so quick LB/RB tapping never waits.
+- Calm motion (Settings › Appearance) and Windows' reduced-motion setting turn it off.
+
+### Fixed
+- Pages no longer fade in again every time they refresh their own information, such as live stats on Command. That repeated fade could look like a flicker.
+
 ## 0.2.1 – Smoother Home screen
 
 ### Fixed

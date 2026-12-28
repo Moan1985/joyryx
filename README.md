@@ -5,6 +5,8 @@
 > **Beta.** JOYRYX is in early testing. Expect bugs, and please [report them](../../issues/new/choose).
 
 ## What's new
+**0.2.2:** pages now slide in with a parallax stack transition when you switch with LB or RB.
+
 **0.2.1:** the Home screen is smoother. The selected Jump back in game is never cut off, and game titles no longer flicker as you move along the row.
 
 **0.2.0:**
