@@ -248,6 +248,40 @@
       document.body.classList.toggle('brightArt', t.leftLum > 0.5);
     }).catch(() => {});
   }
+  // Hero title: the game's logo when it has one, else its name. Logos are loaded ahead of time (see preloadLogos),
+  // and the old title stays up until the new logo is ready, so moving along a row never flashes the plain name first.
+  const LOGO = {}; // url -> 'ok' | 'bad' | Image (loading)
+  let titleFor = null, titleT;
+  function loadLogo(url, done) {
+    const st = LOGO[url];
+    if (st === 'ok' || st === 'bad') { if (done) done(st === 'ok'); return; }
+    const im = st || new Image();
+    if (!st) { LOGO[url] = im; im.decoding = 'async'; im.src = url; }
+    if (done) { im.addEventListener('load', () => done(true), { once: true }); im.addEventListener('error', () => done(false), { once: true }); }
+    if (!st) {
+      im.addEventListener('load', () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { LOGO[url] = 'ok'; }); }, { once: true });
+      im.addEventListener('error', () => { LOGO[url] = 'bad'; }, { once: true });
+    }
+  }
+  function preloadLogos(games) { games.forEach((g) => { const u = g && artOf(g).logo; if (u) loadLogo(u); }); }
+  function setHeroTitle(g, a) {
+    const wrap = $('heroTitleWrap'), logo = $('heroLogo'), title = $('heroTitle');
+    const key = g.id + '|' + (a.logo || '');
+    if (titleFor === key) return; // same game: leave it alone
+    titleFor = key; clearTimeout(titleT);
+    const show = (useLogo) => {
+      if (titleFor !== key) return;
+      clearTimeout(titleT);
+      title.textContent = g.title;
+      wrap.classList.toggle('long', g.title.length > 22);
+      if (useLogo) { if (logo.getAttribute('src') !== a.logo) logo.src = a.logo; logo.alt = g.title; wrap.classList.add('hasLogo'); }
+      else { wrap.classList.remove('hasLogo'); logo.removeAttribute('src'); }
+    };
+    if (!a.logo || LOGO[a.logo] === 'bad') { show(false); return; }
+    if (LOGO[a.logo] === 'ok') { show(true); return; }
+    loadLogo(a.logo, (ok) => show(ok));
+    titleT = setTimeout(() => show(false), 900); // slow or missing logo: show the name, swap in the logo when it arrives
+  }
   function renderHero() {
     const g = sel();
     setBackground(g);
@@ -259,16 +293,8 @@
       (S.fav[g.id] ? '<span class="chip">★ Favorite</span>' : '') + (isRun ? '<span class="chip run"><i></i>RUNNING</span>' : '') +
       (pals ? '<span class="chip">' + pals + ' friend' + (pals > 1 ? 's' : '') + ' playing now</span>' : '') +
       (noteFor(g.id) ? '<span class="chip note">Last time: ' + esc(noteFor(g.id).text.slice(0, 60)) + '</span>' : '');
-    const wrap = $('heroTitleWrap'), logo = $('heroLogo');
-    $('heroTitle').textContent = g.title;
-    wrap.classList.remove('hasLogo');
-    logo.onload = null; logo.removeAttribute('src');
-    if (a.logo) {
-      const want = g.id;
-      logo.onload = () => { if (sel() && sel().id === want) wrap.classList.add('hasLogo'); };
-      logo.onerror = () => wrap.classList.remove('hasLogo');
-      logo.src = a.logo; logo.alt = g.title;
-    }
+    setHeroTitle(g, a);
+    if (S.view === 'lib') { const l = list(); preloadLogos(l.slice(Math.max(0, S.f - 3), S.f + 5)); }
     const meta = [];
     if (hours(g.minutes)) meta.push('<span><b>' + hours(g.minutes) + '</b> played</span>');
     if (ago(g.lastPlayed)) meta.push('<span>Last played <b>' + ago(g.lastPlayed) + '</b></span>');
@@ -345,6 +371,7 @@
       shelfKey = key;
       // Home: recent games
       $('recentTrack').innerHTML = R0.map((g, i) => coverHtml(g, 'rcard', i)).join('');
+      preloadLogos(R0);
       imgFallback($('recentTrack'));
       $('recentTrack').querySelectorAll('.rcard').forEach((t) => t.addEventListener('click', () => {
         if (busy()) return; const i = +t.getAttribute('data-i');

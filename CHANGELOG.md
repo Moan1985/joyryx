@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 – Smoother Home screen
+
+### Fixed
+- **Jump back in:** the selected game grows without its artwork being cut off at the top. The row has more room above it, and the glow shows all the way around.
+- **Hero title flicker:** moving between games no longer flashes the game's plain name before its logo appears. Logos for Jump back in games load ahead of time. When a logo isn't ready yet, the previous title stays up until it is.
+- **No jumping buttons:** the title area keeps the same height whether a game shows a logo or a name, so Play and Game details stay in place.
+- **720p:** Play and Game details no longer overlap the Jump back in label on smaller screens.
+
 ## 0.2.0 – Welcome tour
 
 ### Added

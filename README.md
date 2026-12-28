@@ -4,7 +4,10 @@
 
 > **Beta.** JOYRYX is in early testing. Expect bugs, and please [report them](../../issues/new/choose).
 
-## What's new in 0.2.0
+## What's new
+**0.2.1:** the Home screen is smoother. The selected Jump back in game is never cut off, and game titles no longer flicker as you move along the row.
+
+**0.2.0:**
 - **Welcome tour.** New users get a short animated tour the first time JOYRYX opens. It covers the controller basics, Home, the seven pages, the Library, game pages, the Guide, Quick Tune, emulators, playing with friends, themes and console mode.
 - **Skip it any time** with X (or the Skip tour button), and **watch it again** from **Settings › About › Welcome tour**.
 

@@ -1036,3 +1036,15 @@ body.studio-swap #lbl2 { top: 63.5vh; } body.studio-swap #lnStrip { top: 65.5vh;
 @media (prefers-reduced-motion: reduce) { .pgInner { animation: none; } .pf.on { transform: none; } }
 body.calm .pgInner { animation: none; } body.calm .pf.on { transform: none; }
 @media (max-width: 1400px) { #tabs button { padding: 0 .7vw; } .pstats { min-width: 0; } }
+
+/* Jump back in: room above the row so the selected game's art and glow are never cut off. clip-path only trims the
+   left and right edges (the row still scrolls sideways), so the grown card can rise above the row. */
+#recentStrip { overflow: visible; clip-path: inset(-12vh 0 -6vh 0); }
+#recentTrack { top: max(3.2vh, 37px); }
+/* The hero title area keeps one height whether it shows a logo or a name, so Play and the details below it don't jump.
+   Its height leaves room for the fixed-size buttons above Jump back in on 720p screens too. */
+#heroTitleWrap { height: min(12.5vh, calc(20vh - 98px)); min-height: 0; }
+#heroLogo { max-height: 100%; }
+#heroTitle { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .08em; }
+#heroTitleWrap.long #heroTitle { font-size: clamp(30px, 3.3vw, 60px); }
+@media (max-height: 820px) { #heroTitle { -webkit-line-clamp: 1; } }
