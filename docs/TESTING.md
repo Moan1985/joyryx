@@ -14,6 +14,7 @@ Thanks for helping! This build is a beta, so things will break. That's what test
 - Your library, play history and settings stay on your PC.
 
 ## What to try
+- On first launch, the welcome tour should start after the intro. Try going through it, and try skipping it. Does **Settings › About › Welcome tour** play it again?
 - Connect your controller. Does it move around Home? Does the Guide (Xbox/Home) button open the Guide, even over a game?
 - Launch and close games from each launcher you have.
 - Press LB / RB to visit every page: Discover, Playroom, My Journey, Command, Workshop, Arcade, Social Hub.

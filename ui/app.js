@@ -87,6 +87,7 @@
     cu: { row: 0, col: 0 }, info: {}, cfg: {}, stats: null, wheelFromGame: false, limitWarned: false,
     tab: 'home' // top-level page: home, discover, playroom, journey, command, workshop, arcade, social (ui/pages.js)
   };
+  const FRESH_USER = (() => { try { return !localStorage.getItem('rally.prefs'); } catch (e) { return false; } })();
   const P = Object.assign({ accent: 0, bg: 0, calm: false, intro: true, sfx: true, vib: true, prompts: 'auto', sleepAfterGame: false, playLimit: 0, hud: false, art: {} }, load('rally.prefs', {}));
   const saveP = () => save('rally.prefs', P);
 
@@ -518,6 +519,7 @@
         keyfound: [['a', 'Save'], ['b', 'Not now']], keyhelp: [['a', 'Open the page'], ['y', 'Type it'], ['b', 'Cancel']],
         raSetup: [['▲▼', 'Move'], ['a', 'Choose'], ['b', 'Back']], folders: [['▲▼', 'Move'], ['a', 'Open folder'], ['y', 'Use this folder'], ['b', 'Cancel']]
       }[ov.type];
+      if (!m && OVERLAYS[ov.type] && OVERLAYS[ov.type].hints) return OVERLAYS[ov.type].hints();
       return m || [['b', 'Back']];
     }
     if (S.sheet) return [['▲▼◀▶', 'Choose'], ['a', 'Apply'], ['b', 'Done']];
@@ -589,13 +591,15 @@
     layerSync();
     const el = $('overlay'), o = S.ov;
     el.classList.remove('dim');
-    document.body.classList.toggle('fullcover', !!(o && (o.type === 'intro' || o.type === 'rest')));
+    document.body.classList.toggle('fullcover', !!(o && (o.type === 'intro' || o.type === 'rest' || (OVERLAYS[o.type] && OVERLAYS[o.type].cover))));
     if (!o) { el.hidden = true; el.innerHTML = ''; el.dataset.type = ''; el.classList.remove('guideOv'); renderHints(); return; }
     el.hidden = false;
     const fn = OVERLAYS[o.type] && OVERLAYS[o.type].render;
     // Same screen redrawn (moving around inside it): skip the entry animations and keep scroll
     // positions, so the screen doesn't fade out and back in on every button press.
     const same = el.dataset.type === o.type && el.firstElementChild;
+    // screens that animate between their own steps (the welcome tour) update themselves: don't redraw them
+    if (same && OVERLAYS[o.type] && OVERLAYS[o.type].keep) { renderHints(); return; }
     const scrolls = same ? [...el.querySelectorAll('*')].filter((n) => n.scrollTop || n.scrollLeft).map((n) => [n.className, n.scrollTop, n.scrollLeft]) : [];
     el.classList.toggle('still', !!same);
     el.classList.toggle('guideOv', o.type === 'wheel');
@@ -3313,6 +3317,7 @@
         { t: 'Wake and idle sleep', d: 'Wake with controller and Sleep after 30 min live in Quick Tune › Power', type: 'action', act: 'Open', run: () => { closeOv(); S.tw.cat = 4; S.tw.row = 0; openPanel('tune'); } }
       ] },
       { t: 'About', desc: 'JOYRYX ' + (info.version || '0.4') + ' · prototype', card: 'about', rows: [
+        { t: 'Welcome tour', d: 'A two-minute walk through everything JOYRYX can do. Skip it any time with ' + GLYPHS[prompts()].x + '.', type: 'action', act: 'Watch', hot: true, run: () => { closeOv(); if (window.JXT) JXT.start(0); } },
         { t: 'Refresh library', d: S.games.length + ' games found · scan again after installing something', type: 'action', act: 'Refresh', run: () => { closeOv(); scan(); } },
         { t: 'Screenshots folder', d: 'Your Captures folder in Pictures', type: 'action', act: 'Open', run: () => R.openFolder('captures') },
         { t: 'Joyryx folder', d: 'Program files, config.json and controller-log.json', type: 'action', act: 'Open', run: () => R.openFolder('app') },
@@ -3443,7 +3448,7 @@
     const ov = S.ov;
     if (ov && ov.type === 'setup') return;
     if (ov && !(ov.type === 'detail' && (S.panel || S.sheet))) {
-      if ((k === 'guide' || k === 'view') && !['wheel', 'intro', 'rest', 'input', 'countdown', 'browser', 'keyfound', 'learn'].includes(ov.type)) { openWheel(false); return; }
+      if ((k === 'guide' || k === 'view') && !['wheel', 'intro', 'rest', 'input', 'countdown', 'browser', 'keyfound', 'learn'].includes(ov.type) && !(OVERLAYS[ov.type] && OVERLAYS[ov.type].noGuide)) { openWheel(false); return; }
       const h = OVERLAYS[ov.type]; if (h && h.press) h.press(k);
       return;
     }
@@ -3530,7 +3535,7 @@
     if (S.br.open) { if (S.ov && S.ov.type === 'browser') closeBrowser(); else { R.browserClose(); S.br = { open: false }; closeOv(); } return; }
     if (S.ov && S.ov.type === 'wheel') { closeWheel(); return; }
     if (S.ov && (S.ov.type === 'intro')) { endIntro(); return; }
-    if (S.ov && (S.ov.type === 'rest' || S.ov.type === 'setup' || S.ov.type === 'input')) return;
+    if (S.ov && (S.ov.type === 'rest' || S.ov.type === 'setup' || S.ov.type === 'input' || (OVERLAYS[S.ov.type] && OVERLAYS[S.ov.type].noGuide))) return;
     lastGuide = Date.now();
     openWheel(d && d.fromAway);
   });
@@ -3750,10 +3755,10 @@
     if (comboCheck(gp, rawPressed(gp))) {
       // the Joyryx button: open or close the Guide, and don't let its buttons do anything else
       ACTIONS.concat(['guide']).forEach((k) => (prev[k] = !!on[k]));
-      if (S.ov && S.ov.type === 'wheel') closeWheel(); else if (!S.ov || !['setup', 'intro', 'input'].includes(S.ov.type)) openWheel(false);
+      if (S.ov && S.ov.type === 'wheel') closeWheel(); else if (!S.ov || !(['setup', 'intro', 'input'].includes(S.ov.type) || (OVERLAYS[S.ov.type] && OVERLAYS[S.ov.type].noGuide))) openWheel(false);
       return;
     }
-    if (padMaps[gp.id] && !(S.ov && S.ov.type === 'intro')) maybeAskCombo(gp);
+    if (padMaps[gp.id] && !(S.ov && (S.ov.type === 'intro' || S.ov.type === 'tour'))) maybeAskCombo(gp);
     ACTIONS.concat(['guide']).forEach((k) => {
       const was = !!prev[k], is = !!on[k];
       if (is && !was) { press(k); flash({ view: viewKey(), menu: menuKey(), lb: 'LB/RB', rb: 'LB/RB' }[k] || k); rumble(gp, k); rep[k] = now + 380; }
@@ -4112,7 +4117,8 @@
     artOf, byId, grad, hours, ago, recents, tryPlay, openDetail, doAction, askEnd, confirmBox, openTextIn, openFiles, openBrowser, openOv, closeOv,
     openCC, openStates, openBios, openLayouts, openPanel, openQueue, openRoulette, openQuick, openTab, startSetup, activePad, friendJoin, loadFriends,
     addQueue, startGuest, exitGuest, isGuest, gameOpt, PROFILES, adLoad, applyTheme, openAddons, openMaker, themeName: () => (themeOn && themeOn.name) || 'Solar Ember',
-    renderAll, renderHints, renderShelf, homeRowHidden, reducedMotion, busy, sel, loadEmu, sysTabs,
+    renderAll, renderHints, renderShelf, homeRowHidden, reducedMotion, busy, sel, loadEmu, sysTabs, freshUser: FRESH_USER,
+    registerOverlay: (type, def) => { OVERLAYS[type] = def; },
     renderHomeLayout: () => { renderFocus(); }
   };
 

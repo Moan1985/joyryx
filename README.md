@@ -4,6 +4,12 @@
 
 > **Beta.** JOYRYX is in early testing. Expect bugs, and please [report them](../../issues/new/choose).
 
+## What's new in 0.2.0
+- **Welcome tour.** New users get a short animated tour the first time JOYRYX opens. It covers the controller basics, Home, the seven pages, the Library, game pages, the Guide, Quick Tune, emulators, playing with friends, themes and console mode.
+- **Skip it any time** with X (or the Skip tour button), and **watch it again** from **Settings › About › Welcome tour**.
+
+See the [changelog](CHANGELOG.md) for every release.
+
 ## What it does
 - **One library for every launcher:** Steam, Epic, GOG, Xbox, EA, Battle.net, Ubisoft, plus retro games through RetroArch.
 - **Controller first:** the Guide button opens JOYRYX over any game; no mouse or keyboard needed.
