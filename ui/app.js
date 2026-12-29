@@ -942,7 +942,7 @@
         const k = el.querySelector('#artKey'); if (k) k.addEventListener('click', () => askKey('sgdb', () => openArt(o.game, o.kind)));
       },
       press(k) {
-        const o = S.ov, n = (o.items || []).length, cols = o.kind === 'hero' ? 3 : 5;
+        const o = S.ov, n = (o.items || []).length, cols = o.kind === 'hero' ? 3 : o.kind === 'logo' ? 4 : 5;
         if (k === 'left') o.i = clamp(o.i - 1, 0, n - 1);
         if (k === 'right') o.i = clamp(o.i + 1, 0, n - 1);
         if (k === 'up') o.i = clamp(o.i - cols, 0, n - 1);
@@ -2766,10 +2766,18 @@
     else if (o.loading || !o.items) body = '<div class="center"><div class="spinner"></div><p>Loading artwork from SteamGridDB…</p></div>';
     else if (!o.items.length) body = '<div class="center"><p>No ' + kinds.find((k) => k[0] === o.kind)[1].toLowerCase() + ' for this game yet.</p></div>';
     else body = '<div class="agrid' + (o.kind === 'hero' ? ' wide' : '') + (o.kind === 'logo' ? ' logos' : '') + '">' + o.items.map((it, i) =>
-      '<button class="aitem' + (i === o.i ? ' on' : '') + '" data-i="' + i + '"><img src="' + esc(it.thumb) + '" alt="" loading="lazy">' + (cur === it.url ? '<span class="use">IN USE</span>' : '') + '<span class="by">' + esc(it.author) + (it.votes ? ' · ♥ ' + it.votes : '') + '</span></button>').join('') + '</div>';
+      '<button class="aitem' + (i === o.i ? ' on' : '') + '" data-i="' + i + '"><img class="aimg" src="' + esc(it.thumb) + '" data-full="' + esc(it.url) + '" alt="" decoding="async"><span class="noprev">No preview</span>' + (cur === it.url ? '<span class="use">IN USE</span>' : '') + '<span class="by">' + esc(it.author) + (it.votes ? ' · ♥ ' + it.votes : '') + '</span></button>').join('') + '</div>';
     return '<div class="screen"><div class="artb"><div class="head"><div><div class="label live"><i></i>STEAMGRIDDB</div><div style="font-family:Bahnschrift,sans-serif;font-size:26px;font-weight:700">Art for ' + esc(o.game.title) + '</div></div>' +
       '<div class="tabs"><span class="hint"><span class="k">LB</span></span>' + kinds.map(([k, t]) => '<button data-k="' + k + '" class="' + (k === o.kind ? 'on' : '') + '">' + t + '</button>').join('') + '<span class="hint"><span class="k">RB</span></span></div></div>' + body + '</div></div>';
   }
+  // A thumbnail that won't load (SteamGridDB sometimes has none for animated art) falls back to the full image once,
+  // then shows "No preview" instead of a broken picture.
+  document.addEventListener('error', (e) => {
+    const im = e.target;
+    if (!im || !im.classList || !im.classList.contains('aimg')) return;
+    if (im.dataset.full && im.getAttribute('src') !== im.dataset.full && !im.dataset.tried) { im.dataset.tried = '1'; im.src = im.dataset.full; return; }
+    im.closest('.aitem').classList.add('dead');
+  }, true);
   function artUse(o) {
     const it = o.items && o.items[o.i]; if (!it) return;
     P.art[o.game.id] = Object.assign({}, P.art[o.game.id], { [o.kind]: it.url }); saveP();

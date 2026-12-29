@@ -1057,3 +1057,13 @@ body.tab-page.pxHomeOut.view-home #home, body.tab-page.pxHomeOut.view-lib #libra
 #pages { will-change: transform; }
 /* a page sliding in from off screen must never scroll the whole app sideways when it focuses its first item */
 #app { overflow: clip; }
+
+/* SteamGridDB art picker: tiles keep their shape with a padding box (aspect-ratio on buttons in a scrolling grid let
+   rows collapse, so pictures overlapped and got cut off). Covers 2:3, banners 96:31, logos 16:9 on a checkerboard. */
+.agrid { grid-auto-rows: max-content; }
+.agrid .aitem { aspect-ratio: auto; height: 0; padding: 0 0 150%; display: block; width: 100%; }
+.agrid.wide .aitem { aspect-ratio: auto; padding-bottom: 32.3%; }
+.agrid.logos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.agrid.logos .aitem { padding-bottom: 56.25%; background: repeating-conic-gradient(#2a2430 0 25%, #1c1720 0 50%) 0 0 / 20px 20px; }
+.agrid .aitem .noprev { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); }
+.agrid .aitem.dead img { display: none; } .agrid .aitem.dead .noprev { display: flex; }

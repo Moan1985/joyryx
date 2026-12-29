@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.3 – Art picker fix
+
+### Fixed
+- **SteamGridDB art picker (Covers, Banners, Logos):** artwork now shows in full. The tiles were collapsing, so pictures overlapped each other and got cut off, and logos could look empty. Covers are 2:3, banners are wide, and logos sit on a checkerboard so white logos are easy to see.
+- Thumbnails that won't load now fall back to the full image. If that fails too, the tile says "No preview" instead of showing a broken picture.
+- Logos are shown four per row, and the D-pad moves through them correctly.
+
 ## 0.2.2 – Page transitions
 
 ### Added

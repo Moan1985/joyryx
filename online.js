@@ -61,7 +61,7 @@ async function sgdbArt(key, game, kind) {
     : 'grids/game/' + g.id + '?dimensions=600x900&types=static,animated';
   const r = await getJson(SGDB + url, h);
   if (!r.body || !r.body.success) return { error: r.status === 0 ? 'offline' : 'notfound' };
-  return { items: r.body.data.filter((x) => !/\.webm$/i.test(x.url)).slice(0, 40).map((x) => ({ id: x.id, url: x.url, thumb: x.thumb || x.url, author: (x.author && x.author.name) || 'unknown', votes: (x.upvotes || 0) - (x.downvotes || 0), style: x.style, animated: /\.webm|\.webp|\.gif/i.test(x.url) && x.mime !== 'image/png' })) };
+  return { items: r.body.data.filter((x) => !/\.webm$/i.test(x.url)).slice(0, 40).map((x) => ({ id: x.id, url: x.url, thumb: (x.thumb && !/\.webm$/i.test(x.thumb)) ? x.thumb : x.url, author: (x.author && x.author.name) || 'unknown', votes: (x.upvotes || 0) - (x.downvotes || 0), style: x.style, animated: /\.webm|\.webp|\.gif/i.test(x.url) && x.mime !== 'image/png' })) };
 }
 
 // ---------- Steam games you own (to offer installs for the ones that aren't on this PC) ----------
