@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('rally', {
   screenshot: (title) => ipcRenderer.invoke('sys:screenshot', title),
   shortcut: () => ipcRenderer.invoke('sys:shortcut'),
   pickImage: () => ipcRenderer.invoke('sys:pickImage'),
+  captureWindow: (name) => ipcRenderer.invoke('sys:captureWindow', name),
   open: (url) => ipcRenderer.invoke('sys:open', url),
   openFolder: (which) => ipcRenderer.invoke('sys:openFolder', which),
   hud: (on, info) => ipcRenderer.invoke('hud:set', on, info),

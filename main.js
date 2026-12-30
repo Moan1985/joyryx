@@ -562,6 +562,19 @@ ipcMain.handle('sys:screenshot', async (_e, title) => {
     return { file };
   } catch (e) { bringBack(); return { error: String(e.message || e) }; }
 });
+// Saves a picture of JOYRYX's own window (not the game behind it), for the website or a bug report.
+ipcMain.handle('sys:captureWindow', async (_e, name) => {
+  try {
+    if (!win) return { error: 'No window' };
+    const img = await win.webContents.capturePage();
+    const dir = path.join(app.getPath('documents'), brand.NAME + ' Screenshots');
+    fs.mkdirSync(dir, { recursive: true });
+    const safe = String(name || 'screen').replace(/[^a-z0-9 _-]/gi, '').trim() || 'screen';
+    const file = path.join(dir, safe + '.png');
+    fs.writeFileSync(file, img.toPNG());
+    return { file, dir };
+  } catch (e) { return { error: String(e.message || e) }; }
+});
 ipcMain.handle('sys:shortcut', async () => system.createShortcut(process.execPath, brand.launchArgs(app), brand.NAME, brand.ICON));
 ipcMain.handle('sys:pickImage', async () => {
   const r = await dialog.showOpenDialog(win, { title: 'Choose an image', properties: ['openFile'], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }] });

@@ -1,5 +1,6 @@
-// Download status for Steam games. Steam keeps one small text file per game (appmanifest_<id>.acf) and
-// updates it while the game downloads, so Joyryx reads those files every couple of seconds.
+// Download status for Steam games. Steam keeps one small text file per game (appmanifest_<id>.acf), but it only
+// writes the downloaded amount to it now and then (often only when a download starts, pauses or finishes). So for
+// live progress Joyryx also measures the files Steam is writing into steamapps/downloading/<id>, every couple of seconds.
 const fs = require('fs');
 const path = require('path');
 const { parseVdf } = require('./library');
@@ -17,6 +18,24 @@ function libraries(root) {
   return [...libs];
 }
 
+// Total size of the files in a folder, stopping after a set number of files so a huge game can't stall the check.
+function folderBytes(dir, limit) {
+  let total = 0, seen = 0;
+  const stack = [dir];
+  while (stack.length && seen < limit) {
+    const d = stack.pop();
+    let ents;
+    try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { continue; }
+    for (const e of ents) {
+      if (++seen > limit) break;
+      const f = path.join(d, e.name);
+      if (e.isDirectory()) stack.push(f);
+      else if (e.isFile()) { try { total += fs.statSync(f).size; } catch (er) {} }
+    }
+  }
+  return total;
+}
+
 function readAll(root) {
   const out = [];
   for (const lib of libraries(root)) {
@@ -30,7 +49,10 @@ function readAll(root) {
       const flags = parseInt(ci(st, 'StateFlags') || '0', 10) || 0;
       const toDl = parseInt(ci(st, 'BytesToDownload') || '0', 10) || 0, dl = parseInt(ci(st, 'BytesDownloaded') || '0', 10) || 0;
       const toSt = parseInt(ci(st, 'BytesToStage') || '0', 10) || 0, sd = parseInt(ci(st, 'BytesStaged') || '0', 10) || 0;
-      out.push({ appid: ci(st, 'appid'), name: ci(st, 'name') || 'Steam game', flags, toDl, dl, toSt, sd, size: parseInt(ci(st, 'SizeOnDisk') || '0', 10) || 0 });
+      const appid = ci(st, 'appid');
+      // Only for games that are busy: what Steam has written so far into its downloading folder.
+      const disk = (flags !== F.installed && (toDl || toSt)) ? folderBytes(path.join(sa, 'downloading', String(appid)), 40000) : 0;
+      out.push({ appid, name: ci(st, 'name') || 'Steam game', flags, toDl, dl, toSt, sd, disk, size: parseInt(ci(st, 'SizeOnDisk') || '0', 10) || 0 });
     }
   }
   return out;
@@ -45,8 +67,16 @@ function describe(a) {
   else if (a.flags & F.preallocating) status = 'Making room';
   else if (a.flags & (F.downloading | F.running | F.started)) status = 'Downloading';
   if (a.flags & (F.staging | F.committing)) status = 'Installing';
-  const total = a.toDl || a.toSt, done = a.toDl ? a.dl : a.sd;
-  return { id: 'steam-' + a.appid, appid: a.appid, launcher: 'steam', name: a.name, status, done, total, pct: total ? Math.min(100, Math.round(done / total * 100)) : 0 };
+  // Progress as a share of the whole job. Steam's own numbers can lag far behind, so take the larger of them and
+  // the share measured on disk (the files land there unpacked, so they are compared with BytesToStage).
+  let frac = 0;
+  if (a.toDl) frac = Math.max(frac, a.dl / a.toDl);
+  if (a.toSt) frac = Math.max(frac, a.sd / a.toSt, a.disk / a.toSt);
+  else if (a.toDl && a.disk) frac = Math.max(frac, a.disk / a.toDl);
+  frac = Math.min(1, Math.max(0, frac || 0));
+  if (status === 'Downloading' && frac >= 1) frac = 0.99; // full on disk but Steam hasn't finished: don't show 100% yet
+  const total = a.toDl || a.toSt, done = Math.round(total * frac);
+  return { id: 'steam-' + a.appid, appid: a.appid, launcher: 'steam', name: a.name, status, done, total, pct: Math.round(frac * 100) };
 }
 
 // Calls onChange(list) whenever the downloads change. Finished items stay in the list for this session.
@@ -66,7 +96,7 @@ function watch(getRoot, onChange, onFinished) {
     const sig = JSON.stringify(list);
     if (sig !== last) { last = sig; onChange(list); }
   };
-  const t = setInterval(tickFn, 2000);
+  const t = setInterval(tickFn, 1500);
   setTimeout(tickFn, 500);
   return { stop: () => clearInterval(t), now: () => { last = ''; tickFn(); } };
 }

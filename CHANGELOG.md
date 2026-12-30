@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.4 – Live download progress
+
+### Fixed
+- **Download bar moves live.** Steam only saves how much of a download is done now and then, often only at the start and the end, so the bar sat at 0% and then jumped to 100%. JOYRYX now also measures the files Steam is writing as the download happens, so the bar and the "MB of MB" count move along with it, every second and a half. It shows 99% until Steam says the game is ready.
+
+### Added
+- **Settings › About › Capture screenshots.** Takes a picture of each main JOYRYX screen and saves them to Documents › JOYRYX Screenshots, for sharing or the website. Social Hub and Friends are left out because they show other people's names.
+
 ## 0.2.3 – Art picker fix
 
 ### Fixed

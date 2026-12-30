@@ -1214,6 +1214,31 @@
     if (which === 'friends') loadFriends();
     renderPanel(); renderSheet(); renderHints();
   }
+  // Settings › About › Capture screenshots: walks through the main screens and saves a picture of each.
+  // Social Hub and Friends are left out, because they show other people's names.
+  async function captureScreens() {
+    if (!R.captureWindow || S.capturing) return;
+    S.capturing = true;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const snap = async (name) => { $('toast').classList.remove('show'); await wait(1500); return R.captureWindow(name); };
+    const P = window.JXP;
+    let last = null;
+    try {
+      if (S.ov) closeOv(); if (S.panel) closePanel();
+      if (P) P.go('home'); S.view = 'home'; renderAll(); last = await snap('01 Home');
+      const pages = [['discover', '02 Discover'], ['playroom', '03 Playroom'], ['journey', '04 My Journey'], ['command', '05 Command'], ['workshop', '06 Workshop'], ['arcade', '07 Arcade']];
+      for (const [id, n] of pages) { if (P) { P.go(id); last = await snap(n); } }
+      if (P) P.go('home'); await wait(600);
+      openPanel('tune'); last = await snap('08 Quick Tune'); closePanel(); await wait(500);
+      const g = sel(); if (g) { openDetail(g); last = await snap('09 Game page'); closeOv(); await wait(500); }
+      S.view = 'lib'; renderAll(); last = await snap('10 Library'); S.view = 'home'; renderAll(); await wait(400);
+      openWheel(false); last = await snap('11 Guide'); closeWheel(); await wait(500);
+      if (window.JXT) { JXT.start(1); await wait(2600); last = await R.captureWindow('12 Welcome tour'); if (S.ov && S.ov.type === 'tour') press('x'); }
+    } catch (e) {}
+    S.capturing = false;
+    if (S.ov && S.ov.type === 'tour') closeOv();
+    toast(last && last.dir ? 'Screenshots saved to ' + last.dir : 'Could not save screenshots', 6000);
+  }
   function closePanel() { S.panel = null; renderPanel(); renderHints(); sfx('back'); if (!S.ov) backToGameIfDone(); }
 
   function renderPanel() {
@@ -3352,6 +3377,7 @@
         { t: 'Wake and idle sleep', d: 'Wake with controller and Sleep after 30 min live in Quick Tune › Power', type: 'action', act: 'Open', run: () => { closeOv(); S.tw.cat = 4; S.tw.row = 0; openPanel('tune'); } }
       ] },
       { t: 'About', desc: 'JOYRYX ' + (info.version || '0.4') + ' · prototype', card: 'about', rows: [
+        { t: 'Capture screenshots', d: 'Takes a picture of each JOYRYX screen and saves them in Documents › JOYRYX Screenshots, for sharing or a website. Takes about 30 seconds.', type: 'action', act: 'Capture', run: () => { closeOv(); captureScreens(); } },
         { t: 'Welcome tour', d: 'A two-minute walk through everything JOYRYX can do. Skip it any time with ' + GLYPHS[prompts()].x + '.', type: 'action', act: 'Watch', hot: true, run: () => { closeOv(); if (window.JXT) JXT.start(0); } },
         { t: 'Refresh library', d: S.games.length + ' games found · scan again after installing something', type: 'action', act: 'Refresh', run: () => { closeOv(); scan(); } },
         { t: 'Screenshots folder', d: 'Your Captures folder in Pictures', type: 'action', act: 'Open', run: () => R.openFolder('captures') },

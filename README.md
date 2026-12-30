@@ -5,6 +5,8 @@
 > **Beta.** JOYRYX is in early testing. Expect bugs, and please [report them](../../issues/new/choose).
 
 ## What's new
+**0.2.4:** Steam download bars now move live instead of jumping from 0% to 100%.
+
 **0.2.3:** fixed the SteamGridDB art picker. Covers, banners and logos now show in full.
 
 **0.2.2:** pages now slide in with a parallax stack transition when you switch with LB or RB.
