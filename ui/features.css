@@ -1149,3 +1149,5 @@ body.tab-page.pxHomeOut.view-home #home, body.tab-page.pxHomeOut.view-lib #libra
 .bblock svg { width: 26px; height: 26px; flex-shrink: 0; fill: none; stroke: #FF8A4C; stroke-width: 2; }
 .bblock b { display: block; color: var(--text); font-size: 17px; margin-bottom: 2px; }
 .bblock .k { display: inline-block; padding: 0 6px; border-radius: 5px; background: rgba(255,255,255,.12); font-size: 12px; font-weight: 800; color: var(--text); }
+/* a picture that couldn't load (and had no backup) hides instead of showing a broken-picture icon */
+img.imgDead { visibility: hidden !important; }

@@ -11,6 +11,13 @@
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // Any picture that fails to load tries its backups (data-fb, separated by |), then hides itself, so a missing
+  // store image never shows as a broken-picture icon anywhere in JOYRYX.
+  window.addEventListener('error', (e) => {
+    const t = e.target; if (!t || t.tagName !== 'IMG') return;
+    const fb = (t.getAttribute('data-fb') || '').split('|').filter((x) => x && x !== t.getAttribute('src'));
+    if (fb.length) { t.setAttribute('data-fb', fb.slice(1).join('|')); t.src = fb[0]; } else t.classList.add('imgDead');
+  }, true);
   // lists and menus wrap round: up on the first item goes to the last, down on the last goes to the first
   const wrap = (i, d, n) => (n > 0 ? (((i + d) % n) + n) % n : 0);
 

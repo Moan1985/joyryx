@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 – Pictures that always show
+
+### Fixed
+- **Discover's Top pick for you** no longer shows a broken picture when Steam has no banner for a game you own but haven't installed. It uses the game's Steam header, then its cover, and otherwise a clean colored card.
+- **No broken-picture icons anywhere.** A picture that can't load tries its backups and then hides, everywhere in JOYRYX.
+
 ## 0.3.0 – JOYRYX Retro: a retro console built in
 
 ### Added

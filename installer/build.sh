@@ -5,6 +5,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 VER="$(node -p "require('./package.json').version")"
+# installer/Setup.cs carries the version too (Version and the Assembly versions): it must match package.json
+grep -q "Version = \"$VER\"" installer/Setup.cs || { echo "installer/Setup.cs says another version: set it to $VER first"; exit 1; }
 OUT="$ROOT/dist/installer"; mkdir -p "$OUT"
 
 echo "1/4 Packaging the app for Windows (electron-builder, folder only)"

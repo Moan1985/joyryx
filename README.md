@@ -8,7 +8,7 @@
 
 ## Install JOYRYX
 
-1. Open the **[latest release](../../releases/latest)** and download **`JOYRYX-Setup-0.3.0.exe`** (under *Assets*).
+1. Open the **[latest release](../../releases/latest)** and download **`JOYRYX-Setup-0.3.1.exe`** (under *Assets*).
 2. Open the file you downloaded. JOYRYX Setup starts with its intro.
 3. Press **Install** (or **Enter**, or **A** on a controller). Setup copies JOYRYX to your user folder, adds a Desktop and Start menu shortcut, and you're done. No administrator password is needed.
 4. Press **Start** to open JOYRYX. A short welcome tour shows you around.
@@ -21,9 +21,9 @@ JOYRYX is new and isn't code-signed yet, so Windows and your browser don't recog
 
 **1. Your browser, while downloading**
 
-- **Microsoft Edge:** *"JOYRYX-Setup-0.3.0.exe isn't commonly downloaded. Make sure you trust JOYRYX-Setup-0.3.0.exe before you open it."*
+- **Microsoft Edge:** *"JOYRYX-Setup-0.3.1.exe isn't commonly downloaded. Make sure you trust JOYRYX-Setup-0.3.1.exe before you open it."*
   Point at the download, press the **⋯** (More actions) button, then **Keep**. If Edge asks again, press **Show more** › **Keep anyway**.
-- **Google Chrome:** *"JOYRYX-Setup-0.3.0.exe isn't commonly downloaded"* or *"may be dangerous"*.
+- **Google Chrome:** *"JOYRYX-Setup-0.3.1.exe isn't commonly downloaded"* or *"may be dangerous"*.
   Open the downloads list (**Ctrl + J**) and press **Keep** (or **Download suspicious file**).
 - **Firefox** usually downloads it with no warning.
 
@@ -36,7 +36,7 @@ When you open the installer, Windows may show a blue window:
 There's only a **Don't run** button at first. To continue:
 
 1. Press **More info** (the small link under the message).
-2. Check that **App:** says `JOYRYX-Setup-0.3.0.exe`. **Publisher:** says *Unknown publisher* because JOYRYX isn't signed yet.
+2. Check that **App:** says `JOYRYX-Setup-0.3.1.exe`. **Publisher:** says *Unknown publisher* because JOYRYX isn't signed yet.
 3. Press **Run anyway**.
 
 Windows remembers your choice for this file, so you won't see it again for this version.
@@ -62,7 +62,7 @@ Microsoft Defender may scan the installer for a few seconds before it opens. Tha
 Each release lists the installer's **SHA-256** checksum. To compare it, open **PowerShell** in your Downloads folder and run:
 
 ```powershell
-Get-FileHash .\JOYRYX-Setup-0.3.0.exe -Algorithm SHA256
+Get-FileHash .\JOYRYX-Setup-0.3.1.exe -Algorithm SHA256
 ```
 
 The long code it prints should match the one on the release page exactly.
@@ -73,7 +73,11 @@ The long code it prints should match the one on the release page exactly.
 - **Install somewhere else:** in Setup, press **Options** to pick another folder or turn the shortcuts off.
 - **Uninstall:** **Windows Settings** › **Apps** › **Installed apps** › **JOYRYX** › **Uninstall**, or run *Uninstall JOYRYX* from the install folder.
 
-## What's new in 0.3.0
+## What's new
+
+**0.3.1:** pictures always show. Discover's Top pick no longer shows a broken picture, and no broken-picture icons appear anywhere.
+
+**0.3.0:**
 
 - **JOYRYX Retro:** a retro console built into the Arcade page, like Batocera or EmulationStation. Add your own game files (ROMs), pick a console, then a game, and play full screen with console art in the black bars. There's a pause menu with save states.
 - **Connected services:** RetroAchievements, ScreenScraper attract-mode videos, deals across every store (CheapShark and IsThereAnyDeal), game details and live Twitch streams (IGDB), and Steam trailers behind the Home screen. Add each service's key from your phone by scanning a code.

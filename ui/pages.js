@@ -327,8 +327,8 @@
       if (this.sub && this.sub.type === 'roulette') return renderRoulette(this.sub);
       const f = DF(), recs = recommend(dFilter(f)), feat = recs[0], now = Date.now();
       const featArt = feat ? art(feat.g) : {};
-      const side = feat ? '<button class="pf featCard" data-a="game" data-id="' + esc(feat.g.id) + '" data-hint="Details">' +
-        (featArt.hero || featArt.cover ? '<img src="' + esc(featArt.hero || featArt.cover) + '" alt="">' : '') + '<span class="fcText"><small>TOP PICK FOR YOU</small><b>' + esc(feat.g.title) + '</b><em>' + esc(feat.why) + '</em></span><span class="wedge"></span></button>' : '';
+      const side = feat ? '<button class="pf featCard" data-a="game" data-id="' + esc(feat.g.id) + '" data-hint="Details" style="background:' + (J.grad ? J.grad(feat.g.title) : 'var(--surface)') + '">' +
+(() => { const list = [featArt.hero, featArt.coverAlt, featArt.header, featArt.cover].filter(Boolean).filter((x, i, l) => l.indexOf(x) === i); return list.length ? '<img src="' + esc(list[0]) + '"' + (list.length > 1 ? ' data-fb="' + esc(list.slice(1).join('|')) + '"' : '') + ' alt="">' : ''; })() + '<span class="fcText"><small>TOP PICK FOR YOU</small><b>' + esc(feat.g.title) + '</b><em>' + esc(feat.why) + '</em></span><span class="wedge"></span></button>' : '';
       let h = hero('DISCOVER', 'What should I play?', allGames().length ? 'Picks from your own library, ranked on this PC. Nothing is sent anywhere.' : 'Your library is empty. Install or add games and they show up here.',
         btn('session', 'Start a Gaming Session', { primary: true }) + (feat ? btn('playFeat', feat.g.notInstalled ? 'Install top pick' : 'Play top pick', { icon: I.play, data: ' data-id="' + esc(feat.g.id) + '"' }) : '') + btn('roulette', 'Surprise me', { icon: I.dice }), '<div class="prow featRow">' + side + '</div>');
       h += '<div class="prow pgFilters">' +
