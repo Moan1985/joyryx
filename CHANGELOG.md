@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0 – JOYRYX Retro: a retro console built in
+
+### Added
+- **JOYRYX Retro, on the Arcade page.** Play your own retro games inside JOYRYX, the way Batocera and EmulationStation do it. The emulators are built in, so there's nothing else to install and you never see an emulator window. Games open full screen in JOYRYX's own player.
+- **Pick a console, then a game.** Retro games get their own library, apart from the normal Library. The Arcade page shows each console you have games for (28 are supported, from Atari 2600 to PlayStation and Saturn). Pick one to see its games.
+- **Console art in the black bars.** When a game is narrower than your TV, the bars on each side show the console you're playing: its picture, maker, name and year on one side, and the game's cover and name on the other. You can switch to the game's cover blurred, a simple strip, or plain black.
+- **Easy setup with step-by-step help.** **Add games** walks you through it in three steps. **Import games** lets you pick any folder or USB stick, works out which console each file belongs to, and copies it to the right place. BIOS files found in the folder are sorted too. A table shows which file types go with which console.
+- **BIOS files page.** Shows which consoles need a BIOS, the exact file names, and a green light when JOYRYX finds them. If you start a game that needs a missing BIOS, JOYRYX tells you and takes you there. JOYRYX never downloads BIOS files or games: use files from consoles and games you own.
+- **Pause menu.** Press Home, or hold Select + Start, any time. Resume, save to 3 slots, load (with a picture of each save), change the screen and art, see the controls, restart, or quit. Quitting saves where you are, so **Continue** on the Arcade page picks up right there.
+- **Retro settings for every console or just one.** Bars beside the game, picture style (sharp pixels, smooth, CRT TV with scanlines, handheld LCD grid), shape (original or stretched), save on quit, and the pause hint. Change them in Arcade › Retro settings, or while playing; one console's own settings win over the rest.
+- **Save states page** listing every retro save, ready to resume.
+- If you already use RetroArch, you can still pick it per console in Retro settings. GameCube, Dreamcast and PSP need RetroArch.
+
+### Changed
+- JOYRYX is now licensed under the **GNU GPL v3** (see LICENSE), because the built-in emulator (EmulatorJS) is GPL v3. Some of the emulator cores are for non-commercial use only, so JOYRYX stays free. Credits and sources are in `emulator/SOURCES.md`.
+- The Home dock tile "Emulators" is now **Retro**.
+
 ## 0.2.4 – Live download progress
 
 ### Fixed

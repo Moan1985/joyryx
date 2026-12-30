@@ -7,30 +7,18 @@ const path = require('path');
 const https = require('https');
 const { execFile } = require('child_process');
 
-const SYSTEMS = [
-  { id: 'nes', t: 'NES', db: 'Nintendo - Nintendo Entertainment System', ext: ['nes', 'fds', 'unf', 'unif'], core: 'mesen', c: '#E4473C' },
-  { id: 'snes', t: 'SNES', db: 'Nintendo - Super Nintendo Entertainment System', ext: ['sfc', 'smc', 'swc', 'fig', 'bs'], core: 'snes9x', c: '#8F7CFF' },
-  { id: 'n64', t: 'Nintendo 64', db: 'Nintendo - Nintendo 64', ext: ['n64', 'z64', 'v64'], core: 'mupen64plus_next', c: '#2FA84F' },
-  { id: 'gb', t: 'Game Boy', db: 'Nintendo - Game Boy', ext: ['gb'], core: 'gambatte', c: '#9BBC0F' },
-  { id: 'gbc', t: 'Game Boy Color', db: 'Nintendo - Game Boy Color', ext: ['gbc'], core: 'gambatte', c: '#B44CE0' },
-  { id: 'gba', t: 'Game Boy Advance', db: 'Nintendo - Game Boy Advance', ext: ['gba'], core: 'mgba', c: '#5B5BE0' },
-  { id: 'nds', t: 'Nintendo DS', db: 'Nintendo - Nintendo DS', ext: ['nds'], core: 'melondsds', c: '#B8BEC8' },
-  { id: 'gamecube', t: 'GameCube', db: 'Nintendo - GameCube', ext: ['gcm', 'rvz', 'gcz'], core: 'dolphin', c: '#6A5ACD' },
-  { id: 'genesis', t: 'Genesis', db: 'Sega - Mega Drive - Genesis', ext: ['md', 'gen', 'smd'], core: 'genesis_plus_gx', c: '#3D7BE0' },
-  { id: 'mastersystem', t: 'Master System', db: 'Sega - Master System - Mark III', ext: ['sms'], core: 'genesis_plus_gx', c: '#D9363E' },
-  { id: 'gamegear', t: 'Game Gear', db: 'Sega - Game Gear', ext: ['gg'], core: 'genesis_plus_gx', c: '#2C2C34' },
-  { id: 'dreamcast', t: 'Dreamcast', db: 'Sega - Dreamcast', ext: ['gdi', 'cdi'], core: 'flycast', c: '#F08A24' },
-  { id: 'psx', t: 'PlayStation', db: 'Sony - PlayStation', ext: ['cue', 'chd', 'pbp', 'm3u'], core: 'swanstation', c: '#8E9AAF' },
-  { id: 'psp', t: 'PSP', db: 'Sony - PlayStation Portable', ext: ['cso'], core: 'ppsspp', c: '#2B3A55' },
-  { id: 'pce', t: 'TurboGrafx-16', db: 'NEC - PC Engine - TurboGrafx 16', ext: ['pce'], core: 'mednafen_pce_fast', c: '#F2C94C' },
-  { id: 'atari2600', t: 'Atari 2600', db: 'Atari - 2600', ext: ['a26'], core: 'stella', c: '#C4572B' },
-  { id: 'arcade', t: 'Arcade', db: 'FBNeo - Arcade Games', ext: [], core: 'fbneo', c: '#FF4D8D' }
-];
-// File types that only make sense inside a system's own folder (they're used by several systems).
-const SHARED_EXT = ['zip', '7z', 'iso', 'bin', 'chd', 'cue', 'img', 'rvz'];
-const ALIASES = { famicom: 'nes', 'super nintendo': 'snes', superfamicom: 'snes', sfc: 'snes', megadrive: 'genesis', 'mega drive': 'genesis', md: 'genesis',
-  sms: 'mastersystem', 'master system': 'mastersystem', gg: 'gamegear', 'game gear': 'gamegear', ps1: 'psx', playstation: 'psx', 'playstation 1': 'psx',
-  ds: 'nds', gc: 'gamecube', ngc: 'gamecube', turbografx: 'pce', 'pc engine': 'pce', tg16: 'pce', mame: 'arcade', fbneo: 'arcade', fba: 'arcade', '2600': 'atari2600', dc: 'dreamcast' };
+// The systems come from retro-systems.js (shared with JOYRYX Retro, the built-in player). Here "core" is the
+// RetroArch core used when a system is set to play through RetroArch, and "db" names libretro's cover art folder.
+const RS = require('./retro-systems');
+const DB = { nes: 'Nintendo - Nintendo Entertainment System', snes: 'Nintendo - Super Nintendo Entertainment System', n64: 'Nintendo - Nintendo 64', gb: 'Nintendo - Game Boy',
+  gbc: 'Nintendo - Game Boy Color', gba: 'Nintendo - Game Boy Advance', nds: 'Nintendo - Nintendo DS', virtualboy: 'Nintendo - Virtual Boy', gamecube: 'Nintendo - GameCube',
+  mastersystem: 'Sega - Master System - Mark III', genesis: 'Sega - Mega Drive - Genesis', gamegear: 'Sega - Game Gear', segacd: 'Sega - Mega-CD - Sega CD', sega32x: 'Sega - 32X',
+  saturn: 'Sega - Saturn', dreamcast: 'Sega - Dreamcast', psx: 'Sony - PlayStation', psp: 'Sony - PlayStation Portable', pce: 'NEC - PC Engine - TurboGrafx 16',
+  atari2600: 'Atari - 2600', atari5200: 'Atari - 5200', atari7800: 'Atari - 7800', lynx: 'Atari - Lynx', jaguar: 'Atari - Jaguar', ngp: 'SNK - Neo Geo Pocket Color',
+  wswan: 'Bandai - WonderSwan Color', '3do': 'The 3DO Company - 3DO', arcade: 'FBNeo - Arcade Games' };
+const SYSTEMS = RS.SYSTEMS.map((x) => ({ id: x.id, t: x.t, db: DB[x.id] || x.full, ext: x.ext, core: x.ra || '', builtin: x.core || '', c: x.c }));
+const SHARED_EXT = RS.SHARED_EXT;
+const ALIASES = RS.ALIASES;
 
 const BUILDBOT = 'https://buildbot.libretro.com/nightly/windows/x86_64/latest/';
 const THUMBS = 'https://thumbnails.libretro.com/';
@@ -45,8 +33,6 @@ function ensureDefaultFolders() {
   try {
     fs.mkdirSync(root, { recursive: true });
     for (const s of SYSTEMS) fs.mkdirSync(path.join(root, s.id), { recursive: true });
-    const readme = path.join(root, 'READ ME.txt');
-    if (!exists(readme)) fs.writeFileSync(readme, 'Put your own game files in the folder for their system, for example snes for Super Nintendo games.\r\nThen open Emulators in Joyryx and choose Rescan.\r\n\r\nFolders: ' + SYSTEMS.map((s) => s.id + ' = ' + s.t).join(', ') + '\r\n');
   } catch (e) {}
   return root;
 }
@@ -76,7 +62,7 @@ function scan(folders) {
     const names = new Set(entries.map((e) => e.name.toLowerCase()));
     for (const e of entries) {
       const full = path.join(dir, e.name);
-      if (e.isDirectory()) { walk(full, depth + 1, systemForFolder(e.name) || sys); continue; }
+      if (e.isDirectory()) { if (depth === 0 && /^(bios|saves|states)$/i.test(e.name)) continue; walk(full, depth + 1, systemForFolder(e.name) || sys); continue; }
       const ext = path.extname(e.name).slice(1).toLowerCase();
       if (!ext) continue;
       let s = sys;
@@ -119,7 +105,7 @@ function findRetroArch(settings, steamRoot) {
 function coreFile(ra, core) { return path.join(ra.dir, 'cores', core + '_libretro.dll'); }
 function coreStatus(ra) {
   const out = {};
-  for (const s of SYSTEMS) out[s.id] = !!(ra && exists(coreFile(ra, s.core)));
+  for (const s of SYSTEMS) out[s.id] = !!(ra && s.core && exists(coreFile(ra, s.core)));
   return out;
 }
 
@@ -169,7 +155,7 @@ function launchSpec(ra, game, userData) {
   return { type: 'exe', exe: ra.exe, cwd: ra.dir, args: ['-L', coreFile(ra, sys.core), game.file, '--appendconfig', rallyConfig(userData)] };
 }
 
-function systemsInfo() { return SYSTEMS.map((s) => ({ id: s.id, t: s.t, c: s.c, core: s.core, ext: s.ext })); }
+function systemsInfo() { return SYSTEMS.map((s) => ({ id: s.id, t: s.t, c: s.c, core: s.core, builtin: s.builtin, ext: s.ext })); }
 
 // Lists folders for Joyryx's controller folder picker: drives at the top, then subfolders.
 function listDir(dir) {

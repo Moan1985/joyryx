@@ -118,7 +118,7 @@
     if (S.view === 'lib') { const l = list(); return l[Math.min(S.f, l.length - 1)]; }
     const r = recents(); return r[Math.min(S.hc[0], r.length - 1)];
   }
-  const DOCK = [['library', 'Library'], ['store', 'Store'], ['friends', 'Friends'], ['emu', 'Emulators']];
+  const DOCK = [['library', 'Library'], ['store', 'Store'], ['friends', 'Friends'], ['emu', 'Retro']];
   const MONO = { all: '★', steam: 'S', xbox: 'X', epic: 'E', gog: 'G', ea: 'EA', bnet: 'B', ubi: 'U', emu: '◆' };
   // Launcher icons: the launcher's own app icon, read from its installed program (see artkit.js).
   // A launcher that isn't installed gets a plain symbol instead of a letter.
@@ -383,7 +383,7 @@
         library: (S.games.length + S.emu.length) + ' games' + (S.owned.length ? ' · ' + S.owned.length + ' to install' : ''),
         store: act.length ? act.length + ' downloading · ' + act[0].pct + '%' : '7 stores · buy and download',
         friends: S.fr.list ? online + ' online' : (S.cfg.steamApiKey ? 'Loading…' : 'Set up in one step'),
-        emu: S.emu.length ? S.emu.length + ' games · ' + (S.emuInfo && S.emuInfo.retroarch ? 'ready' : 'RetroArch needed') : (S.emuInfo && S.emuInfo.retroarch ? 'Add your game files' : 'Set up RetroArch')
+        emu: S.emu.length ? S.emu.length + ' retro games' : 'Add your own retro games'
       };
       const art = (id) => {
         if (id === 'library') { const c = S.games.concat(S.emu).filter((g) => artOf(g).cover).sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0)).slice(0, 3); return c.length ? '<span class="dkArt fan">' + c.map((g) => '<img src="' + esc(artOf(g).cover) + '" alt="">').join('') + '</span>' : ''; }
@@ -3165,7 +3165,7 @@
       ? '<div class="dinst"><div><small>Status</small><b class="big">' + (st.k === 'dl' ? st.pct + '%' : 'Not installed') + '</b></div><div class="dsep"></div><div class="dfree"><small>' + (st.k === 'dl' ? esc(st.sub) : 'Steam asks which drive when you install') + '</small>' + (st.k === 'dl' ? '<span class="dlbar"><i style="width:' + st.pct + '%"></i></span>' : '<b>' + (hours(g.minutes) ? hours(g.minutes) + ' played before' : 'Owned on Steam') + '</b>') + '</div></div>'
       : '<div class="dinst"><div><small>' + (g.launcher === 'emu' ? 'File size' : 'Install size') + '</small><b class="big">' + sizeTxt + '</b></div><div class="dsep"></div><div class="dfree"><span class="ddrive">' + svg('M3 7h18v10H3zM7 13h.01M11 13h6') + esc(driveTxt) + '</span><small>Free space: <b class="ok">' + freeTxt + '</b></small><span class="dlbar"><i style="width:' + usedPct + '%"></i></span></div></div>';
     const cloud = (() => {
-      if (g.launcher === 'emu') return '<span class="dcl">' + svg('M5 13l4 4L19 7') + 'Saves stay in RetroArch\'s saves folder</span>';
+      if (g.launcher === 'emu') return '<span class="dcl">' + svg('M5 13l4 4L19 7') + 'Saves stay in your ROMs folder, under saves</span>';
       if (g.notInstalled) return '<span class="dcl mute">Steam Cloud brings your saves back when you install</span>';
       if (g.launcher !== 'steam') return '<span class="dcl mute">Saves are handled by ' + esc(srcInfo(g).t) + '</span>';
       if (!f || !f.cloud) return '<span class="dcl mute">' + (g.notInstalled ? 'Steam Cloud restores your saves when you install' : 'Checking…') + '</span>';
@@ -3177,12 +3177,12 @@
     let main = '';
     if (o.tab === 0) {
       main = '<div class="dsrc"' + D(0) + '><div class="dch">' + svg('M12 3l9 5-9 5-9-5zM3 13l9 5 9-5') + '<span>GAME SOURCE</span>' + (srcs.length > 1 ? '<em>LB / RB to switch</em>' : '') + '</div><div class="dsrcRow">' +
-        srcs.map((x, i) => { const si = srcInfo(x); return '<button class="dsrcB' + (x.id === g.id ? ' sel' : '') + F('src-' + i) + '" data-ctl="src-' + i + '" style="--lc:' + si.c + '"><span class="mono" style="background:' + si.c + '">' + esc(si.mono) + '</span><span><b>' + esc(si.t) + '</b><small>' + (x.notInstalled ? 'Owned · not installed' : (x.launcher === 'emu' ? 'RetroArch' : 'Installed')) + '</small></span>' + (x.id === g.id ? '<i class="dchk">' + svg('M5 13l4 4L19 7') + '</i>' : '') + '</button>'; }).join('') +
+        srcs.map((x, i) => { const si = srcInfo(x); return '<button class="dsrcB' + (x.id === g.id ? ' sel' : '') + F('src-' + i) + '" data-ctl="src-' + i + '" style="--lc:' + si.c + '"><span class="mono" style="background:' + si.c + '">' + esc(si.mono) + '</span><span><b>' + esc(si.t) + '</b><small>' + (x.notInstalled ? 'Owned · not installed' : (x.launcher === 'emu' ? (isBuiltin(x) ? 'JOYRYX Retro' : 'RetroArch') : 'Installed')) + '</small></span>' + (x.id === g.id ? '<i class="dchk">' + svg('M5 13l4 4L19 7') + '</i>' : '') + '</button>'; }).join('') +
         '</div></div>' + playBtn +
         card(ICONS.downloads, 'INSTALLATION', installBody, 'cInst', 1) +
         card('M8 5l11 7-11 7z', 'LAUNCH OPTIONS', toggle('hud', 'Perf HUD in game', 'FPS-friendly stats in a corner', opt.hud) + toggle('sleep', 'Sleep after playing', 'Rest mode when this game closes', opt.sleep), 'cLaunch', 2) +
         card(DTABS[3][1], 'PERFORMANCE PROFILE', '<div class="dprofs">' + profCards(false) + '</div>', 'cPerf', 3) +
-        (g.launcher === 'emu' ? card(ICONS.emu, 'EMULATOR', '<p class="dp">' + esc(g.systemName) + ' · runs in RetroArch, full screen. Start + Select quits back to Joyryx.</p>', 'cArgs', 4) : card('M4 17l6-6-6-6M12 19h8', 'LAUNCH ARGUMENTS', argsBox, 'cArgs', 4)) +
+        (g.launcher === 'emu' ? card(ICONS.emu, 'EMULATOR', '<p class="dp">' + esc(g.systemName) + (isBuiltin(g) ? ' · plays inside JOYRYX with its built-in emulator. Pause with Home, or hold Select + Start, to save, load or quit.' : ' · runs in RetroArch, full screen. Start + Select quits back to Joyryx.') + '</p>', 'cArgs', 4) : card('M4 17l6-6-6-6M12 19h8', 'LAUNCH ARGUMENTS', argsBox, 'cArgs', 4)) +
         card('M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 3.5 3.5 0 0 1 18 18z', 'CLOUD SYNC', '<div class="dcloud">' + cloud + '</div>', 'cCloud', 5);
       main = '<div class="dgrid">' + main + '</div>';
     } else if (o.tab === 1) {
@@ -3197,7 +3197,7 @@
         card('M3 7h6l2 2h10v10H3z', 'LOCATION', '<p class="dpath">' + esc((f && f.path) || g.installDir || g.file || 'Not on this PC yet') + '</p>', '', 2) +
         '<div class="dbtns span2"' + D(3) + '>' + rows1.map((bt) => '<button class="dbtn' + F(bt.id) + (bt.id === 'uninst' ? ' danger' : '') + '" data-ctl="' + bt.id + '">' + svg(label[bt.id][1]) + esc(label[bt.id][0]) + '</button>').join('') + '</div></div>';
     } else if (o.tab === 2) {
-      const how = g.launcher === 'emu' ? 'Starts in RetroArch with the ' + g.systemName + ' emulator.' : (g.launcher === 'steam' || g.notInstalled ? 'Starts through Steam, which handles updates, cloud saves and the overlay.' : 'Starts through ' + srcInfo(g).t + '.');
+      const how = g.launcher === 'emu' ? (isBuiltin(g) ? 'Plays in JOYRYX Retro with its built-in ' + g.systemName + ' emulator.' : 'Starts in RetroArch with the ' + g.systemName + ' emulator.') : (g.launcher === 'steam' || g.notInstalled ? 'Starts through Steam, which handles updates, cloud saves and the overlay.' : 'Starts through ' + srcInfo(g).t + '.');
       const pad = activePad(), bat = pad && o.sys && o.sys.bat && o.sys.bat[0];
       const batTxt = bat ? (bat.wired ? 'Wired' : ['Empty', 'Low', 'Medium', 'Full'][bat.level]) : (pad ? 'Not reported by this controller' : '—');
       const batPct = bat ? (bat.wired ? 100 : [8, 35, 65, 100][bat.level]) : 0;
@@ -3222,7 +3222,7 @@
     } else if (o.tab === 4) {
       const c = f && f.cloud, sid = steamId(g);
       let saves;
-      if (g.launcher === 'emu') saves = '<div class="dsave">' + svg('M5 4h11l3 3v13H5zM8 4v5h7V4M8 14h8') + '<div><b>RetroArch saves</b><small>In-game saves and save states stay in RetroArch\'s saves and states folders, next to retroarch.exe.</small></div></div>';
+      if (g.launcher === 'emu') saves = isBuiltin(g) ? '<div class="dsave">' + svg('M5 4h11l3 3v13H5zM8 4v5h7V4M8 14h8') + '<div><b>Saves</b><small>In-game saves are kept by JOYRYX, and save states go in your ROMs folder under saves. Quitting saves where you are.</small></div></div>' : '<div class="dsave">' + svg('M5 4h11l3 3v13H5zM8 4v5h7V4M8 14h8') + '<div><b>RetroArch saves</b><small>In-game saves and save states stay in RetroArch\'s saves and states folders, next to retroarch.exe.</small></div></div>';
       else if (c && c.has) saves = '<div class="dsave ok">' + svg('M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 3.5 3.5 0 0 1 18 18z') + '<div><b>Cloud save (Steam)</b><small>Last saved ' + esc(new Date(c.last).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + ' · ' + gb(c.bytes || 0) + ' · ' + (c.count || 0) + ' file' + (c.count === 1 ? '' : 's') + '</small></div><i class="dchk2">' + svg('M5 13l4 4L19 7') + '</i></div>' +
         '<div class="dsave">' + svg('M3 7h18v10H3zM7 13h.01M11 13h6') + '<div><b>On this PC</b><small>Steam keeps a local copy and syncs it when the game closes.</small></div></div>';
       else if (g.notInstalled) saves = '<div class="dsave">' + svg('M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 3.5 3.5 0 0 1 18 18z') + '<div><b>Steam Cloud</b><small>If this game uses Steam Cloud, your saves come back when you install it.</small></div></div>';
@@ -3297,14 +3297,14 @@
       if (st.k === 'dl') na('Latest version', 'Updating ' + st.pct + '%');
       else if (f && f.needsUpdate) na('Latest version', 'Steam updates it first');
       else ok('Latest version', f && f.buildId ? 'Build ' + f.buildId : 'Up to date');
-    } else if (g.launcher === 'emu') { const ra = S.emuInfo && S.emuInfo.retroarch; (ra ? ok : bad)('Emulator ready', ra ? (S.emuInfo.cores[g.system] ? 'RetroArch + core' : 'Core downloads on first play') : 'Needs RetroArch'); }
+    } else if (g.launcher === 'emu') { if (isBuiltin(g)) ok('Emulator ready', 'Built into JOYRYX'); else { const ra = S.emuInfo && S.emuInfo.retroarch; (ra ? ok : bad)('Emulator ready', ra ? (S.emuInfo.cores[g.system] ? 'RetroArch + core' : 'Core downloads on first play') : 'Needs RetroArch'); } }
     else if (!g.notInstalled) na('Latest version', 'Kept current by ' + srcInfo(g).t);
     (pad ? ok : bad)('Controller detected', pad ? (S.padName || 'Connected').replace(/\s*\(.*\)\s*$/, '').slice(0, 26) : 'None connected');
     if (g.launcher === 'steam' || g.notInstalled) {
       if (f && f.cloud && f.cloud.has) ok('Cloud sync ready', 'Last save ' + (ago(f.cloud.last) || 'recently'));
       else na('Cloud sync', g.notInstalled ? 'Restores on install' : 'No cloud saves');
       (S.info.steam ? ok : bad)('Steam signed in', S.info.steam ? S.info.steam.name : 'Open Steam to sign in');
-    } else na('Cloud sync', g.launcher === 'emu' ? 'Saves in RetroArch' : 'Handled by ' + srcInfo(g).t);
+    } else na('Cloud sync', g.launcher === 'emu' ? (isBuiltin(g) ? 'Saves on this PC' : 'Saves in RetroArch') : 'Handled by ' + srcInfo(g).t);
     return { items, ready: !items.some((i) => i.s === 'bad') && !g.notInstalled && st.k !== 'dl' };
   }
   let statT = null;
@@ -3437,6 +3437,7 @@
         if (r && r.error) {
           S.launching = null; if (S.ov && S.ov.type === 'launch') closeOv();
           if (r.error === 'noretroarch') { toast('RetroArch is needed to play ' + g.systemName + ' games'); openOv({ type: 'raSetup', row: 0 }); }
+          else if (r.error === 'nobios') { confirmBox(g.systemName + ' needs its BIOS file', 'Copy ' + (r.files || []).join(' or ') + ' from your own console into your BIOS folder, then try again. JOYRYX can\'t supply BIOS files.\n\nArcade › BIOS files shows what each system needs.', 'Open BIOS files', () => { if (window.JXP) { JXP.go('arcade'); JXP.openRetro && JXP.openRetro('bios'); } }, false); }
           else toast(r.error, 7000);
         }
       });
@@ -3453,6 +3454,8 @@
       R.steamInstall(g.appid); toast('Asking Steam to install ' + g.title + '…', 6000);
     }, false);
   }
+  // Retro games for systems with an emulator built into JOYRYX play in JOYRYX Retro; others need RetroArch.
+  function isBuiltin(g) { const x = S.emuInfo && (S.emuInfo.systems || []).find((y) => y.id === g.system); return !!(x && x.builtin); }
   function tryPlay(g, head) {
     if (g.launcher === 'plugin') { launchPluginGame(g); return; }
     if (g.notInstalled) { askInstall(g); return; }
@@ -3476,7 +3479,7 @@
     if (s.state === 'running') {
       S.launching = null; S.running = { id: g.id, start: Date.now() }; S.limitWarned = false;
       if (S.ov && S.ov.type === 'launch') closeOv();
-      toast(g.title + ' is running · press ' + (comboLabel() || 'Guide') + ' to bring up Joyryx');
+      toast(g.launcher === 'emu' ? g.title + ' · pause with Home, or hold Select + Start' : g.title + ' is running · press ' + (comboLabel() || 'Guide') + ' to bring up Joyryx');
       syncHud();
     } else if (s.state === 'ended') {
       const played = S.running && S.running.id === g.id ? clock(Date.now() - S.running.start) : null;
@@ -4176,7 +4179,7 @@
   window.JX = {
     R, S, get P() { return P; }, saveP, load, save, toast, sfx, glyph, svg, esc, clamp, ICONS, LAUNCHERS, BRAND,
     artOf, byId, grad, hours, ago, recents, tryPlay, openDetail, doAction, askEnd, confirmBox, openTextIn, openFiles, openBrowser, openOv, closeOv,
-    openCC, openStates, openBios, openLayouts, openPanel, openQueue, openRoulette, openQuick, openTab, startSetup, activePad, friendJoin, loadFriends,
+    openCC, openStates, openBios, openLayouts, openFolderPicker, openPanel, openQueue, openRoulette, openQuick, openTab, startSetup, activePad, friendJoin, loadFriends,
     addQueue, startGuest, exitGuest, isGuest, gameOpt, PROFILES, adLoad, applyTheme, openAddons, openMaker, themeName: () => (themeOn && themeOn.name) || 'Solar Ember',
     renderAll, renderHints, renderShelf, homeRowHidden, reducedMotion, busy, sel, loadEmu, sysTabs, freshUser: FRESH_USER,
     registerOverlay: (type, def) => { OVERLAYS[type] = def; },

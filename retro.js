@@ -1,0 +1,248 @@
+// JOYRYX Retro: plays your own game files with emulators built into JOYRYX (EmulatorJS), in a full-screen
+// JOYRYX window with its own pause menu, save states and console art beside the picture. RetroArch never shows.
+// Files are served to that window through the joyryx-retro:// scheme, which only hands out JOYRYX's player,
+// the bundled emulators, and the one game (plus its BIOS and disc tracks) being played right now.
+const fs = require('fs');
+const path = require('path');
+const { pathToFileURL } = require('url');
+const { BrowserWindow, net, session, screen } = require('electron');
+const RS = require('./retro-systems');
+
+const SCHEME = 'joyryx-retro';
+const PARTITION = 'persist:joyryx-retro';
+const DEFAULTS = { bezel: 'console', look: 'sharp', size: 'fit', hint: true, autosave: true };
+let opts = null, win = null, cur = null;
+
+const sysById = (id) => RS.SYSTEMS.find((s) => s.id === id) || null;
+const exists = (p) => { try { return fs.existsSync(p); } catch (e) { return false; } };
+const safeName = (s) => String(s || 'game').replace(/[^a-z0-9 ._()-]/gi, '').trim().slice(0, 80) || 'game';
+function inside(base, p) { const r = path.relative(base, p); return r && !r.startsWith('..') && !path.isAbsolute(r); }
+
+function init(o) { opts = o; }
+const root = () => opts.romsRoot();
+const biosDir = () => path.join(root(), 'bios');
+const statesDir = (sysId) => path.join(root(), 'saves', sysId);
+
+// ---------- settings: one set for all systems, and changes per system on top ----------
+function settingsFor(sysId) {
+  const st = opts.getSettings();
+  return Object.assign({}, DEFAULTS, st.retro || {}, (st.retroSys || {})[sysId] || {});
+}
+function setSettings(patch, sysId) {
+  const st = opts.getSettings(), clean = {};
+  for (const [k, v] of Object.entries(patch || {})) {
+    if (k === 'bezel' && ['console', 'art', 'minimal', 'off'].includes(v)) clean[k] = v;
+    if (k === 'look' && ['sharp', 'smooth', 'crt', 'lcd'].includes(v)) clean[k] = v;
+    if (k === 'size' && ['fit', 'full'].includes(v)) clean[k] = v;
+    if (k === 'engine' && ['builtin', 'retroarch'].includes(v)) clean[k] = v;
+    if ((k === 'hint' || k === 'autosave') && typeof v === 'boolean') clean[k] = v;
+  }
+  if (sysId && sysById(sysId)) { st.retroSys = Object.assign({}, st.retroSys); st.retroSys[sysId] = Object.assign({}, st.retroSys[sysId], clean); }
+  else st.retro = Object.assign({}, st.retro, clean);
+  opts.saveSettings();
+  return info();
+}
+function resetSystem(sysId) { const st = opts.getSettings(); if (st.retroSys) { delete st.retroSys[sysId]; opts.saveSettings(); } return info(); }
+
+// ---------- BIOS ----------
+function biosFiles() {
+  const out = {};
+  try { for (const f of fs.readdirSync(biosDir())) out[f.toLowerCase()] = path.join(biosDir(), f); } catch (e) {}
+  return out;
+}
+function biosStatus() {
+  const have = biosFiles();
+  return RS.SYSTEMS.filter((s) => s.bios).map((s) => {
+    const groups = s.bios.map((b) => { const found = b.files.filter((f) => have[f.toLowerCase()]); return { files: b.files, found, required: b.required, note: b.note }; });
+    const ok = groups.every((g) => !g.required || g.found.length);
+    return { id: s.id, t: s.t, ok, required: groups.some((g) => g.required), groups };
+  });
+}
+function biosFor(sys) {
+  if (!sys.bios) return null;
+  const have = biosFiles();
+  for (const b of sys.bios) for (const f of b.files) if (have[f.toLowerCase()]) return have[f.toLowerCase()];
+  return null;
+}
+
+// ---------- disc games: the track files a .cue, .gdi or .m3u points at ----------
+function discFiles(file) {
+  const dir = path.dirname(file), out = {}, ext = path.extname(file).toLowerCase();
+  const add = (name) => { const n = path.basename(String(name).trim()); if (n && exists(path.join(dir, n))) out[n] = path.join(dir, n); return n; };
+  const read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch (e) { return ''; } };
+  const cue = (f) => { for (const m of read(f).matchAll(/^\s*FILE\s+"?([^"\r\n]+?)"?\s+\w+\s*$/gim)) add(m[1]); };
+  if (ext === '.cue') cue(file);
+  else if (ext === '.gdi') { for (const line of read(file).split(/\r?\n/).slice(1)) { const m = line.match(/^\s*\d+\s+\d+\s+\d+\s+\d+\s+"?([^"]+?)"?\s+\d+\s*$/); if (m) add(m[1]); } }
+  else if (ext === '.m3u') { for (const line of read(file).split(/\r?\n/)) { const l = line.trim(); if (!l || l.startsWith('#')) continue; const n = add(l); if (/\.cue$/i.test(n)) cue(path.join(dir, n)); } }
+  return out;
+}
+
+// ---------- the joyryx-retro:// scheme ----------
+function registerPrivileges() { return { scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }; }
+function handler(appDir) {
+  const player = path.join(appDir, 'retro'), ejs = path.join(appDir, 'emulator');
+  return async (req) => {
+    try {
+      const u = new URL(req.url);
+      const parts = decodeURIComponent(u.pathname).split('/').filter(Boolean);
+      let file = null;
+      if (parts[0] === 'player') { const f = path.join(player, ...parts.slice(1)); if (inside(player, f)) file = f; }
+      else if (parts[0] === 'ejs') { const f = path.join(ejs, ...parts.slice(1)); if (inside(ejs, f)) file = f; }
+      else if (cur && parts[0] === 'game' && parts[1] === path.basename(cur.file)) file = cur.file;
+      else if (cur && parts[0] === 'disc' && cur.disc[parts[1]]) file = cur.disc[parts[1]];
+      else if (cur && parts[0] === 'bios' && cur.bios && parts[1] === path.basename(cur.bios)) file = cur.bios;
+      else if (cur && parts[0] === 'state' && /^slot\d\.png$/.test(parts[1] || '')) file = path.join(statesDir(cur.sys.id), safeName(cur.game.title) + '.' + parts[1]);
+      if (!file || !exists(file) || !fs.statSync(file).isFile()) return new Response('Not found', { status: 404 });
+      const res = await net.fetch(pathToFileURL(file).toString());
+      const h = new Headers(res.headers);
+      h.set('Cache-Control', 'no-store'); h.set('Access-Control-Allow-Origin', SCHEME + '://app');
+      if (/\.data$|\.wasm$/i.test(file)) h.set('Content-Type', 'application/octet-stream');
+      return new Response(res.body, { status: res.status, headers: h });
+    } catch (e) { return new Response('Error', { status: 500 }); }
+  };
+}
+function registerHandler(appDir) {
+  const h = handler(appDir);
+  session.fromPartition(PARTITION).protocol.handle(SCHEME, h);
+}
+
+// ---------- save states (kept next to your games, in ROMs\saves\<system>) ----------
+function stateFile(slot) { return path.join(statesDir(cur.sys.id), safeName(cur.game.title) + '.slot' + slot); }
+function listStates() {
+  if (!cur) return [];
+  const out = [];
+  for (let slot = 0; slot <= 3; slot++) {
+    const f = stateFile(slot) + '.state';
+    if (exists(f)) { const st = fs.statSync(f); out.push({ slot, mtime: st.mtimeMs, shot: exists(stateFile(slot) + '.png') ? SCHEME + '://app/state/slot' + slot + '.png?t=' + Math.round(st.mtimeMs) : '' }); }
+  }
+  return out;
+}
+function saveState(slot, data, png) {
+  if (!cur || !(slot >= 0 && slot <= 3) || !data) return { error: 'nothing to save' };
+  fs.mkdirSync(statesDir(cur.sys.id), { recursive: true });
+  fs.writeFileSync(stateFile(slot) + '.state', Buffer.from(data));
+  const m = /^data:image\/png;base64,(.+)$/.exec(png || '');
+  if (m) fs.writeFileSync(stateFile(slot) + '.png', Buffer.from(m[1], 'base64'));
+  return { ok: true, states: listStates() };
+}
+function loadState(slot) {
+  if (!cur) return null;
+  const f = stateFile(slot) + '.state';
+  return exists(f) ? new Uint8Array(fs.readFileSync(f)) : null;
+}
+// For the Arcade's Save states screen: every state saved through JOYRYX Retro.
+function allStates(games) {
+  const out = [];
+  for (const g of games || []) {
+    const s = sysById(g.system); if (!s) continue;
+    for (let slot = 0; slot <= 3; slot++) {
+      const f = path.join(statesDir(s.id), safeName(g.title) + '.slot' + slot + '.state');
+      if (exists(f)) { const st = fs.statSync(f); const png = f.replace(/\.state$/, '.png'); out.push({ gameId: g.id, title: g.title, system: s.id, systemName: s.t, slot, mtime: st.mtimeMs, shot: exists(png) ? pathToFileURL(png).href : '' }); }
+    }
+  }
+  return out.sort((a, b) => b.mtime - a.mtime);
+}
+
+// ---------- playing ----------
+function canPlay(game) { const s = sysById(game && game.system); return !!(s && s.core && settingsFor(s.id).engine !== 'retroarch'); }
+function ctxForPlayer() {
+  if (!cur) return null;
+  const g = cur.game, s = cur.sys, base = SCHEME + '://app/';
+  return {
+    game: { id: g.id, title: g.title, cover: (g.art && g.art.cover) || '', file: path.basename(cur.file) },
+    sys: { id: s.id, t: s.t, full: s.full, maker: s.maker, year: s.year, family: s.family, c: s.c, core: s.core, aspect: s.aspect },
+    urls: { game: base + 'game/' + encodeURIComponent(path.basename(cur.file)), bios: cur.bios ? base + 'bios/' + encodeURIComponent(path.basename(cur.bios)) : '',
+      disc: Object.fromEntries(Object.keys(cur.disc).map((n) => ['/' + n, base + 'disc/' + encodeURIComponent(n)])) },
+    settings: settingsFor(s.id), states: listStates(), resume: cur.resume
+  };
+}
+function launch(game, o) {
+  const s = sysById(game.system);
+  if (!s || !s.core) return { error: s ? s.t + ' games need RetroArch' : 'Unknown system' };
+  if (!game.file || !exists(game.file)) return { error: 'The game file is missing. Rescan your games.' };
+  const miss = (s.bios || []).find((b) => b.required && !b.files.some((f) => biosFiles()[f.toLowerCase()]));
+  if (miss) return { error: 'nobios', system: s.id, files: miss.files };
+  if (win && !win.isDestroyed()) win.destroy();
+  cur = { game, sys: s, file: game.file, bios: biosFor(s), disc: discFiles(game.file), resume: o && o.resume };
+  const disp = o && o.display ? o.display : screen.getPrimaryDisplay();
+  win = new BrowserWindow({ x: disp.bounds.x, y: disp.bounds.y, width: disp.bounds.width, height: disp.bounds.height, show: false, frame: false, backgroundColor: '#000000',
+    title: game.title + ' · JOYRYX', icon: opts.icon, autoHideMenuBar: true,
+    webPreferences: { preload: path.join(opts.appDir, 'retro-preload.js'), partition: PARTITION, contextIsolation: true, sandbox: true, backgroundThrottling: false, spellcheck: false, autoplayPolicy: 'no-user-gesture-required' } });
+  win.setMenu(null);
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(SCHEME + '://')) e.preventDefault(); });
+  win.once('ready-to-show', () => { if (!win) return; win.show(); win.setFullScreen(true); win.focus(); });
+  win.on('closed', () => { const g = cur && cur.game; win = null; cur = null; if (g) opts.onState({ id: g.id, state: 'ended' }); });
+  win.loadURL(SCHEME + '://app/player/player.html');
+  opts.onState({ id: game.id, state: 'running' });
+  return { ok: true };
+}
+const isSender = (e) => !!(win && !win.isDestroyed() && e.sender === win.webContents);
+function isOpen() { return !!(win && !win.isDestroyed()); }
+function focus() { if (isOpen()) { win.show(); win.focus(); } }
+function openMenu() { if (!isOpen()) return false; focus(); win.webContents.send('retro:menu'); return true; }
+function close() { if (isOpen()) win.webContents.send('retro:quit'); setTimeout(() => { if (isOpen()) win.destroy(); }, 4000); }
+function closeNow() { if (isOpen()) win.destroy(); }
+const runningId = () => (cur ? cur.game.id : null);
+
+// ---------- adding games: copy files from another folder (a USB stick, Downloads) into the right system folders ----------
+function systemForFolder(name) {
+  const n = String(name).toLowerCase().trim();
+  const s = RS.SYSTEMS.find((x) => x.id === n || x.t.toLowerCase() === n || x.full.toLowerCase() === n);
+  return s || (RS.ALIASES[n] ? sysById(RS.ALIASES[n]) : null);
+}
+async function importFrom(dir) {
+  if (!dir || !exists(dir)) return { error: 'That folder is gone' };
+  const R = root(), res = { copied: 0, bios: 0, already: 0, unknown: [], bySystem: {} };
+  const biosNames = new Set(RS.SYSTEMS.flatMap((s) => (s.bios || []).flatMap((b) => b.files.map((f) => f.toLowerCase()))));
+  const copyTo = async (src, destDir) => {
+    fs.mkdirSync(destDir, { recursive: true });
+    const dest = path.join(destDir, path.basename(src));
+    if (exists(dest)) { res.already++; return false; }
+    await fs.promises.copyFile(src, dest); return true;
+  };
+  const walk = async (d, depth, sys) => {
+    if (depth > 4) return;
+    let ents = []; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    const names = ents.map((e) => e.name.toLowerCase());
+    for (const e of ents) {
+      const full = path.join(d, e.name);
+      if (e.isDirectory()) { if (!/^(saves|states|\$)/i.test(e.name)) await walk(full, depth + 1, systemForFolder(e.name) || sys); continue; }
+      const low = e.name.toLowerCase(), ext = path.extname(low).slice(1);
+      if (biosNames.has(low)) { if (await copyTo(full, path.join(R, 'bios'))) res.bios++; continue; }
+      let s = sys && (sys.ext.includes(ext) || RS.SHARED_EXT.includes(ext)) ? sys : null;
+      if (!s) s = RS.SYSTEMS.find((x) => x.ext.includes(ext)) || null;
+      if (!s) { if (RS.SHARED_EXT.includes(ext) && res.unknown.length < 40) res.unknown.push(e.name); continue; }
+      if (ext === 'bin' && names.some((n) => n.endsWith('.cue'))) continue; // copied with its .cue
+      if (await copyTo(full, path.join(R, s.id))) { res.copied++; res.bySystem[s.t] = (res.bySystem[s.t] || 0) + 1; }
+      if (['cue', 'gdi', 'm3u'].includes(ext)) for (const f of Object.values(discFiles(full))) await copyTo(f, path.join(R, s.id));
+    }
+  };
+  await walk(dir, 0, systemForFolder(path.basename(dir)));
+  return res;
+}
+
+function ensureFolders() {
+  const R = root();
+  try {
+    for (const s of RS.SYSTEMS) fs.mkdirSync(path.join(R, s.id), { recursive: true });
+    fs.mkdirSync(path.join(R, 'bios'), { recursive: true });
+    const readme = path.join(R, 'READ ME.txt');
+    const txt = 'JOYRYX Retro\r\n\r\nPut your own game files in the folder for their system, for example snes for Super Nintendo games.\r\n' +
+      'Put BIOS files (only some systems need them) straight into the bios folder.\r\nThen open the Arcade page in JOYRYX and choose Rescan.\r\n\r\n' +
+      'Folders:\r\n' + RS.SYSTEMS.map((s) => '  ' + s.id + ' = ' + s.full + (s.core ? '' : ' (needs RetroArch)')).join('\r\n') + '\r\n\r\nSave states are kept in the saves folder.\r\n';
+    fs.writeFileSync(readme, txt);
+  } catch (e) {}
+  return R;
+}
+
+function info() {
+  return {
+    root: root(), biosDir: biosDir(), defaults: Object.assign({}, DEFAULTS, opts.getSettings().retro || {}), perSystem: opts.getSettings().retroSys || {},
+    systems: RS.SYSTEMS.map((s) => ({ id: s.id, t: s.t, full: s.full, maker: s.maker, year: s.year, family: s.family, c: s.c, builtin: !!s.core, ext: s.ext, bios: !!s.bios, folder: path.join(root(), s.id), settings: settingsFor(s.id) })),
+    bios: biosStatus()
+  };
+}
+
+module.exports = { SCHEME, init, registerPrivileges, registerHandler, launch, canPlay, isSender, isOpen, focus, openMenu, close, closeNow, runningId, ctxForPlayer,
+  saveState, loadState, listStates, allStates, setSettings, resetSystem, settingsFor, importFrom, ensureFolders, info, biosStatus, sysById };

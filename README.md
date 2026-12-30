@@ -5,6 +5,8 @@
 > **Beta.** JOYRYX is in early testing. Expect bugs, and please [report them](../../issues/new/choose).
 
 ## What's new
+**0.3.0: JOYRYX Retro.** A retro console is now built into the Arcade page, like Batocera or EmulationStation. Add your own game files (ROMs) with the step-by-step Add games screen, pick a console, then a game, and it plays full screen inside JOYRYX with console art in the black bars. Press Home (or hold Select + Start) for the pause menu with save states. Nothing else to install. See the CHANGELOG for everything.
+
 **0.2.4:** Steam download bars now move live instead of jumping from 0% to 100%.
 
 **0.2.3:** fixed the SteamGridDB art picker. Covers, banners and logos now show in full.
@@ -52,3 +54,6 @@ JOYRYX keeps everything on your PC. API keys you enter (Steam Web API, SteamGrid
 
 ## Status
 Feature status by requirement: [docs/joyryx-expansion-status.md](docs/joyryx-expansion-status.md).
+
+## License
+JOYRYX is free software under the GNU General Public License v3 (see `LICENSE`). The built-in emulator is [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) (GPL v3) with libretro cores; see `emulator/SOURCES.md` for each core and its license. Some cores are for non-commercial use only. JOYRYX does not include or download any games or BIOS files.

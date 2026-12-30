@@ -22,8 +22,9 @@ const deskmode = require('./deskmode');
 const discordMod = require('./discord');
 const addons = require('./addons');
 const brand = require('./brand');
+const retro = require('./retro');
 // Plugins load from rally-plugin://<id>/ in a sandbox; the scheme must be registered before Joyryx starts.
-protocol.registerSchemesAsPrivileged([{ scheme: 'rally-plugin', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+protocol.registerSchemesAsPrivileged([{ scheme: 'rally-plugin', privileges: { standard: true, secure: true, supportFetchAPI: true } }, require('./retro').registerPrivileges()]);
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
@@ -239,6 +240,7 @@ function onRemote(ev) {
   const t = ev.t;
   if (t === 'btn' && typeof ev.k === 'string') {
     const away = win.isMinimized() || !win.isFocused() || !win.isVisible();
+    if (ev.k === 'guide' && retro.openMenu()) return;
     if (ev.k === 'guide' && away) overlayUp();
     send('remote', { t: 'btn', k: ev.k, fromAway: away });
     return;
@@ -398,7 +400,7 @@ ipcMain.handle('game:steamAction', async (_e, appid, what) => {
   await shell.openExternal(what === 'properties' ? 'steam://gameproperties/' + appid : 'steam://' + what + '/' + appid);
   return true;
 });
-ipcMain.handle('game:end', async (_e, id) => processes.end(id));
+ipcMain.handle('game:end', async (_e, id) => { if (retro.runningId() === id) { retro.close(); return true; } return processes.end(id); });
 
 // ---------- Joyryx button for controllers without an Xbox Guide button ----------
 // Windows reports these controllers' buttons even while a game has focus, so a button or button combo you pick
@@ -414,6 +416,7 @@ function onJoy(j) {
   const held = Object.values(joy).some((b) => (b & mask) === mask);
   if (held && !comboHeld && win) {
     const away = win.isMinimized() || !win.isFocused() || !win.isVisible();
+    if (retro.openMenu()) { comboHeld = held; return; }
     if (away) { overlayUp(); send('guide', { fromAway: true, combo: true }); } // when Joyryx already has focus, its own screen handles the combo
   }
   comboHeld = held;
@@ -490,7 +493,22 @@ ipcMain.handle('emu:installCore', async (_e, sysId) => {
   if (!sys) return { error: 'unknown system' };
   try { await emulators.installCore(ra, sys.core); return { ok: true }; } catch (e) { return { error: String(e.message || e) }; }
 });
+// JOYRYX Retro: games for systems with a built-in emulator play in JOYRYX's own player window.
+let retroTopWas = null;
+function retroState(s) {
+  const game = retroGame;
+  if (s.state === 'running' && game) { hub.sesStart(game); discord.setPresence({ title: game.title, via: 'JOYRYX Retro', start: Date.now() }); if (win) { retroTopWas = win.isAlwaysOnTop(); win.setAlwaysOnTop(false); } }
+  if (s.state === 'ended') { discord.setPresence(null); const ses = hub.sesEnd(s.id); if (ses) send('session:ended', ses); retroGame = null; if (win && retroTopWas) win.setAlwaysOnTop(true); bringBack(); }
+  send('game:state', s);
+}
+let retroGame = null;
 ipcMain.handle('emu:launch', async (_e, game) => {
+  if (retro.canPlay(game)) {
+    retroGame = game;
+    const r = retro.launch(game, { resume: game.resumeSlot, display: win ? screen.getDisplayMatching(win.getBounds()) : null });
+    if (r.error) retroGame = null;
+    return r;
+  }
   const ra = emulators.findRetroArch(settings, steamRoot);
   if (!ra) return { error: 'noretroarch' };
   const sys = emulators.SYSTEMS.find((x) => x.id === game.system);
@@ -530,6 +548,28 @@ ipcMain.handle('emu:shader', async (_e, sysId, mode) => {
   return r;
 });
 ipcMain.handle('emu:shaders', async () => settings.emuShaders || {});
+
+// ----- JOYRYX Retro -----
+ipcMain.handle('retro:ctx', async (e) => (retro.isSender(e) ? retro.ctxForPlayer() : null));
+ipcMain.on('retro:ready', () => {});
+ipcMain.handle('retro:saveState', async (e, slot, data, png) => (retro.isSender(e) ? retro.saveState(slot, data, png) : null));
+ipcMain.handle('retro:loadState', async (e, slot) => (retro.isSender(e) ? retro.loadState(slot) : null));
+ipcMain.handle('retro:states', async (e) => (retro.isSender(e) ? retro.listStates() : []));
+ipcMain.handle('retro:setSettingsFromPlayer', async (e, patch, perSystem) => { if (!retro.isSender(e)) return null; const sys = retroGame && retroGame.system; const r = retro.setSettings(patch, perSystem ? sys : null); send('retro:info', r); return true; });
+ipcMain.on('retro:quitNow', (e) => { if (retro.isSender(e)) retro.closeNow(); });
+ipcMain.handle('retro:info', async () => retro.info());
+ipcMain.handle('retro:setSettings', async (_e, patch, sysId) => retro.setSettings(patch, sysId));
+ipcMain.handle('retro:resetSystem', async (_e, sysId) => retro.resetSystem(sysId));
+ipcMain.handle('retro:import', async (_e, dir) => retro.importFrom(dir));
+ipcMain.handle('retro:allStates', async (_e, games) => retro.allStates(games));
+ipcMain.handle('retro:open', async (_e, which) => {
+  const i = retro.info();
+  const target = which === 'bios' ? i.biosDir : which === 'root' ? i.root : (i.systems.find((x) => x.id === which) || {}).folder;
+  if (!target) return { error: 'unknown' };
+  fs.mkdirSync(target, { recursive: true });
+  const err = await shell.openPath(target);
+  return err ? { error: err } : { ok: true, path: target };
+});
 
 ipcMain.handle('settings:get', async () => settings);
 ipcMain.handle('settings:set', async (_e, patch) => {
@@ -604,7 +644,7 @@ ipcMain.on('win', (_e, action, arg) => {
   if (action === 'fullscreen') win.setFullScreen(!win.isFullScreen());
   if (action === 'nextDisplay') { const all = screen.getAllDisplays(); const cur = screen.getDisplayMatching(win.getBounds()); moveToDisplay(all[(all.findIndex((x) => x.id === cur.id) + 1) % all.length]); }
   if (action === 'display') { const all = screen.getAllDisplays(); if (all[arg]) moveToDisplay(all[arg]); }
-  if (action === 'toGame') backToGame();
+  if (action === 'toGame') { if (retro.isOpen()) retro.focus(); else backToGame(); }
   if (action === 'desktop') { win.setAlwaysOnTop(false); if (win.isFullScreen()) { win.once('leave-full-screen', () => win.minimize()); win.setFullScreen(false); } else win.minimize(); }
   if (action === 'show') bringBack();
   if (action === 'quit') app.quit();
@@ -650,6 +690,9 @@ app.whenReady().then(() => {
   setTimeout(fixStartupAndShortcut, 4000);
   setTimeout(checkForUpdates, 15000);
   addons.init(__dirname, app.getPath('userData'), app.getPath('documents'));
+  retro.init({ appDir: __dirname, icon: brand.ICON, romsRoot: () => emulators.defaultRoot(), getSettings: () => settings, saveSettings: () => saveSettings(), onState: retroState });
+  retro.registerHandler(__dirname);
+  retro.ensureFolders();
   hub.init(app.getPath('userData'), (m) => send('hub:gameInfo', m));
   detail.setDir(app.getPath('userData'));
   detail.recover(pcctl).then((n) => { if (n) setTimeout(() => send('toast', 'JOYRYX stopped while a game profile was on last time: ' + n + '.'), 6000); }).catch(() => {});
@@ -666,6 +709,7 @@ app.whenReady().then(() => {
   library.findSteamRoot().then((r) => { if (r && !steamRoot) steamRoot = r; }).catch(() => {});
   stopGuide = system.startGuideWatcher(() => {
     if (!win) return;
+    if (retro.openMenu()) return; // in a retro game the Guide button opens the game's pause menu
     const away = win.isMinimized() || !win.isFocused() || !win.isVisible();
     if (away) overlayUp();
     send('guide', { fromAway: away });
@@ -676,7 +720,7 @@ app.whenReady().then(() => {
     if (pendingInstall && list.some((d) => d.appid === pendingInstall.appid && d.status !== 'Ready to play')) { pendingInstall = null; bringBack(); send('downloads:started', true); }
   }, (done) => send('downloads:done', done));
   winh = system.winHelper();
-  globalShortcut.register('Control+Alt+R', () => { overlayUp(); send('guide', { fromAway: true, keyboard: true }); });
+  globalShortcut.register('Control+Alt+R', () => { if (retro.openMenu()) return; overlayUp(); send('guide', { fromAway: true, keyboard: true }); });
   powerMonitor.on('suspend', () => send('power', 'suspend'));
   powerMonitor.on('resume', () => {
     send('power', 'resume');

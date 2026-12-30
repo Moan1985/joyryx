@@ -1,6 +1,6 @@
 {
   "name": "joyryx",
-  "version": "0.2.4",
+  "version": "0.3.0",
   "description": "JOYRYX: a controller-first gaming dashboard that turns a Windows PC into a living-room console",
   "private": true,
   "main": "main.js",
@@ -39,7 +39,8 @@
       "!controller-log.json",
       "!*.log",
       "!Start JOYRYX.bat",
-      "!config.example.json"
+      "!config.example.json",
+      "!scripts/**"
     ],
     "extraResources": [],
     "win": {
@@ -77,5 +78,6 @@
       }
     ],
     "asar": false
-  }
+  },
+  "license": "GPL-3.0-or-later"
 }

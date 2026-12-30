@@ -850,42 +850,197 @@
     { id: 'arcade', t: 'Arcade', n: 'Arcade', sys: { arcade: null, mame: null, fbneo: null } }
   ];
   const eraOf = (g) => ERAS.find((e) => g.system in e.sys) || null;
+  // JOYRYX Retro: your own game files, played with the emulators built into JOYRYX. Pick a console, then a game.
+  const RDEV = {
+    cart: '<svg viewBox="0 0 200 140" aria-hidden="true"><rect class="fl" x="62" y="14" width="76" height="58" rx="6"/><rect class="sc" x="74" y="24" width="52" height="26" rx="3"/><rect class="fl" x="14" y="56" width="172" height="70" rx="16"/><path class="ln" d="M54 56v-6h92v6M14 108h172"/><circle class="lt" cx="40" cy="92" r="5"/><rect class="sc" x="120" y="84" width="44" height="14" rx="7"/></svg>',
+    handheld: '<svg viewBox="0 0 200 140" aria-hidden="true"><rect class="fl" x="52" y="4" width="96" height="132" rx="14"/><rect class="sc" x="64" y="16" width="72" height="56" rx="4"/><path class="ln" d="M78 92v20M68 102h20M90 126h20"/><circle class="lt" cx="122" cy="106" r="7"/><circle class="lt" cx="136" cy="94" r="7"/></svg>',
+    dual: '<svg viewBox="0 0 200 140" aria-hidden="true"><rect class="fl" x="44" y="2" width="112" height="64" rx="10"/><rect class="sc" x="62" y="10" width="76" height="48" rx="3"/><rect class="fl" x="44" y="72" width="112" height="66" rx="10"/><rect class="sc" x="72" y="80" width="56" height="42" rx="3"/><path class="ln" d="M56 96v14M49 103h14"/><circle class="lt" cx="144" cy="100" r="5"/><circle class="lt" cx="144" cy="114" r="5"/></svg>',
+    disc: '<svg viewBox="0 0 200 140" aria-hidden="true"><rect class="fl" x="14" y="50" width="172" height="76" rx="14"/><ellipse class="sc" cx="100" cy="50" rx="56" ry="18"/><ellipse class="ln" cx="100" cy="50" rx="14" ry="5"/><circle class="lt" cx="34" cy="104" r="5"/><rect class="sc" x="128" y="96" width="40" height="12" rx="6"/><path class="ln" d="M14 88h172"/></svg>',
+    arcade: '<svg viewBox="0 0 200 140" aria-hidden="true"><path class="fl" d="M62 2h76l6 16v52l14 26v42H42V96l14-26V18z"/><rect class="sc" x="70" y="22" width="60" height="44" rx="3"/><path class="ln" d="M60 86h80M80 98v-10M62 10h76"/><circle class="lt" cx="80" cy="86" r="5"/><circle class="lt" cx="112" cy="92" r="5"/><circle class="lt" cx="126" cy="92" r="5"/></svg>'
+  };
+  const RX = { info: null, states: null, importing: false };
+  async function retroLoad(force) { if (!RX.info || force) { try { RX.info = await R.retroInfo(); } catch (e) {} } return RX.info; }
+  if (R.onRetroInfo) R.onRetroInfo((i) => { RX.info = i; if (S.tab === 'arcade') render(); });
+  const rsys = (id) => ((RX.info && RX.info.systems) || []).find((x) => x.id === id) || { id, t: id, c: '#888', family: 'cart', maker: '', builtin: true };
+  const OPTS = {
+    bezel: [['console', 'Console art'], ['art', 'Game art'], ['minimal', 'Minimal'], ['off', 'Off (black bars)']],
+    look: [['sharp', 'Sharp pixels'], ['smooth', 'Smooth'], ['crt', 'CRT TV'], ['lcd', 'Handheld LCD']],
+    size: [['fit', 'Original shape'], ['full', 'Fill the screen']],
+    hint: [[true, 'Show'], [false, 'Hide']], autosave: [[true, 'On'], [false, 'Off']], engine: [['builtin', 'Built into JOYRYX'], ['retroarch', 'RetroArch']]
+  };
+  const optName = (k, v) => ((OPTS[k] || []).find((o) => o[0] === v) || [v, String(v)])[1];
+  function consoleCard(id, n) {
+    const x = rsys(id);
+    return '<button class="pf rsys" data-a="rsys" data-sys="' + esc(id) + '" data-hint="Open" style="--sc:' + esc(x.c) + '"><span class="rsDev">' + (RDEV[x.family] || RDEV.cart) + '</span>' +
+      '<span class="rsText"><small>' + esc((x.maker || '') + (x.year ? ' · ' + x.year : '')) + '</small><b>' + esc(x.t) + '</b><span>' + n + ' game' + (n === 1 ? '' : 's') + (x.builtin ? '' : ' · RetroArch') + '</span></span><span class="rsStripe"></span></button>';
+  }
+  function retroCard(g) {
+    const A = art(g), x = rsys(g.system);
+    return '<button class="pf gcard rgame" data-a="rplay" data-id="' + esc(g.id) + '" data-hint="Play" style="--sc:' + esc(x.c) + '">' +
+      '<span class="gcArt" style="background:' + J.grad(g.title) + '">' + (A.cover ? '<img src="' + esc(A.cover) + '" alt="">' : '<b>' + esc(g.title) + '</b>') + '</span>' +
+      (S.fav[g.id] ? '<em class="gcTag">★</em>' : '') + '<span class="gcText"><b>' + esc(g.title) + '</b><small>' + esc(g.lastPlayed ? 'played ' + J.ago(g.lastPlayed) : x.t) + '</small></span><span class="wedge"></span></button>';
+  }
+  const rstep = (n, t, d, extra) => '<div class="rStep"><span class="rN">' + n + '</span><div><b>' + esc(t) + '</b><p>' + d + '</p>' + (extra || '') + '</div></div>';
   PG.arcade = {
-    async enter() { try { await R.hubTags().then((t) => { D.tags = t; }); } catch (e) {} },
+    async enter() { try { await R.hubTags().then((t) => { D.tags = t; }); } catch (e) {} await retroLoad(true); },
     render() {
-      if (this.sub && this.sub.type === 'time') return renderTime(this.sub);
-      const emu = S.emu || [], info0 = S.emuInfo || {}, ra = info0.retroarch;
+      const o = this.sub;
+      if (o && o.type === 'time') return renderTime(o);
+      if (o && o.type === 'rsys') return renderSystem(o);
+      if (o && o.type === 'radd') return renderAdd(o);
+      if (o && o.type === 'rbios') return renderBios();
+      if (o && o.type === 'rset') return renderRetroSettings(o);
+      if (o && o.type === 'rstates') return renderStates();
+      const emu = S.emu || [];
       const recent = emu.filter((g) => g.lastPlayed).sort((a, b) => b.lastPlayed - a.lastPlayed), favs = emu.filter((g) => S.fav[g.id]);
       const cont = recent[0];
-      const bySys = {}; emu.forEach((g) => { (bySys[g.system] = bySys[g.system] || { name: g.systemName, n: 0 }).n++; });
-      let h = hero('ARCADE', cont ? 'Continue ' + esc(cont.title) : 'Retro games', emu.length ? emu.length + ' games across ' + Object.keys(bySys).length + ' systems · your own game files' : 'Put your own game files in your ROMs folder, then rescan.',
-        (cont ? btn('play', 'Continue', { primary: true, data: ' data-id="' + esc(cont.id) + '"' }) : '') + btn('time', 'Time Machine', { icon: I.time, primary: !cont }) + btn('lib', 'All retro games', { icon: I.layers }) + btn('scan', 'Rescan', { icon: I.dice }),
-        '<div class="pstats">' + stat('RetroArch', ra ? 'Ready' : '<span class="na">Needed</span>', ra ? (ra.steam ? 'installed through Steam' : 'installed') : 'free, one press to install') + stat('Systems', String(Object.keys(bySys).length), '') + '</div>');
-      if (!ra) h += '<div class="prow pgBtns">' + btn('raSetup', 'Install RetroArch', { primary: true }) + '</div>';
-      h += rail('Recently played', '', recent.slice(0, 16).map((g) => gameCard(g, 'game', g.systemName + ' · ' + J.ago(g.lastPlayed))));
-      h += rail('Favorites', '', favs.map((g) => gameCard(g, 'game', g.systemName)));
-      h += grid('Systems', 'A opens that system in your library', Object.entries(bySys).sort((a, b) => b[1].n - a[1].n).map(([id, s]) => { const e = ERAS.find((x) => id in x.sys); return tile('sys', I.pad, s.name, s.n + ' game' + (s.n === 1 ? '' : 's') + (e && e.sys[id] ? ' · ' + e.sys[id] : ''), { data: ' data-sys="' + esc(id) + '"', cls: 'sysTile' }); }), { cols: 4, empty: 'No systems yet.' });
+      const bySys = {}; emu.forEach((g) => { bySys[g.system] = (bySys[g.system] || 0) + 1; });
+      const order = Object.keys(bySys).sort((a, b) => { const A = rsys(a), B = rsys(b); return (A.maker || '').localeCompare(B.maker || '') || (A.year || 9999) - (B.year || 9999); });
+      const biosMissing = ((RX.info && RX.info.bios) || []).filter((b) => b.required && !b.ok && bySys[b.id]);
+      let h = hero('JOYRYX RETRO', cont ? 'Continue ' + esc(cont.title) : 'Your retro console',
+        emu.length ? emu.length + ' game' + (emu.length === 1 ? '' : 's') + ' on ' + order.length + ' console' + (order.length === 1 ? '' : 's') + ' · emulators built in, nothing else to install' : 'Play your own retro games with emulators built right into JOYRYX. Add your game files and they show up here, sorted by console.',
+        (cont ? btn('rcont', 'Continue', { primary: true, data: ' data-id="' + esc(cont.id) + '"' }) : btn('radd', 'Add games', { primary: true })) + (cont ? btn('radd', 'Add games', { icon: I.plus }) : '') + btn('scan', 'Rescan', { icon: I.dice }) + btn('rset', 'Retro settings', { icon: I.brush }),
+        '<div class="pstats">' + stat('Consoles', String(order.length), '') + stat('Games', String(emu.length), '') + stat('BIOS', biosMissing.length ? '<span class="na">' + biosMissing.length + ' missing</span>' : 'OK', biosMissing.length ? 'some games need them' : '') + '</div>');
+      if (!emu.length) {
+        h += '<section class="pgSec rOnboard"><h2 class="pgH"><i></i>Set up your retro console <span>about two minutes</span></h2><div class="rSteps">' +
+          rstep(1, 'Get your games ready', 'Use game files (ROMs) you own. Cartridge games are single files like <code>.sfc</code> or <code>.zip</code>. For disc games, <code>.chd</code> works best.') +
+          rstep(2, 'Add them to JOYRYX', 'Press <b>Import games</b> and pick the folder or USB stick they are on. JOYRYX copies each game into the right console for you.') +
+          rstep(3, 'Add BIOS files if a console needs them', 'A few consoles (PlayStation, Sega CD, Saturn and others) use a BIOS file from the real console. BIOS files shows which.') +
+          rstep(4, 'Pick a console, pick a game, play', 'Pause any time with <b>Home</b>, or hold <b>Select + Start</b>, to save, load or quit.') + '</div>' +
+          '<div class="prow pgBtns">' + btn('rimport', 'Import games', { primary: true }) + btn('ropen', 'Open my games folder', { icon: I.disk }) + btn('rbios', 'BIOS files', { icon: I.shield }) + '</div></section>';
+      }
+      if (order.length) h += '<section class="pgSec"><h2 class="pgH"><i></i>Pick a console <span>A opens its games</span></h2><div class="prow rail rsysRail">' + order.map((id) => consoleCard(id, bySys[id])).join('') + '</div></section>';
+      if (biosMissing.length) h += '<div class="prow pgBtns rWarn">' + btn('rbios', biosMissing.map((b) => b.t).join(', ') + ' need' + (biosMissing.length === 1 ? 's' : '') + ' a BIOS file to start', { icon: I.shield }) + '</div>';
+      h += rail('Recently played', '', recent.slice(0, 16).map(retroCard));
+      h += rail('Favorites', '', favs.map(retroCard));
       h += grid('Tools', '', [
-        tile('states', I.layers, 'Save states', 'resume where you saved'), tile('layouts', I.pad, 'Controls & screen', 'buttons and CRT look per system'),
-        tile('bios', I.shield, 'BIOS check', 'what each system needs (you supply the files)'), tile('files', I.disk, 'Game files', 'copy, move and sort ROMs')
-      ], { cols: 4 });
+        tile('radd', I.plus, 'Add games', 'import from a folder or USB, step by step'), tile('rbios', I.shield, 'BIOS files', 'what each console needs'),
+        tile('rset', I.brush, 'Retro settings', 'console art, CRT look, screen shape'), tile('rstates', I.layers, 'Save states', 'every save you made in JOYRYX'),
+        tile('time', I.time, 'Time Machine', 'your games by console generation'), tile('files', I.disk, 'Game files', 'copy, move and sort ROMs')
+      ], { cols: 3 });
       return h;
     },
-    press() { return false; },
+    press(k, el) {
+      const o = this.sub;
+      if (k === 'b' && o && o.parent) { this.sub = o.parent; render(); return true; }
+      if (k === 'x' && el && el.dataset.a === 'rplay') { openGame(el.dataset.id); return true; }
+      if (k === 'y' && el && el.dataset.a === 'rplay') { const id = el.dataset.id; S.fav[id] = !S.fav[id]; J.save('rally.fav', S.fav); toast(S.fav[id] ? 'Added to favorites' : 'Removed from favorites'); render(); return true; }
+      if ((k === 'left' || k === 'right') && el && el.dataset.a === 'ropt') { cycleOpt(el.dataset.k, k === 'left' ? -1 : 1); return true; }
+      return false;
+    },
+    hints(el) {
+      if (el && el.dataset.a === 'rplay') return [['◀▶▲▼', 'Move'], ['a', 'Play'], ['x', 'Details'], ['y', S.fav[el.dataset.id] ? 'Unfavorite' : 'Favorite']];
+      if (el && el.dataset.a === 'ropt') return [['▲▼', 'Move'], ['◀▶', 'Change'], ['a', 'Next option']];
+      return null;
+    },
     act(a, d) {
-      if (this.sub && this.sub.type === 'time') return timeAct(a, d);
+      const o = this.sub;
+      if (o && o.type === 'time') return timeAct(a, d);
+      if (a === 'rplay' || a === 'play') return playGame(d.id);
       if (a === 'game') return openGame(d.id);
-      if (a === 'play') return playGame(d.id);
+      if (a === 'rsys') return openSub('arcade', { type: 'rsys', id: d.sys });
+      if (a === 'radd') return openSub('arcade', { type: 'radd', parent: o || null });
+      if (a === 'rbios') return openSub('arcade', { type: 'rbios', parent: o || null });
+      if (a === 'rset') return openSub('arcade', { type: 'rset', sys: d.sys || null, parent: o || null });
+      if (a === 'rstates') { RX.states = null; R.retroAllStates(S.emu || []).then((l) => { RX.states = l; render(); }); return openSub('arcade', { type: 'rstates', parent: o || null }); }
       if (a === 'time') return openSub('arcade', { type: 'time', era: null });
-      if (a === 'lib') { go('home'); return J.openTab('emu'); }
-      if (a === 'scan') { toast('Scanning your game folders…'); return J.loadEmu(true).then(() => render()); }
-      if (a === 'raSetup') return J.openOv({ type: 'raSetup', row: 0 });
-      if (a === 'sys') { go('home'); J.openTab('emu'); const i = J.sysTabs().indexOf(d.sys); if (i > 0) { S.sys = i; J.renderAll(); } return; }
-      if (a === 'states') return J.openStates();
-      if (a === 'layouts') return J.openLayouts();
-      if (a === 'bios') return J.openBios();
-      if (a === 'files') return J.openFiles({ dir: (S.emuInfo && S.emuInfo.root) || '', title: 'Game files' });
+      if (a === 'scan') { toast('Looking for games…'); return J.loadEmu(true).then(() => retroLoad(true)).then(() => render()); }
+      if (a === 'ropen') return R.retroOpen(d.which || 'root').then((r) => toast(r && r.ok ? 'Opened ' + r.path + ' on the desktop' : 'Couldn\'t open that folder'));
+      if (a === 'rimport') return J.openFolderPicker((dir) => doImport(dir));
+      if (a === 'ropt') return cycleOpt(d.k, 1);
+      if (a === 'rreset') return R.retroResetSystem(d.sys).then((i) => { RX.info = i; toast(rsys(d.sys).t + ' now uses your settings for all consoles'); render(); });
+      if (a === 'rsysset') return openSub('arcade', { type: 'rset', sys: d.sys, parent: o || null });
+      if (a === 'files') return J.openFiles({ dir: (RX.info && RX.info.root) || (S.emuInfo && S.emuInfo.root) || '', title: 'Game files' });
     }
+  };
+  async function doImport(dir) {
+    go('arcade'); RX.importing = dir; render();
+    toast('Copying your games into JOYRYX…', 8000);
+    let r; try { r = await R.retroImport(dir); } catch (e) { r = { error: String(e) }; }
+    RX.importing = false;
+    if (r.error) { toast(r.error); return render(); }
+    await J.loadEmu(false); await retroLoad(true);
+    const parts = Object.entries(r.bySystem || {}).map(([t, n]) => n + ' ' + t);
+    J.confirmBox(r.copied ? 'Added ' + r.copied + ' game' + (r.copied === 1 ? '' : 's') : 'No new games found',
+      (parts.length ? parts.join(', ') + '.' : '') + (r.bios ? '\n' + r.bios + ' BIOS file' + (r.bios === 1 ? '' : 's') + ' added.' : '') + (r.already ? '\n' + r.already + ' already in JOYRYX, skipped.' : '') +
+      (r.unknown && r.unknown.length ? '\n\nJOYRYX couldn\'t tell which console these are for: ' + r.unknown.slice(0, 6).join(', ') + (r.unknown.length > 6 ? '…' : '') + '. Put them in a folder named after the console (for example psx) and import that folder, or copy them into the console\'s folder yourself.' : '') +
+      (!r.copied && !r.bios ? '\n\nCheck that the folder has game files in it (for example .sfc, .gba, .chd or .zip).' : ''), 'Done', () => render(), false);
+    render();
+  }
+  function cycleOpt(k, dir) {
+    const o = PG.arcade.sub, sys = o && o.sys, cur = sys ? rsys(sys).settings : RX.info.defaults, list = OPTS[k];
+    const i = list.findIndex((x) => x[0] === cur[k]), v = list[(i + dir + list.length) % list.length][0];
+    J.sfx('move');
+    R.retroSetSettings({ [k]: v }, sys || undefined).then((i2) => { RX.info = i2; render(); });
+  }
+  function renderSystem(o) {
+    const x = rsys(o.id), list = (S.emu || []).filter((g) => g.system === o.id).sort((a, b) => a.title.localeCompare(b.title));
+    let h = '<header class="pgHero rsysHero" style="--sc:' + esc(x.c) + '"><div class="pgHeroMain"><span class="pgKick"><i></i>' + esc((x.maker || '').toUpperCase() + (x.year ? ' · ' + x.year : '')) + '</span><h1>' + esc(x.full || x.t) + '</h1><p>' +
+      list.length + ' game' + (list.length === 1 ? '' : 's') + (x.builtin ? ' · plays inside JOYRYX' : ' · plays through RetroArch') + '</p><div class="prow pgBtns">' +
+      (list.length ? btn('rplay', 'Play ' + (list[0].title.length > 22 ? 'first game' : list[0].title), { primary: true, data: ' data-id="' + esc(list[0].id) + '"' }) : '') +
+      btn('ropen', 'Add ' + x.t + ' games', { icon: I.plus, data: ' data-which="' + esc(o.id) + '"' }) + btn('rsysset', x.t + ' settings', { icon: I.brush, data: ' data-sys="' + esc(o.id) + '"' }) + '</div></div>' +
+      '<div class="rsysArt">' + (RDEV[x.family] || RDEV.cart) + '</div></header>';
+    const cols = 6, rows = [];
+    for (let i = 0; i < list.length; i += cols) rows.push('<div class="prow pgGridRow rgrid" style="--cols:' + cols + '">' + list.slice(i, i + cols).map(retroCard).join('') + '</div>');
+    h += '<section class="pgSec"><h2 class="pgH"><i></i>Games <span>A plays · X details · Y favorite</span></h2>' + (rows.join('') || '<div class="pgEmpty">No ' + esc(x.t) + ' games yet. Choose Add ' + esc(x.t) + ' games, put the files in the folder that opens, then Rescan.</div>') + '</section>';
+    return h;
+  }
+  function renderAdd() {
+    const info = RX.info || {}, sys = (info.systems || []);
+    let h = '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>ADD GAMES</span><h1>Add your games in three steps</h1><p>JOYRYX plays game files (ROMs) that you own. It never downloads games or BIOS files for you.</p></div></header>';
+    h += '<section class="pgSec"><div class="rSteps">' +
+      rstep(1, 'Put your game files somewhere JOYRYX can reach', 'A folder on this PC, your Downloads, or a USB stick all work. Zipped files are fine.') +
+      rstep(2, 'Import them', 'JOYRYX looks at each file, works out which console it is for, and copies it into the right place. Files in a folder named after a console (like <code>psx</code> or <code>snes</code>) always go to that console.',
+        '<div class="prow pgBtns">' + btn('rimport', RX.importing ? 'Importing…' : 'Import games', { primary: true }) + '</div>') +
+      rstep(3, 'Or copy them in yourself', 'Your games folder has one folder per console. Put each game in its console\'s folder, then press Rescan on the Arcade page.',
+        '<div class="rPath">' + esc(info.root || '') + '</div><div class="prow pgBtns">' + btn('ropen', 'Open my games folder', { icon: I.disk }) + btn('scan', 'Rescan', { icon: I.dice }) + '</div>') + '</div></section>';
+    h += '<section class="pgSec"><h2 class="pgH"><i></i>Which files go where <span>folder name · file types</span></h2><div class="rTable">' +
+      sys.map((x) => '<div class="rRow" style="--sc:' + esc(x.c) + '"><i></i><b>' + esc(x.full) + '</b><code>' + esc(x.id) + '</code><span>' + esc(x.ext.length ? x.ext.map((e) => '.' + e).join(' ') : x.family === 'arcade' ? '.zip (keep the original names)' : '.chd .cue/.bin .iso') + (x.builtin ? '' : ' · needs RetroArch') + '</span></div>').join('') + '</div></section>';
+    h += '<section class="pgSec"><h2 class="pgH"><i></i>Good to know</h2><div class="rTips"><p><b>Disc games</b> (PlayStation, Sega CD, Saturn): <code>.chd</code> files are smallest and load fastest. A <code>.cue</code> file needs its <code>.bin</code> files next to it.</p><p><b>Arcade</b> games are <code>.zip</code> sets made for FinalBurn Neo. Don\'t rename or unzip them.</p><p><b>Cover art</b> appears by itself when the file name matches the game\'s usual name, like <code>Super Mario World (USA).sfc</code>.</p></div></section>';
+    return h;
+  }
+  function renderBios() {
+    const info = RX.info || {}, list = info.bios || [];
+    let h = '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>BIOS FILES</span><h1>BIOS files</h1><p>Some consoles need a small file copied from the real console, called a BIOS. JOYRYX can\'t give you these: copy them from a console you own into your BIOS folder, named exactly as shown.</p>' +
+      '<div class="prow pgBtns">' + btn('ropen', 'Open BIOS folder', { primary: true, data: ' data-which="bios"' }) + btn('rimport', 'Import from a folder', { icon: I.plus }) + btn('scan', 'Check again', { icon: I.dice }) + '</div></div></header>';
+    h += '<div class="rPath">' + esc(info.biosDir || '') + '</div>';
+    h += '<section class="pgSec"><div class="rBios">' + list.map((b) => '<div class="rBi ' + (b.ok ? 'ok' : b.required ? 'bad' : 'opt') + '"><span class="rDot"></span><div><b>' + esc(b.t) + '</b><small>' + (b.ok ? (b.groups.some((g) => g.found.length) ? 'Found ' + esc(b.groups.flatMap((g) => g.found).join(', ')) : 'Not needed to play') : b.required ? 'Needed to start games' : 'Optional') + '</small>' +
+      b.groups.map((g) => '<p>' + g.files.map((f) => '<code class="' + (g.found.includes(f) ? 'have' : '') + '">' + esc(f) + '</code>').join(' ') + ' <span>' + esc(g.note || '') + '</span></p>').join('') + '</div></div>').join('') + '</div></section>';
+    return h;
+  }
+  function renderRetroSettings(o) {
+    const info = RX.info || {}, sys = o.sys ? rsys(o.sys) : null, cur = sys ? sys.settings : (info.defaults || {});
+    const row = (k, t, d) => '<button class="pf rOpt" data-a="ropt" data-k="' + k + '"><span><b>' + esc(t) + '</b><small>' + esc(d) + '</small></span><em>‹ ' + esc(optName(k, cur[k])) + ' ›</em></button>';
+    let h = '<header class="pgHero slim"' + (sys ? ' style="--sc:' + esc(sys.c) + '"' : '') + '><div class="pgHeroMain"><span class="pgKick"><i></i>RETRO SETTINGS</span><h1>' + (sys ? esc(sys.t) + ' settings' : 'For all consoles') + '</h1><p>' +
+      (sys ? 'Changes here are only for ' + esc(sys.t) + ' games.' : 'These apply to every console, unless you change a console on its own below. You can also change them while playing, in the pause menu.') + '</p></div></header>';
+    h += '<section class="pgSec"><div class="rOpts">';
+    h += '<div class="prow">' + row('bezel', 'Bars beside the game', 'What fills the black bars: art of the console, your game\'s cover, or nothing') + '</div>';
+    h += '<div class="prow">' + row('look', 'Picture', 'Sharp pixels, smoothed, an old CRT TV or a handheld screen') + '</div>';
+    h += '<div class="prow">' + row('size', 'Shape', 'Keep the console\'s own shape, or stretch to fill the TV') + '</div>';
+    h += '<div class="prow">' + row('autosave', 'Save when you quit', 'Quitting saves where you are, so Continue picks up there') + '</div>';
+    h += '<div class="prow">' + row('hint', 'Show how to pause', 'A reminder at the start of each game') + '</div>';
+    if (sys && sys.builtin && S.emuInfo && S.emuInfo.retroarch && sys.id !== 'arcade') h += '<div class="prow">' + row('engine', 'Play with', 'Built in is simplest. RetroArch if you already set it up for this console') + '</div>';
+    h += '</div></section>';
+    if (sys) h += '<div class="prow pgBtns">' + btn('rreset', 'Use the settings for all consoles', { icon: I.back, data: ' data-sys="' + esc(sys.id) + '"' }) + '</div>';
+    else {
+      const owned = [...new Set((S.emu || []).map((g) => g.system))];
+      h += grid('Change one console', 'its own settings win over these', owned.map((id) => { const x = rsys(id), custom = info.perSystem && info.perSystem[id] && Object.keys(info.perSystem[id]).length; return tile('rsysset', I.pad, x.t, custom ? 'has its own settings' : 'uses these settings', { data: ' data-sys="' + esc(id) + '"' }); }), { cols: 4 });
+    }
+    return h;
+  }
+  function renderStates() {
+    let h = '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>SAVE STATES</span><h1>Your saves</h1><p>Saves you made from the pause menu, newest first. A plays from that save.</p></div></header>';
+    if (!RX.states) return h + '<div class="pgEmpty">Loading…</div>';
+    if (!RX.states.length) return h + '<div class="pgEmpty">No saves yet. While playing, pause with Home or Select + Start and choose Save state.</div>';
+    const items = RX.states.map((x) => '<button class="pf gcard rgame" data-a="rresume" data-id="' + esc(x.gameId) + '" data-slot="' + x.slot + '" data-hint="Play from here"><span class="gcArt">' + (x.shot ? '<img src="' + esc(x.shot) + '" alt="" style="image-rendering:pixelated">' : '') + '</span><span class="gcText"><b>' + esc(x.title) + '</b><small>' + esc((x.slot ? 'Slot ' + x.slot : 'Auto save') + ' · ' + J.ago(x.mtime)) + '</small></span><span class="wedge"></span></button>');
+    const rows = []; for (let i = 0; i < items.length; i += 5) rows.push('<div class="prow pgGridRow" style="--cols:5">' + items.slice(i, i + 5).join('') + '</div>');
+    return h + '<section class="pgSec">' + rows.join('') + '</section>';
+  }
+  const arcAct0 = PG.arcade.act;
+  PG.arcade.act = function (a, d) {
+    if (a === 'rresume') { const g = J.byId(d.id); if (g) J.tryPlay(Object.assign({}, g, { resumeSlot: Number(d.slot) })); return; }
+    if (a === 'rcont') { const g = J.byId(d.id); if (g) J.tryPlay(Object.assign({}, g, { resumeSlot: 'auto' })); return; }
+    return arcAct0.call(this, a, d);
   };
   // ---- Time Machine (signature)
   function renderTime(o) {
@@ -917,8 +1072,8 @@
     }
     return arcPress.call(this, k, el);
   };
-  const arcHints = (el) => (PG.arcade.sub && PG.arcade.sub.type === 'time' && el && el.dataset.year ? [['◀▶▲▼', 'Move'], ['a', 'Details'], ['y', 'Set year']] : null);
-  PG.arcade.hints = arcHints;
+  const arcHints0 = PG.arcade.hints;
+  PG.arcade.hints = (el) => (PG.arcade.sub && PG.arcade.sub.type === 'time' && el && el.dataset.year ? [['◀▶▲▼', 'Move'], ['a', 'Details'], ['y', 'Set year']] : arcHints0(el));
 
   // ---------------------------------------------------------------- SOCIAL HUB
   PG.social = {
@@ -1030,5 +1185,5 @@
   // ---------------------------------------------------------------- start
   mountShell(); applyStudio();
   document.body.classList.toggle('tab-page', S.tab !== 'home');
-  window.JXP = { press, step, go, hints, render, renderTabs, applyStudio, info, backlog, recommend, newBracket, advance, tracked, _D: D, _PG: PG, _focus: focus, NIGHT };
+  window.JXP = { openRetro: (t) => { const m = { bios: 'rbios', add: 'radd', settings: 'rset' }; if (m[t]) openSub('arcade', { type: m[t] }); }, press, step, go, hints, render, renderTabs, applyStudio, info, backlog, recommend, newBracket, advance, tracked, _D: D, _PG: PG, _focus: focus, NIGHT };
 })();

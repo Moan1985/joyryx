@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' joyryx-retro:; script-src 'self' joyryx-retro: 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' joyryx-retro:; img-src 'self' joyryx-retro: https: data: blob:; media-src 'self' blob: data:; connect-src 'self' joyryx-retro: blob: data:; font-src 'self' data:">
+<title>JOYRYX Retro</title>
+<link rel="stylesheet" href="player.css">
+</head>
+<body class="bz-console look-sharp booting">
+<div id="bg" aria-hidden="true"></div>
+<aside id="bzL" class="bz" aria-hidden="true"></aside>
+<aside id="bzR" class="bz" aria-hidden="true"></aside>
+<main id="screen"><div id="game"></div><div id="fx" aria-hidden="true"></div></main>
+<section id="loading" role="status"><div id="ldArt"></div><b id="ldTitle"></b><span id="ldSub">Starting…</span><i id="ldBar"><em></em></i></section>
+<div id="hint" aria-live="polite"></div>
+<section id="menu" hidden role="dialog" aria-label="Pause menu"></section>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="player.js"></script>
+</body>
+</html>
