@@ -1,12 +1,11 @@
-# Builds the Windows installer on GitHub and attaches it to a release.
-# Start it by pushing a version tag, for example:  git tag v0.1.0 && git push --tags
-name: Build Windows installer
+# Checks that JOYRYX still builds for Windows. Run it from the Actions tab (Run workflow).
+# Releases are not published from here: each release carries JOYRYX-Setup-<version>.exe, the animated installer
+# built with installer/build.sh, and the app's updater looks for exactly that file.
+name: Windows build check
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: windows-latest
@@ -16,6 +15,9 @@ jobs:
         with:
           node-version: 20
       - run: npm install
-      - run: npx electron-builder --win --publish always
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: npx electron-builder --win --x64 --dir --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JOYRYX-win-unpacked
+          path: dist/win-unpacked
+          retention-days: 7

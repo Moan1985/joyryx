@@ -30,7 +30,7 @@
   function paintBezels() {
     const art = SET.bezel === 'art' && G.cover ? '<div class="artBg" style="background-image:url(&quot;' + esc(G.cover) + '&quot;)"></div>' : '';
     $('bzL').innerHTML = art + '<div class="stripes"></div><div class="glow"></div><div class="bzIn"><span class="maker">' + esc(SY.maker) + '</span>' + (SET.bezel === 'art' ? '' : device()) +
-      '<span class="sysName">' + esc(SY.t) + '</span>' + (SY.year ? '<span class="year">' + SY.year + '</span>' : '') + '</div><span class="brand">JOYRYX RETRO</span>';
+      '<span class="sysName">' + esc(SY.t) + '</span>' + (SY.year ? '<span class="year">' + SY.year + '</span>' : '') + '</div><span class="brand"><img src="joyryx-logo.svg" alt="JOYRYX"><b>RETRO</b></span>';
     $('bzR').innerHTML = art + '<div class="stripes"></div><div class="bzIn">' + (SET.bezel === 'minimal' ? '<span class="sysName">' + esc(SY.t) + '</span>' : cover() + '<span class="gTitle">' + esc(G.title) + '</span>') +
       '<span class="pad">Pause <kbd>Home</kbd> or hold <kbd>Select</kbd><kbd>Start</kbd></span></div>';
   }
@@ -137,8 +137,11 @@
     size: [['fit', 'Original shape'], ['full', 'Fill the screen']]
   };
   let view = 'main', sel = 0, scope = 'system';
+  // RetroAchievements for this game (when connected in JOYRYX)
+  let ACH = null;
+  if (JXR.ach) JXR.ach().then((r) => { if (r && !r.error && r.total) ACH = r; }).catch(() => {});
   const views = {
-    main: () => [['resume', 'Resume'], ['save', 'Save state', states.filter((s) => s.slot).length + ' saved'], ['load', 'Load state'], ['screen', 'Screen & art'], ['controls', 'Controls'], ['restart', 'Restart game'], ['quit', 'Quit to JOYRYX', SET.autosave ? 'progress is saved' : '']],
+    main: () => [['resume', 'Resume'], ['save', 'Save state', states.filter((s) => s.slot).length + ' saved'], ['load', 'Load state'], ['screen', 'Screen & art'], ['controls', 'Controls']].concat(ACH && ACH.total ? [['ach', 'Achievements', ACH.done + ' of ' + ACH.total]] : []).concat([['restart', 'Restart game'], ['quit', 'Quit to JOYRYX', SET.autosave ? 'progress is saved' : '']]),
     screen: () => [['bezel', 'Bars beside the game'], ['look', 'Picture'], ['size', 'Shape'], ['scope', 'Remember for'], ['back', 'Done']]
   };
   function label(k) { if (k === 'scope') return scope === 'system' ? SY.t + ' games' : 'All systems'; const o = OPT[k].find((x) => x[0] === SET[k]); return o ? o[1] : ''; }
@@ -150,6 +153,11 @@
       const slots = view === 'save' ? [1, 2, 3] : [0, 1, 2, 3];
       list = '<div class="slots">' + slots.map((n, i) => { const s = states.find((x) => x.slot === n); const name = n === 0 ? 'Auto save' : 'Slot ' + n;
         return '<button class="slot' + (s ? '' : ' empty') + (i === sel ? ' on' : '') + '" data-i="' + i + '">' + (s && s.shot ? '<img src="' + esc(s.shot) + '" alt="">' : '') + '<span>' + esc(name) + (s ? ' · ' + new Date(s.mtime).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : view === 'load' ? ' · empty' : ' · empty') + '</span></button>'; }).join('') + '</div><div class="mHint"><kbd>A</kbd> choose · <kbd>B</kbd> back</div>';
+    } else if (view === 'ach') {
+      const it = ACH.items, start = Math.max(0, Math.min(sel - 2, it.length - 6));
+      list = '<div class="achHead"><b>' + ACH.done + ' of ' + ACH.total + ' unlocked</b><span>' + ACH.points + ' of ' + ACH.max + ' points · RetroAchievements</span><i><i style="width:' + Math.round(ACH.done / ACH.total * 100) + '%"></i></i></div>' +
+        '<div class="achList">' + it.slice(start, start + 6).map((a, j) => '<div class="achIt' + (a.done ? ' got' : '') + (start + j === sel ? ' on' : '') + '"><img src="' + esc(a.done ? a.badge : a.badgeLocked) + '" alt=""><span><b>' + esc(a.title) + '</b><small>' + esc(a.desc) + '</small></span><em>' + a.points + '</em></div>').join('') + '</div>' +
+        '<div class="mHint"><kbd>▲ ▼</kbd> scroll · <kbd>B</kbd> back · unlocking works when playing through RetroArch</div>';
     } else if (view === 'controls') {
       list = '<div class="ctl"><b>Pause</b><span>Home, or hold Select + Start</span><b>Move</b><span>D-pad or left stick</span><b>Buttons</b><span>A, B, X, Y and the shoulder buttons match the console\'s</span><b>Start / Select</b><span>Menu / View on Xbox-style controllers</span><b>Keyboard</b><span>Arrows, X, Z, A, S, Enter, Shift · Esc pauses</span></div><button class="mi on" data-i="0" style="margin-top:3vh">Back</button>';
     } else {
@@ -159,7 +167,7 @@
     }
     m.innerHTML = side + '<div class="mList">' + list + '</div>';
   }
-  function count() { return view === 'save' ? 3 : view === 'load' ? 4 : view === 'controls' ? 1 : views[view]().length; }
+  function count() { return view === 'save' ? 3 : view === 'load' ? 4 : view === 'controls' ? 1 : view === 'ach' ? ACH.items.length : views[view]().length; }
   async function openMenu() {
     if (!started) { if (failed) quit(); return; }
     if (menuOpen) return closeMenu();
@@ -181,6 +189,7 @@
     if (view === 'save') { const n = [1, 2, 3][sel]; await saveTo(n); view = 'main'; sel = 1; return renderMenu(); }
     if (view === 'load') { const n = [0, 1, 2, 3][sel]; if (await loadFrom(n)) return closeMenu(); return; }
     if (view === 'controls') { view = 'main'; sel = 4; return renderMenu(); }
+    if (view === 'ach') return;
     const id = views[view]()[sel][0];
     if (view === 'screen') { if (id === 'back') { view = 'main'; sel = 3; return renderMenu(); } return change(id, 1); }
     if (id === 'resume') return closeMenu();
@@ -188,10 +197,11 @@
     if (id === 'load') { view = 'load'; sel = Math.max(0, [0, 1, 2, 3].findIndex((n) => states.some((s) => s.slot === n))); return renderMenu(); }
     if (id === 'screen') { view = 'screen'; sel = 0; return renderMenu(); }
     if (id === 'controls') { view = 'controls'; sel = 0; return renderMenu(); }
+    if (id === 'ach') { view = 'ach'; sel = 0; return renderMenu(); }
     if (id === 'restart') { try { EJS_emulator.gameManager.restart(); } catch (e) {} toast('Restarted'); return closeMenu(); }
     if (id === 'quit') { $('menu').innerHTML = '<div class="mSide"><span class="k">SAVING</span><h1>See you soon</h1><p>Going back to JOYRYX…</p></div>'; return quit(); }
   }
-  function back() { if (view === 'main') return closeMenu(); const was = view; view = 'main'; sel = { save: 1, load: 2, screen: 3, controls: 4 }[was] || 0; renderMenu(); }
+  function back() { if (view === 'main') return closeMenu(); const was = view; view = 'main'; sel = { save: 1, load: 2, screen: 3, controls: 4, ach: 5 }[was] || 0; renderMenu(); }
   function nav(k) {
     if (!menuOpen) return;
     const grid = view === 'save' || view === 'load', n = count();

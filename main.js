@@ -23,6 +23,7 @@ const discordMod = require('./discord');
 const addons = require('./addons');
 const brand = require('./brand');
 const retro = require('./retro');
+const svc = require('./integrations');
 // Plugins load from rally-plugin://<id>/ in a sandbox; the scheme must be registered before Joyryx starts.
 protocol.registerSchemesAsPrivileged([{ scheme: 'rally-plugin', privileges: { standard: true, secure: true, supportFetchAPI: true } }, require('./retro').registerPrivileges()]);
 
@@ -251,6 +252,10 @@ function onRemote(ev) {
   if (t === 'scroll') { if (brOn && browser.wheel) browser.wheel(Number(ev.n) || 0); else pcctl.scroll(-(Number(ev.n) || 0)); return; }
   if (t === 'key' && typeof ev.k === 'string') { if (/^(volup|voldown|mute|playpause|next|prev|alttab|esc|win|enter|back|tab)$/.test(ev.k)) pcctl.key(ev.k); return; }
   if (t === 'text' && typeof ev.s === 'string') send('remote', { t: 'text', s: ev.s.slice(0, 2000), enter: !!ev.enter });
+  if (t === 'apikey' && /^(sgdb|steam|ra|igdb|itad|ss)$/.test(String(ev.kind))) {
+    const values = {}; if (ev.values && typeof ev.values === 'object') for (const [k, v] of Object.entries(ev.values).slice(0, 4)) if (/^[a-zA-Z]{2,20}$/.test(k) && typeof v === 'string') values[k] = v.trim().slice(0, 120);
+    send('remote', { t: 'apikey', kind: ev.kind, key: typeof ev.key === 'string' ? ev.key.trim().slice(0, 120) : '', values: Object.keys(values).length ? values : null }); return;
+  }
   if (t === 'queue' && typeof ev.id === 'string') send('remote', { t: 'queue', id: ev.id.slice(0, 120), by: String(ev.by || '').slice(0, 20) });
 }
 ipcMain.handle('remote:start', async () => {
@@ -584,7 +589,7 @@ ipcMain.handle('tweaks:read', async () => { const s = await tweaks.readState(); 
 ipcMain.handle('tweaks:apply', async (_e, changes) => tweaks.apply(changes, { runCmd: brand.launchCmd(app), prevSleep }));
 
 ipcMain.handle('sys:info', async () => ({
-  version: '0.4', user: require('os').userInfo().username, guide: guideOk,
+  version: app.getVersion(), user: require('os').userInfo().username, guide: guideOk,
   steam: steamRoot ? system.steamAccount(steamRoot) : null,
   displays: screen.getAllDisplays().map((d, i) => ({ i, w: d.size.width, h: d.size.height, primary: d.id === screen.getPrimaryDisplay().id })),
   current: win ? screen.getAllDisplays().findIndex((d) => d.id === screen.getDisplayMatching(win.getBounds()).id) : 0,
@@ -638,6 +643,25 @@ ipcMain.handle('online:friends', async () => {
   return online.steamFriends(settings.steamApiKey, acct && acct.steamId);
 });
 ipcMain.handle('online:art', async (_e, game, kind) => online.sgdbArt(settings.steamGridDbKey, game, kind));
+// ---------- connected services (RetroAchievements, ScreenScraper, deals, IGDB, Twitch, Steam store media) ----------
+const steamId64 = () => { const a = steamRoot ? system.steamAccount(steamRoot) : null; return a ? a.steamId : null; };
+const plainGame = (g) => (g && typeof g === 'object' ? { id: String(g.id || ''), title: String(g.title || ''), system: String(g.system || ''), file: typeof g.file === 'string' ? g.file : '', steam: g.steam ? String(g.steam) : '' } : {});
+const svcSafe = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { return { error: 'error', message: e.message }; } };
+ipcMain.handle('svc:status', svcSafe(async () => svc.status()));
+ipcMain.handle('svc:test', svcSafe(async (_e, kind) => svc.test(String(kind))));
+ipcMain.handle('svc:raProfile', svcSafe(async () => svc.raProfile()));
+ipcMain.handle('svc:raGame', svcSafe(async (_e, g) => svc.raGame(plainGame(g))));
+ipcMain.handle('svc:raLibrary', svcSafe(async (_e, list) => svc.raLibrary((Array.isArray(list) ? list : []).map(plainGame))));
+ipcMain.handle('svc:raRecent', svcSafe(async (_e, minutes) => svc.raRecent(+minutes || 60)));
+ipcMain.handle('svc:ssMedia', svcSafe(async (_e, g) => svc.ssMedia(plainGame(g))));
+ipcMain.handle('svc:deals', svcSafe(async (_e, set) => svc.deals(String(set || 'top'))));
+ipcMain.handle('svc:dealGame', svcSafe(async (_e, q) => svc.dealGame({ gameID: q && q.gameID ? String(q.gameID) : '', steam: q && q.steam ? String(q.steam) : '', title: q && q.title ? String(q.title) : '', country: q && q.country ? String(q.country) : 'US' })));
+ipcMain.handle('svc:wishlist', svcSafe(async () => svc.wishlistDeals(steamId64())));
+ipcMain.handle('svc:igdb', svcSafe(async (_e, q) => svc.igdbGame({ steam: q && q.steam ? String(q.steam) : '', title: q && q.title ? String(q.title) : '' })));
+ipcMain.handle('svc:streams', svcSafe(async (_e, q) => svc.streams({ igdb: q && q.igdb ? String(q.igdb) : '', title: q && q.title ? String(q.title) : '' })));
+ipcMain.handle('svc:steamMedia', svcSafe(async (_e, appid) => svc.steamMedia(appid)));
+ipcMain.handle('svc:resolveLink', svcSafe(async (_e, url) => svc.resolveLink(String(url || '').slice(0, 2000))));
+ipcMain.handle('retro:ach', svcSafe(async (e) => (retro.isSender(e) && retroGame ? svc.raGame(plainGame(retroGame)) : { error: 'nogame' })));
 
 ipcMain.on('win', (_e, action, arg) => {
   if (!win) return;
@@ -664,16 +688,65 @@ app.on('second-instance', () => bringBack());
 // After the Rally -> JOYRYX rename the app may sit in a new folder. If "start when I sign in" was on, point
 // Windows' startup entry at this copy (and replace the old "Rally" entry). An old "Rally" desktop
 // shortcut is replaced by a "JOYRYX" one; an existing JOYRYX shortcut is refreshed to this folder.
-// Automatic updates for the installed version: checks GitHub Releases, downloads in the background and
-// installs when JOYRYX next closes. The source version (Start JOYRYX.bat) never updates itself.
-function checkForUpdates() {
-  if (!app.isPackaged) return;
-  let au; try { au = require('electron-updater').autoUpdater; } catch (e) { return; }
-  au.autoDownload = true; au.autoInstallOnAppQuit = true; au.allowPrerelease = true;
-  au.on('update-downloaded', (i) => send('toast', 'JOYRYX ' + (i && i.version ? i.version + ' ' : '') + 'is downloaded and installs the next time JOYRYX closes.'));
-  au.on('error', () => {});
-  au.checkForUpdates().catch(() => {});
+// Updates for the installed version. JOYRYX checks its GitHub Releases for a newer JOYRYX-Setup .exe and offers
+// it on the TV. It only downloads and installs when the person says so: the download is checked against the size
+// (and SHA-256, when GitHub gives one) of the release file, then the installer runs in update mode on this same
+// folder and reopens JOYRYX. The source version (npm start) never updates itself.
+const REPO = 'Moan1985/joyryx';
+let update = null, updating = false;
+const verNum = (v) => String(v || '').replace(/^v/i, '').split(/[.-]/).slice(0, 3).map((x) => parseInt(x, 10) || 0);
+const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { if (x[i] !== y[i]) return x[i] > y[i]; } return false; };
+const installedDir = () => path.dirname(process.execPath);
+const isInstalled = () => app.isPackaged && process.platform === 'win32' && fs.existsSync(path.join(installedDir(), 'Uninstall JOYRYX.exe'));
+async function checkForUpdates(manual) {
+  if (!isInstalled()) return { error: app.isPackaged ? 'notinstalled' : 'source' };
+  try {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
+    const r = await fetch('https://api.github.com/repos/' + REPO + '/releases?per_page=8', { headers: { 'User-Agent': 'JOYRYX/' + app.getVersion(), Accept: 'application/vnd.github+json' }, signal: ac.signal });
+    clearTimeout(tm);
+    if (!r.ok) return { error: 'offline' };
+    const list = (await r.json()).filter((x) => !x.draft);
+    let best = null;
+    for (const rel of list) {
+      const asset = (rel.assets || []).find((a) => /^JOYRYX-Setup-[\d.]+\.exe$/i.test(a.name) && /^https:\/\/github\.com\//.test(a.browser_download_url));
+      if (asset && newer(rel.tag_name, app.getVersion()) && (!best || newer(rel.tag_name, best.version))) best = { version: String(rel.tag_name).replace(/^v/i, ''), name: rel.name || rel.tag_name, notes: String(rel.body || '').slice(0, 1500), page: rel.html_url, url: asset.browser_download_url, size: asset.size, sha: /^sha256:[0-9a-f]{64}$/i.test(asset.digest || '') ? asset.digest.slice(7).toLowerCase() : '' };
+    }
+    update = best;
+    if (best) send('update:available', { version: best.version, name: best.name, notes: best.notes, size: best.size, manual: !!manual });
+    return best ? { version: best.version } : { latest: true, version: app.getVersion() };
+  } catch (e) { return { error: 'offline' }; }
 }
+async function installUpdate() {
+  if (!update || updating) return { error: update ? 'busy' : 'none' };
+  updating = true;
+  const file = path.join(app.getPath('temp'), 'JOYRYX-Setup-' + update.version.replace(/[^\d.]/g, '') + '.exe');
+  try {
+    const r = await fetch(update.url, { headers: { 'User-Agent': 'JOYRYX/' + app.getVersion() } });
+    if (!r.ok || !r.body) throw new Error('download');
+    const total = update.size || +r.headers.get('content-length') || 0;
+    const out = fs.createWriteStream(file), hash = require('crypto').createHash('sha256');
+    let got = 0, lastPct = -1;
+    for await (const chunk of r.body) {
+      const b = Buffer.from(chunk); hash.update(b); got += b.length;
+      if (!out.write(b)) await new Promise((res) => out.once('drain', res));
+      const pct = total ? Math.floor(got / total * 100) : 0; if (pct !== lastPct) { lastPct = pct; send('update:progress', { pct, got, total }); }
+    }
+    await new Promise((res, rej) => out.end((e) => (e ? rej(e) : res())));
+    if (update.size && got !== update.size) throw new Error('size');
+    if (update.sha && hash.digest('hex') !== update.sha) throw new Error('hash');
+    send('update:progress', { pct: 100, got, total, ready: true });
+    require('child_process').spawn(file, ['--update', installedDir()], { detached: true, stdio: 'ignore' }).unref();
+    setTimeout(() => app.quit(), 800);
+    return { ok: true };
+  } catch (e) {
+    updating = false; try { fs.unlinkSync(file); } catch (x) {}
+    send('update:progress', { error: e.message === 'hash' || e.message === 'size' ? 'check' : 'download' });
+    return { error: e.message };
+  }
+}
+ipcMain.handle('update:check', () => checkForUpdates(true));
+ipcMain.handle('update:install', () => installUpdate());
+ipcMain.handle('update:version', () => ({ version: app.getVersion(), installed: isInstalled() }));
 function fixStartupAndShortcut() {
   if (process.platform !== 'win32') return;
   const q = (x) => String(x).replace(/'/g, "''");
@@ -688,10 +761,11 @@ function fixStartupAndShortcut() {
 app.whenReady().then(() => {
   loadSettings();
   setTimeout(fixStartupAndShortcut, 4000);
-  setTimeout(checkForUpdates, 15000);
+  setTimeout(() => checkForUpdates(false), 15000);
   addons.init(__dirname, app.getPath('userData'), app.getPath('documents'));
   retro.init({ appDir: __dirname, icon: brand.ICON, romsRoot: () => emulators.defaultRoot(), getSettings: () => settings, saveSettings: () => saveSettings(), onState: retroState });
   retro.registerHandler(__dirname);
+  svc.init({ dataDir: app.getPath('userData'), appDir: __dirname, moreDirs: [path.dirname(process.execPath)], getSettings: () => settings });
   retro.ensureFolders();
   hub.init(app.getPath('userData'), (m) => send('hub:gameInfo', m));
   detail.setDir(app.getPath('userData'));
@@ -707,13 +781,18 @@ app.whenReady().then(() => {
   createWindow();
   if (settings.remoteOn && settings.remoteToken) remote.start(settings.remoteToken, onRemote).catch(() => {});
   library.findSteamRoot().then((r) => { if (r && !steamRoot) steamRoot = r; }).catch(() => {});
-  stopGuide = system.startGuideWatcher(() => {
+  let homeHeld = false;
+  stopGuide = system.startGuideWatcher((kind) => {
     if (!win) return;
-    if (retro.openMenu()) return; // in a retro game the Guide button opens the game's pause menu
+    if (kind === 'home') { retro.openMenu(); return; } // in a retro game the Home button alone opens the game's pause menu
+    if (retro.isOpen()) return;
     const away = win.isMinimized() || !win.isFocused() || !win.isVisible();
     if (away) overlayUp();
     send('guide', { fromAway: away });
-  }, (ok) => { guideOk = ok; send('guideStatus', ok); }, (p) => { deskmode.feedPad(p); if (p.connected && !deskmode.isOn()) browser.feed(p, 'xinput'); }, (j) => { deskmode.feedJoy(j); onJoy(j); });
+  }, (ok) => { guideOk = ok; send('guideStatus', ok); }, (p) => {
+    deskmode.feedPad(p); if (p.connected && !deskmode.isOn()) browser.feed(p, 'xinput');
+    const h = !!(p.connected && (p.buttons & 0x0400)); if (h !== homeHeld) { homeHeld = h; send('padHome', h); } // so JOYRYX's screen ignores A while it's part of Home + A
+  }, (j) => { deskmode.feedJoy(j); onJoy(j); });
   deskmode.init(pcctl);
   dlWatch = downloads.watch(() => steamRoot, (list) => {
     dlList = list; send('downloads', list);
@@ -732,5 +811,5 @@ app.whenReady().then(() => {
     bringBack();
   });
 });
-app.on('will-quit', () => { try { pcctl.stop(); remote.stop(); } catch (e) {} globalShortcut.unregisterAll(); if (stopGuide) stopGuide(); if (winh) winh.stop(); processes.stopAll(); if (dlWatch) dlWatch.stop(); });
+app.on('will-quit', () => { try { svc.flush(); } catch (e) {} try { pcctl.stop(); remote.stop(); } catch (e) {} globalShortcut.unregisterAll(); if (stopGuide) stopGuide(); if (winh) winh.stop(); processes.stopAll(); if (dlWatch) dlWatch.stop(); });
 app.on('window-all-closed', () => app.quit());

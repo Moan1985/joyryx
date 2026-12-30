@@ -35,8 +35,7 @@
   const SCENES = {
     welcome: () => '<div class="sc scWelcome">' +
       '<div class="orbit">' + tiles(8, 'ot') + '</div>' +
-      '<div class="halo"></div><img class="wLogo" src="' + J.BRAND.symbol + '" alt="">' +
-      '<div class="wWord"><img src="brand/joyryx-wordmark-solar-ember.svg" alt="JOYRYX"></div></div>',
+      '<div class="halo"></div><div class="wLock"><img src="' + J.BRAND.logo + '" alt="JOYRYX"></div></div>',
     controller: () => '<div class="sc scPad"><div class="padWrap">' + padSvg() + '</div><div class="padLegend">' +
       PAD_ITEMS.map(([k, t], i) => '<span class="pl pl-' + k + '" style="--i:' + i + '">' + btn(k) + '<b>' + esc(t) + '</b></span>').join('') + '</div></div>',
     home: () => '<div class="sc scHome"><div class="mock">' +
@@ -80,11 +79,11 @@
     yours: () => '<div class="sc scYours"><div class="ycard"><span class="yBar"></span><span class="yTitle"></span><span class="yLine"></span><span class="yBtn"></span></div>' +
       '<div class="swatches">' + ['#FF6542', '#59C8FF', '#C792FF', '#5CF2C4', '#FFCB70'].map((c, i) => '<i style="--c:' + c + ';--i:' + i + '"></i>').join('') + '</div>' +
       '<div class="addons">' + ['Theme', 'Plugin', 'Background', 'Layout'].map((t, i) => '<span style="--i:' + i + '">' + esc(t) + '</span>').join('') + '</div></div>',
-    console: () => '<div class="sc scConsole"><div class="tv"><div class="tvScreen"><img src="' + J.BRAND.symbol + '" alt=""><span class="tvBar"><i></i></span></div><span class="tvStand"></span></div>' +
+    console: () => '<div class="sc scConsole"><div class="tv"><div class="tvScreen"><img src="' + J.BRAND.logo + '" alt="JOYRYX"><span class="tvBar"><i></i></span></div><span class="tvStand"></span></div>' +
       '<div class="cRows"><span class="cr"><b>Start JOYRYX when I sign in</b><i class="sw on"></i></span><span class="cr"><b>Keep JOYRYX in front</b><i class="sw on"></i></span>' +
       '<span class="cr keys">' + key('Ctrl') + '+' + key('Alt') + '+' + key('R') + '<b>Back to JOYRYX</b></span><span class="cr keys">' + key('Alt') + '+' + key('F4') + '<b>Emergency exit</b></span></div></div>',
     done: () => '<div class="sc scDone"><div class="burst">' + Array.from({ length: 18 }, (_, i) => '<i style="--i:' + i + '"></i>').join('') + '</div>' +
-      '<div class="halo"></div><img class="wLogo" src="' + J.BRAND.symbol + '" alt=""><div class="doneTip"><b>Watch it again anytime</b><span>Settings › About › Welcome tour</span></div></div>'
+      '<div class="halo"></div><div class="wLock"><img src="' + J.BRAND.logo + '" alt="JOYRYX"></div><div class="doneTip"><b>Watch it again anytime</b><span>Settings › About › Welcome tour</span></div></div>'
   };
 
   // ---------- steps ----------
@@ -95,12 +94,12 @@
     { scene: 'pages', kick: 'Pages', title: 'Seven more pages, one button away', body: 'Press LB or RB on Home to move between pages. Each one is built for a different part of gaming, from picking what to play to tuning your PC.', keys: [['lbrb', 'Switch pages']] },
     { scene: 'library', kick: 'Library', title: 'Every launcher, one library', body: 'JOYRYX finds the games you have installed from Steam, Epic, GOG, Xbox, EA, Ubisoft and Battle.net and brings them together with artwork. In the Library, LB and RB jump between launchers.', note: 'Installed something new? Settings › About › Refresh library.' },
     { scene: 'detail', kick: 'Game pages', title: 'Everything about a game', body: 'Press A on any game to open its page. Play it, see your play time, and pick a game profile that sets the power plan and volume just for that game. Press Menu to change its banner and logo.', keys: [['a', 'Open a game'], ['menu', 'Banner & logo']] },
-    { scene: 'guide', kick: 'The Guide', title: 'Your menu, anywhere', body: 'Press View to open the Guide from anywhere, even in the middle of a game: friends, screenshots, the performance HUD, Discord, the desktop and rest mode. Xbox controllers can use the Guide button.', note: 'Pick your own button combo for games, like Home + A, in Settings › Controllers.', keys: [['view', 'Guide'], ['x', 'End game']] },
+    { scene: 'guide', kick: 'The Guide', title: 'Your menu, anywhere', body: 'Hold the middle button and press the bottom button to open the Guide from anywhere, even in the middle of a game: PS + ✕ on PlayStation, Xbox button + A on Xbox, Home + B on Nintendo-style controllers. Inside JOYRYX, View opens it too.', note: 'The Guide has friends, screenshots, the performance HUD, Discord, the desktop and rest mode.', keys: [['view', 'Guide'], ['x', 'End game']] },
     { scene: 'tune', kick: 'Quick Tune', title: 'Tune Windows from the couch', body: 'Press Menu for Quick Tune: performance, gaming, privacy, debloat and power tweaks. Nothing changes until you press Apply, and JOYRYX makes a Windows restore point first so you can always go back.', keys: [['menu', 'Quick Tune'], ['y', 'Apply']] },
-    { scene: 'arcade', kick: 'Emulators & Arcade', title: 'Your retro collection, ready to play', body: 'Point JOYRYX at your ROM folder and it builds a library with artwork, played through RetroArch. Save states, a BIOS checker and per-system button layouts are built in.', note: 'JOYRYX never downloads games or BIOS files for you.' },
+    { scene: 'arcade', kick: 'Emulators & Arcade', title: 'Your retro collection, ready to play', body: 'JOYRYX has a retro console built in. Add your own game files on the Arcade page, pick a console, then a game, and it plays full screen with console art in the black bars. Save states and a BIOS checker are built in.', note: 'JOYRYX never downloads games or BIOS files for you.' },
     { scene: 'couch', kick: 'Couch & friends', title: 'Made for playing together', body: 'See which Steam friends are online and jump into their games. Use your phone as a remote, start a Game Night in Playroom, or turn on Guest mode so friends can play without changing your settings.', note: 'Friends need a free Steam Web API key: Settings › Account.' },
     { scene: 'yours', kick: 'Make it yours', title: 'Themes, plugins and backgrounds', body: 'Change the accent color, set a picture, GIF, video or animated background, and install themes and plugins from Add-ons. You can make your own and share them, too.', note: 'Find it all on the Workshop page or in the Guide › Themes & plugins.' },
-    { scene: 'console', kick: 'Console mode', title: 'Boot straight into JOYRYX', body: 'Turn on Start JOYRYX when I sign in (Settings › Console mode) and your PC starts up like a console. Need Windows? Pick Desktop in the Guide, then come back with the Guide button or Ctrl+Alt+R.', note: 'If anything gets stuck, Alt+F4 closes JOYRYX and Ctrl+Shift+Esc opens Task Manager.' },
+    { scene: 'console', kick: 'Console mode', title: 'Boot straight into JOYRYX', body: 'Turn on Start JOYRYX when I sign in (Settings › Console mode) and your PC starts up like a console. Need Windows? Pick Desktop in the Guide, then come back with Home + the bottom button, or Ctrl+Alt+R.', note: 'If anything gets stuck, Alt+F4 closes JOYRYX and Ctrl+Shift+Esc opens Task Manager.' },
     { scene: 'done', kick: 'You\'re all set', title: 'Let\'s play.', body: 'That\'s everything you need to get started. The rest is yours to explore.' }
   ];
 

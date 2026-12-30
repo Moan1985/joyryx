@@ -100,3 +100,20 @@ body:not(.booting) #loading { opacity: 0; pointer-events: none; }
 #toast { position: fixed; top: 4vh; left: 50%; transform: translate(-50%, -2vh); z-index: 40; padding: 1.4vh 2.6vh; border-radius: 1.4vh; background: rgba(12,8,12,.92); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); font-size: clamp(13px, 2vh, 26px); opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* the approved JOYRYX logo */
+.brand { display: flex; flex-direction: column; align-items: center; gap: .8vh; letter-spacing: .5em; }
+.brand img { width: min(78%, 220px); height: auto; opacity: .85; }
+.brand b { font-weight: 800; padding-left: .5em; }
+#ldLogo { position: absolute; bottom: 5vh; width: clamp(140px, 16vw, 300px); height: auto; opacity: .9; }
+
+/* pause menu: RetroAchievements */
+.achHead { display: flex; flex-direction: column; gap: .6vh; margin-bottom: 1.6vh; }
+.achHead b { font-size: clamp(16px, 2.2vh, 26px); } .achHead span { color: rgba(255,245,237,.6); font-size: clamp(12px, 1.4vh, 16px); }
+.achHead > i { display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,.1); overflow: hidden; } .achHead > i i { display: block; height: 100%; background: linear-gradient(90deg, #FF6542, #FFB070); }
+.achList { display: flex; flex-direction: column; gap: 1vh; }
+.achIt { display: grid; grid-template-columns: 6vh 1fr auto; gap: 1.4vw; align-items: center; padding: 1vh 1.2vw; border-radius: 14px; background: rgba(255,255,255,.04); border: 2px solid transparent; opacity: .62; }
+.achIt.got { opacity: 1; } .achIt.on { border-color: #FF6542; background: rgba(255,101,66,.12); opacity: 1; }
+.achIt img { width: 6vh; height: 6vh; border-radius: 10px; } .achIt:not(.got) img { filter: grayscale(1) brightness(.7); }
+.achIt b { display: block; font-size: clamp(14px, 1.8vh, 20px); } .achIt small { color: rgba(255,245,237,.65); font-size: clamp(12px, 1.4vh, 16px); }
+.achIt em { font-style: normal; font-weight: 800; color: #FFB070; }

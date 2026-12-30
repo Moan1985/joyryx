@@ -110,6 +110,15 @@ button:active{transform:scale(.96);filter:brightness(1.25)}
  <div class="row"><button id="send" class="hot">Send</button><button id="sendEnter">Send + Enter</button></div>
  <div class="row"><button data-pk="back">⌫</button><button data-pk="tab">Tab</button><button data-pk="enter">Enter</button></div>
 </section>
+<section id="apikey">
+ <h3 id="kh" style="margin:2px 0 0;font-size:20px">Add your key</h3>
+ <p id="kp"></p>
+ <a id="kl" class="row" target="_blank" rel="noopener" style="text-decoration:none"><button class="hot" style="pointer-events:none">1 · Open the key page</button></a>
+ <p>2 · Sign in, copy what you need, come back here and paste it below.</p>
+ <div id="kin" style="display:flex;flex-direction:column;gap:10px"></div>
+ <div class="row"><button id="ksend" class="hot">3 · Send to JOYRYX</button></div>
+ <p id="kmsg"></p>
+</section>
 <section id="queue">
  <div class="row"><input id="nm" placeholder="Your name" maxlength="20"><input id="q" placeholder="Search games"></div>
  <p id="upnext">Up next on the TV: nothing yet</p>
@@ -142,6 +151,22 @@ function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 function drawGames(){ const f=qq.value.toLowerCase(); gl.innerHTML=games.filter(g=>!f||g.title.toLowerCase().includes(f)).slice(0,80).map(g=>'<div class="gi"><span>'+esc(g.title)+'</span><button data-id="'+esc(g.id)+'">Add</button></div>').join(''); gl.querySelectorAll('button').forEach(b=>b.onclick=()=>{buzz();send({t:'queue',id:b.dataset.id,by:nm.value||'A phone'});b.textContent='Added';setTimeout(loadGames,600);}); }
 function loadGames(){ fetch(location.pathname+'/games').then(r=>r.json()).then(j=>{ games=j.games||[]; up.textContent='Up next on the TV: '+((j.queue||[]).map(x=>x.title+(x.by?' ('+x.by+')':'')).join(' · ')||'nothing yet'); drawGames(); }).catch(()=>{}); }
 qq.oninput=drawGames; document.querySelector('[data-t="queue"]').addEventListener('click',loadGames);
+// Connecting a service from the phone: JOYRYX's QR code opens this page with #key-<service>
+const KEYS={sgdb:{name:'SteamGridDB',url:'https://www.steamgriddb.com/profile/preferences/api',what:'Sign in to SteamGridDB with your Steam account, open Preferences › API and press Generate API Key if there isn’t one yet.',f:[['steamGridDbKey','API key',/^[0-9a-f]{32}$/i]]},
+ steam:{name:'Steam Web API',url:'https://steamcommunity.com/dev/apikey',what:'Sign in to Steam. For Domain Name type localhost, tick the box and press Register.',f:[['steamApiKey','API key',/^[0-9a-f]{32}$/i]]},
+ ra:{name:'RetroAchievements',url:'https://retroachievements.org/settings',what:'Sign in (or make a free account), open Settings and find Keys. Copy the Web API key.',f:[['raUser','Your username',/^[A-Za-z0-9_]{2,32}$/],['raKey','Web API key',/^[A-Za-z0-9]{32}$/]]},
+ igdb:{name:'IGDB and Twitch',url:'https://dev.twitch.tv/console/apps/create',what:'Sign in to Twitch (two-step sign-in must be on). Register an application: any name, OAuth redirect http://localhost, category Application Integration, client type Confidential. Open it, copy the Client ID, press New Secret and copy the secret.',f:[['igdbId','Client ID',/^[a-z0-9]{20,40}$/],['igdbSecret','Client secret',/^[a-z0-9]{20,40}$/]]},
+ itad:{name:'IsThereAnyDeal',url:'https://isthereanydeal.com/apps/my/',what:'Sign in to IsThereAnyDeal, register an app (any name) and copy its API key.',f:[['itadKey','API key',/^[A-Za-z0-9\-]{16,64}$/]]},
+ ss:{name:'ScreenScraper',url:'https://www.screenscraper.fr/membreinscription.php',what:'Make a free ScreenScraper account or sign in, then enter your username and password here.',f:[['ssUser','Username',/^[^\s]{2,40}$/],['ssPass','Password',/^.{3,80}$/,1]]}};
+function showKey(){ const m=location.hash.match(/^#key-([a-z]+)$/); if(!m||!KEYS[m[1]]) return; const k=KEYS[m[1]]; window.__kind=m[1];
+  document.getElementById('kh').textContent='Connect '+k.name; document.getElementById('kp').textContent=k.what; document.getElementById('kl').href=k.url;
+  document.getElementById('kin').innerHTML=k.f.map(([id,label,,sec])=>'<input data-k="'+id+'" placeholder="'+label+'"'+(sec?' type="password"':'')+' autocapitalize="off" autocomplete="off" spellcheck="false" style="flex:none">').join('');
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('on')); document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='apikey')); }
+showKey(); window.addEventListener('hashchange',showKey);
+const kmsg=document.getElementById('kmsg');
+document.getElementById('ksend').onclick=()=>{ const k=KEYS[window.__kind||'sgdb'], values={};
+  for(const [id,label,re] of k.f){ const v=(document.querySelector('#kin [data-k="'+id+'"]').value||'').trim(); if(!re.test(v)){ kmsg.textContent=label+' doesn’t look right yet.'; return; } values[id]=v; }
+  buzz(); send({t:'apikey',kind:window.__kind||'sgdb',values}); document.querySelectorAll('#kin input').forEach(i=>i.value=''); kmsg.textContent='Sent! Look at your TV: JOYRYX checks it and says when it’s connected.'; };
 document.getElementById('sendEnter').onclick=()=>{ send({t:'text',s:tx.value,enter:true}); tx.value=''; buzz(); };
 </script></body></html>`;
 

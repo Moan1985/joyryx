@@ -5,6 +5,7 @@
 (function () {
   const J = window.JX; if (!J) return;
   const { R, S, esc, svg, glyph, toast, sfx, clamp } = J;
+  const wrap = J.wrap || ((i, d, n) => (n > 0 ? (((i + d) % n) + n) % n : 0));
   const $ = (id) => document.getElementById(id);
   const P = () => J.P;
 
@@ -173,12 +174,14 @@
       if (c !== f.c) { f.c = c; sfx('move'); applyFocus(); }
       return;
     }
-    const r = clamp(f.r + (k === 'up' ? -1 : 1), 0, rows.length - 1);
+    const r = wrap(f.r, k === 'up' ? -1 : 1, rows.length);
     if (r === f.r) return;
     const cur = rows[f.r][f.c].getBoundingClientRect(), cx = cur.left + cur.width / 2;
     let best = 0, bd = Infinity;
     rows[r].forEach((el, i) => { const b = el.getBoundingClientRect(), d = Math.abs(b.left + b.width / 2 - cx); if (d < bd) { bd = d; best = i; } });
-    f.r = r; f.c = best; sfx('move'); applyFocus();
+    const jumped = Math.abs(r - f.r) > 1;
+    f.r = r; f.c = best; sfx('move'); applyFocus(jumped);
+    if (jumped && r === 0) { let p = rows[0][0].parentElement; while (p && p !== document.body) { const st = getComputedStyle(p); if (/(auto|scroll)/.test(st.overflowY) && p.scrollHeight > p.clientHeight) { p.scrollTop = 0; break; } p = p.parentElement; } }
   }
   function focused() { const rows = getRows(), f = focus[S.tab]; return rows.length ? rows[f.r][f.c] : null; }
   function act(el) { if (!el || el.disabled) return; const p = PG[S.tab]; sfx('ok'); p.act && p.act(el.dataset.a, el.dataset, el); }
@@ -226,7 +229,8 @@
     shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', plus: 'M12 5v14M5 12h14', back: 'M15 6l-6 6 6 6', film: 'M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4'
   };
   function hero(kicker, title, sub, buttons, side) {
-    return '<header class="pgHero"><div class="pgHeroMain"><span class="pgKick"><i></i>' + esc(kicker) + '</span><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') +
+    const kick = kicker && kicker.logo ? '<img class="kickLogo" src="brand/joyryx-horizontal-solar-ember.svg" alt="JOYRYX">' + esc(kicker.logo) : esc(kicker);
+    return '<header class="pgHero"><div class="pgHeroMain"><span class="pgKick"><i></i>' + kick + '</span><h1>' + title + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') +
       (buttons ? '<div class="prow pgBtns">' + buttons + '</div>' : '') + '</div>' + (side || '') + '</header>';
   }
   const btn = (a, label, opts) => { opts = opts || {}; return '<button class="pf pbtn' + (opts.primary ? ' primary' : '') + '" data-a="' + a + '"' + (opts.data || '') + (opts.hint ? ' data-hint="' + esc(opts.hint) + '"' : '') + '>' + (opts.icon ? ic(opts.icon) : (opts.primary ? glyph('a') : '')) + '<span>' + esc(label) + '</span></button>'; };
@@ -858,7 +862,17 @@
     disc: '<svg viewBox="0 0 200 140" aria-hidden="true"><rect class="fl" x="14" y="50" width="172" height="76" rx="14"/><ellipse class="sc" cx="100" cy="50" rx="56" ry="18"/><ellipse class="ln" cx="100" cy="50" rx="14" ry="5"/><circle class="lt" cx="34" cy="104" r="5"/><rect class="sc" x="128" y="96" width="40" height="12" rx="6"/><path class="ln" d="M14 88h172"/></svg>',
     arcade: '<svg viewBox="0 0 200 140" aria-hidden="true"><path class="fl" d="M62 2h76l6 16v52l14 26v42H42V96l14-26V18z"/><rect class="sc" x="70" y="22" width="60" height="44" rx="3"/><path class="ln" d="M60 86h80M80 98v-10M62 10h76"/><circle class="lt" cx="80" cy="86" r="5"/><circle class="lt" cx="112" cy="92" r="5"/><circle class="lt" cx="126" cy="92" r="5"/></svg>'
   };
-  const RX = { info: null, states: null, importing: false };
+  const RX = { info: null, states: null, importing: false, ra: null, raLib: null, raAt: 0, ss: {} };
+  // RetroAchievements: the person's profile and their progress on every retro game in the library
+  async function raLoad(force) {
+    if (!J.svcConnected || !J.svcConnected('ra')) { RX.ra = null; RX.raLib = null; return; }
+    if (!force && Date.now() - RX.raAt < 5 * 60e3 && RX.raLib) return;
+    RX.raAt = Date.now();
+    const [p, lib] = await Promise.all([R.raProfile().catch(() => null), R.raLibrary((S.emu || []).map((g) => ({ id: g.id, title: g.title, system: g.system, file: g.file }))).catch(() => null)]);
+    RX.ra = p && !p.error ? p : { error: (p && p.error) || 'error' };
+    RX.raLib = lib && lib.games ? lib.games : {};
+    if (S.tab === 'arcade') render();
+  }
   async function retroLoad(force) { if (!RX.info || force) { try { RX.info = await R.retroInfo(); } catch (e) {} } return RX.info; }
   if (R.onRetroInfo) R.onRetroInfo((i) => { RX.info = i; if (S.tab === 'arcade') render(); });
   const rsys = (id) => ((RX.info && RX.info.systems) || []).find((x) => x.id === id) || { id, t: id, c: '#888', family: 'cart', maker: '', builtin: true };
@@ -878,11 +892,16 @@
     const A = art(g), x = rsys(g.system);
     return '<button class="pf gcard rgame" data-a="rplay" data-id="' + esc(g.id) + '" data-hint="Play" style="--sc:' + esc(x.c) + '">' +
       '<span class="gcArt" style="background:' + J.grad(g.title) + '">' + (A.cover ? '<img src="' + esc(A.cover) + '" alt="">' : '<b>' + esc(g.title) + '</b>') + '</span>' +
-      (S.fav[g.id] ? '<em class="gcTag">★</em>' : '') + '<span class="gcText"><b>' + esc(g.title) + '</b><small>' + esc(g.lastPlayed ? 'played ' + J.ago(g.lastPlayed) : x.t) + '</small></span><span class="wedge"></span></button>';
+      (S.fav[g.id] ? '<em class="gcTag">★</em>' : '') + raBadge(g) + '<span class="gcText"><b>' + esc(g.title) + '</b><small>' + esc(g.lastPlayed ? 'played ' + J.ago(g.lastPlayed) : x.t) + '</small></span><span class="wedge"></span></button>';
+  }
+  function raBadge(g) {
+    const p = RX.raLib && RX.raLib[g.id]; if (!p || !p.total) return '';
+    const all = p.done >= p.total, pct = Math.round(p.done / p.total * 100);
+    return '<em class="raBadge' + (all ? ' all' : p.done ? '' : ' none') + '" title="RetroAchievements">' + svg(I.trophy) + (all ? 'Mastered' : p.done + '/' + p.total) + '<i style="width:' + pct + '%"></i></em>';
   }
   const rstep = (n, t, d, extra) => '<div class="rStep"><span class="rN">' + n + '</span><div><b>' + esc(t) + '</b><p>' + d + '</p>' + (extra || '') + '</div></div>';
   PG.arcade = {
-    async enter() { try { await R.hubTags().then((t) => { D.tags = t; }); } catch (e) {} await retroLoad(true); },
+    async enter() { try { await R.hubTags().then((t) => { D.tags = t; }); } catch (e) {} await retroLoad(true); raLoad(false); },
     render() {
       const o = this.sub;
       if (o && o.type === 'time') return renderTime(o);
@@ -891,13 +910,14 @@
       if (o && o.type === 'rbios') return renderBios();
       if (o && o.type === 'rset') return renderRetroSettings(o);
       if (o && o.type === 'rstates') return renderStates();
+      if (o && o.type === 'rach') return renderAch(o);
       const emu = S.emu || [];
       const recent = emu.filter((g) => g.lastPlayed).sort((a, b) => b.lastPlayed - a.lastPlayed), favs = emu.filter((g) => S.fav[g.id]);
       const cont = recent[0];
       const bySys = {}; emu.forEach((g) => { bySys[g.system] = (bySys[g.system] || 0) + 1; });
       const order = Object.keys(bySys).sort((a, b) => { const A = rsys(a), B = rsys(b); return (A.maker || '').localeCompare(B.maker || '') || (A.year || 9999) - (B.year || 9999); });
       const biosMissing = ((RX.info && RX.info.bios) || []).filter((b) => b.required && !b.ok && bySys[b.id]);
-      let h = hero('JOYRYX RETRO', cont ? 'Continue ' + esc(cont.title) : 'Your retro console',
+      let h = hero({ logo: 'RETRO' }, cont ? 'Continue ' + esc(cont.title) : 'Your retro console',
         emu.length ? emu.length + ' game' + (emu.length === 1 ? '' : 's') + ' on ' + order.length + ' console' + (order.length === 1 ? '' : 's') + ' · emulators built in, nothing else to install' : 'Play your own retro games with emulators built right into JOYRYX. Add your game files and they show up here, sorted by console.',
         (cont ? btn('rcont', 'Continue', { primary: true, data: ' data-id="' + esc(cont.id) + '"' }) : btn('radd', 'Add games', { primary: true })) + (cont ? btn('radd', 'Add games', { icon: I.plus }) : '') + btn('scan', 'Rescan', { icon: I.dice }) + btn('rset', 'Retro settings', { icon: I.brush }),
         '<div class="pstats">' + stat('Consoles', String(order.length), '') + stat('Games', String(emu.length), '') + stat('BIOS', biosMissing.length ? '<span class="na">' + biosMissing.length + ' missing</span>' : 'OK', biosMissing.length ? 'some games need them' : '') + '</div>');
@@ -912,24 +932,34 @@
       if (order.length) h += '<section class="pgSec"><h2 class="pgH"><i></i>Pick a console <span>A opens its games</span></h2><div class="prow rail rsysRail">' + order.map((id) => consoleCard(id, bySys[id])).join('') + '</div></section>';
       if (biosMissing.length) h += '<div class="prow pgBtns rWarn">' + btn('rbios', biosMissing.map((b) => b.t).join(', ') + ' need' + (biosMissing.length === 1 ? 's' : '') + ' a BIOS file to start', { icon: I.shield }) + '</div>';
       h += rail('Recently played', '', recent.slice(0, 16).map(retroCard));
+      if (RX.ra && !RX.ra.error) {
+        const r = RX.ra, lib = Object.values(RX.raLib || {}), mastered = lib.filter((x) => x.total && x.done >= x.total).length, playing = lib.filter((x) => x.done && x.done < x.total).length;
+        h += '<section class="pgSec"><h2 class="pgH"><i></i>Achievements <span>RetroAchievements · A opens</span></h2><div class="prow rail raRail">' +
+          '<button class="pf raMe" data-a="rach" data-hint="Open achievements">' + (r.pic ? '<img src="' + esc(r.pic) + '" alt="">' : '') + '<span><small>RETROACHIEVEMENTS</small><b>' + esc(r.user) + '</b><span>' + r.points.toLocaleString() + ' points' + (r.rank ? ' · rank ' + Number(r.rank).toLocaleString() : '') + '</span><span>' + mastered + ' mastered · ' + playing + ' in progress</span></span></button>' +
+          r.recent.slice(0, 8).map((a) => '<button class="pf raAch" data-a="rach" data-hint="Open achievements"><img src="' + esc(a.badge) + '" alt=""><span><b>' + esc(a.title) + '</b><small>' + esc(a.game) + ' · ' + a.points + ' pts</small></span></button>').join('') + '</div></section>';
+      }
       h += rail('Favorites', '', favs.map(retroCard));
       h += grid('Tools', '', [
         tile('radd', I.plus, 'Add games', 'import from a folder or USB, step by step'), tile('rbios', I.shield, 'BIOS files', 'what each console needs'),
         tile('rset', I.brush, 'Retro settings', 'console art, CRT look, screen shape'), tile('rstates', I.layers, 'Save states', 'every save you made in JOYRYX'),
-        tile('time', I.time, 'Time Machine', 'your games by console generation'), tile('files', I.disk, 'Game files', 'copy, move and sort ROMs')
-      ], { cols: 3 });
+        tile('time', I.time, 'Time Machine', 'your games by console generation'), tile('files', I.disk, 'Game files', 'copy, move and sort ROMs'),
+        tile('rach', I.trophy, 'Achievements', RX.ra && !RX.ra.error ? RX.ra.points.toLocaleString() + ' points on RetroAchievements' : 'connect RetroAchievements, free'),
+        tile('rconn', I.link || I.plus, 'Retro previews & more', J.svcConnected && J.svcConnected('ra') ? 'connected services' : 'achievements, videos, art')
+      ], { cols: 4 });
       return h;
     },
     press(k, el) {
       const o = this.sub;
       if (k === 'b' && o && o.parent) { this.sub = o.parent; render(); return true; }
-      if (k === 'x' && el && el.dataset.a === 'rplay') { openGame(el.dataset.id); return true; }
+      if (k === 'x' && el && (el.dataset.a === 'rplay' || el.dataset.a === 'rachgame')) { openGame(el.dataset.id); return true; }
       if (k === 'y' && el && el.dataset.a === 'rplay') { const id = el.dataset.id; S.fav[id] = !S.fav[id]; J.save('rally.fav', S.fav); toast(S.fav[id] ? 'Added to favorites' : 'Removed from favorites'); render(); return true; }
       if ((k === 'left' || k === 'right') && el && el.dataset.a === 'ropt') { cycleOpt(el.dataset.k, k === 'left' ? -1 : 1); return true; }
       return false;
     },
     hints(el) {
+      spotlight(el);
       if (el && el.dataset.a === 'rplay') return [['◀▶▲▼', 'Move'], ['a', 'Play'], ['x', 'Details'], ['y', S.fav[el.dataset.id] ? 'Unfavorite' : 'Favorite']];
+      if (el && el.dataset.a === 'rachgame') return [['◀▶▲▼', 'Move'], ['a', 'Achievements'], ['x', 'Details']];
       if (el && el.dataset.a === 'ropt') return [['▲▼', 'Move'], ['◀▶', 'Change'], ['a', 'Next option']];
       return null;
     },
@@ -944,6 +974,9 @@
       if (a === 'rset') return openSub('arcade', { type: 'rset', sys: d.sys || null, parent: o || null });
       if (a === 'rstates') { RX.states = null; R.retroAllStates(S.emu || []).then((l) => { RX.states = l; render(); }); return openSub('arcade', { type: 'rstates', parent: o || null }); }
       if (a === 'time') return openSub('arcade', { type: 'time', era: null });
+      if (a === 'rach') { if (!J.svcConnected('ra')) return J.openKeyAdd('ra', () => { J.closeOv(); raLoad(true); render(); }); raLoad(true); return openSub('arcade', { type: 'rach', parent: o || null }); }
+      if (a === 'rconn') { J.closeOv(); return J.openOv({ type: 'settings', sec: 1, row: 0, col: 1 }); }
+      if (a === 'rachgame') return J.openDetail(J.byId(d.id), 5);
       if (a === 'scan') { toast('Looking for games…'); return J.loadEmu(true).then(() => retroLoad(true)).then(() => render()); }
       if (a === 'ropen') return R.retroOpen(d.which || 'root').then((r) => toast(r && r.ok ? 'Opened ' + r.path + ' on the desktop' : 'Couldn\'t open that folder'));
       if (a === 'rimport') return J.openFolderPicker((dir) => doImport(dir));
@@ -979,11 +1012,57 @@
       list.length + ' game' + (list.length === 1 ? '' : 's') + (x.builtin ? ' · plays inside JOYRYX' : ' · plays through RetroArch') + '</p><div class="prow pgBtns">' +
       (list.length ? btn('rplay', 'Play ' + (list[0].title.length > 22 ? 'first game' : list[0].title), { primary: true, data: ' data-id="' + esc(list[0].id) + '"' }) : '') +
       btn('ropen', 'Add ' + x.t + ' games', { icon: I.plus, data: ' data-which="' + esc(o.id) + '"' }) + btn('rsysset', x.t + ' settings', { icon: I.brush, data: ' data-sys="' + esc(o.id) + '"' }) + '</div></div>' +
-      '<div class="rsysArt">' + (RDEV[x.family] || RDEV.cart) + '</div></header>';
+      '<div class="rsysArt">' + (RDEV[x.family] || RDEV.cart) + '</div><div class="rSpot" id="rSpot"></div></header>';
     const cols = 6, rows = [];
     for (let i = 0; i < list.length; i += cols) rows.push('<div class="prow pgGridRow rgrid" style="--cols:' + cols + '">' + list.slice(i, i + cols).map(retroCard).join('') + '</div>');
     h += '<section class="pgSec"><h2 class="pgH"><i></i>Games <span>A plays · X details · Y favorite</span></h2>' + (rows.join('') || '<div class="pgEmpty">No ' + esc(x.t) + ' games yet. Choose Add ' + esc(x.t) + ' games, put the files in the folder that opens, then Rescan.</div>') + '</section>';
     return h;
+  }
+  function renderAch(o) {
+    const r = RX.ra, lib = RX.raLib || {}, emu = (S.emu || []).filter((g) => lib[g.id] && lib[g.id].total);
+    if (!r) return '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>ACHIEVEMENTS</span><h1>Loading your achievements…</h1></div></header>';
+    if (r.error) return '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>ACHIEVEMENTS</span><h1>Couldn\'t load RetroAchievements</h1><p>' + esc(r.error === 'badkey' ? 'RetroAchievements didn\'t accept your username and key. Check them in Settings › Connections.' : 'Check your internet connection and try again.') + '</p><div class="prow pgBtns">' + btn('rconn', 'Connections', { primary: true }) + '</div></div></header>';
+    emu.sort((a, b) => (lib[b.id].done / lib[b.id].total) - (lib[a.id].done / lib[a.id].total) || a.title.localeCompare(b.title));
+    const pts = r.points.toLocaleString(), mastered = emu.filter((g) => lib[g.id].done >= lib[g.id].total).length;
+    let h = '<header class="pgHero raHero"><div class="pgHeroMain"><span class="pgKick"><i></i>RETROACHIEVEMENTS</span><h1>' + esc(r.user) + '</h1><p>' + pts + ' points' + (r.rank ? ' · rank ' + Number(r.rank).toLocaleString() + (r.total ? ' of ' + Number(r.total).toLocaleString() : '') : '') + (r.motto ? ' · “' + esc(r.motto) + '”' : '') + '</p>' +
+      '<div class="pstats">' + stat('Games with achievements', String(emu.length), 'in your library') + stat('Mastered', String(mastered), 'every achievement') + stat('Recent', String(r.recent.length), 'unlocked lately') + '</div></div>' + (r.pic ? '<img class="raPic" src="' + esc(r.pic) + '" alt="">' : '') + '</header>';
+    if (r.recent.length) h += '<section class="pgSec"><h2 class="pgH"><i></i>Recently unlocked</h2><div class="prow rail raRail">' + r.recent.map((a) => '<button class="pf raAch big" data-a="none" data-hint="Recently unlocked"><img src="' + esc(a.badge) + '" alt=""><span><b>' + esc(a.title) + '</b><small>' + esc(a.desc) + '</small><small>' + esc(a.game) + ' · ' + a.points + ' points</small></span></button>').join('') + '</div></section>';
+    const cols = 6, rows = [];
+    for (let i = 0; i < emu.length; i += cols) rows.push('<div class="prow pgGridRow rgrid" style="--cols:' + cols + '">' + emu.slice(i, i + cols).map((g) => retroCard(g).replace('data-a="rplay"', 'data-a="rachgame"').replace('data-hint="Play"', 'data-hint="Achievements"')).join('') + '</div>');
+    h += '<section class="pgSec"><h2 class="pgH"><i></i>Your retro games <span>A shows achievements · X details</span></h2>' + (rows.join('') || '<div class="pgEmpty">None of your retro games have RetroAchievements yet. They need the exact game versions the achievements were made for, usually the USA or world release.</div>') + '</section>';
+    return h;
+  }
+  // The console page's spotlight: the highlighted game's video preview (ScreenScraper), logo, description and progress
+  let spotT = null, spotId = '';
+  function spotlight(el) {
+    const o = PG.arcade.sub; if (!o || o.type !== 'rsys') return;
+    const id = el && el.dataset.a === 'rplay' ? el.dataset.id : '';
+    if (id === spotId) return;
+    spotId = id; clearTimeout(spotT);
+    const box = document.getElementById('rSpot'); if (!box) return;
+    box.classList.remove('on');
+    const v = box.querySelector('video'); if (v) { try { v.pause(); } catch (e) {} }
+    if (!id) return;
+    spotT = setTimeout(() => showSpot(id), 650);
+  }
+  async function showSpot(id) {
+    const g = J.byId(id), box = document.getElementById('rSpot'); if (!g || !box || spotId !== id) return;
+    const A = art(g), p = RX.raLib && RX.raLib[g.id];
+    let m = RX.ss[g.id];
+    if (m === undefined && S.svc && S.svc.ss && J.P.attract !== false) { RX.ss[g.id] = null; m = await R.ssMedia({ id: g.id, title: g.title, system: g.system, file: g.file }).catch(() => null); RX.ss[g.id] = m || null; }
+    if (spotId !== id) return;
+    const fu = (f) => (f && /^(data|https?):/.test(f) ? f : f ? encodeURI('file:///' + String(f).replace(/\\/g, '/')).replace(/#/g, '%23') : '');
+    const hasVid = m && m.video && J.P.attract !== false;
+    box.innerHTML = '<div class="rsMedia">' + (hasVid ? '<video src="' + esc(fu(m.video)) + '" autoplay loop playsinline' + (J.P.attractSound ? '' : ' muted') + '></video>' : (m && (m.shot || m.fanart) ? '<img src="' + esc(fu(m.shot || m.fanart)) + '" alt="">' : A.cover ? '<img class="cv" src="' + esc(A.cover) + '" alt="">' : '')) + '</div>' +
+      '<div class="rsInfo">' + (m && m.wheel ? '<img class="rsWheel" src="' + esc(fu(m.wheel)) + '" alt="' + esc(g.title) + '">' : '<b>' + esc(g.title) + '</b>') +
+      (m && (m.year || m.genre || m.players) ? '<small>' + esc([String(m.year || '').slice(0, 4), m.genre, m.players ? m.players + ' players' : ''].filter(Boolean).join(' · ')) + '</small>' : '') +
+      (m && m.synopsis ? '<p>' + esc(m.synopsis.length > 230 ? m.synopsis.slice(0, 227).replace(/\s+\S*$/, '') + '…' : m.synopsis) + '</p>' : '') +
+      (p && p.total ? '<span class="rsRa">' + svg(I.trophy) + (p.done >= p.total ? 'Mastered · ' + p.total + ' achievements' : p.done + ' of ' + p.total + ' achievements') + '<i><i style="width:' + Math.round(p.done / p.total * 100) + '%"></i></i></span>' : '') + '</div>';
+    // a missing or broken file never shows as a broken picture
+    const wh = box.querySelector('.rsWheel'); if (wh) wh.addEventListener('error', () => { const b = document.createElement('b'); b.textContent = g.title; wh.replaceWith(b); }, { once: true });
+    const mb = box.querySelector('.rsMedia'), fall = () => { if (A.cover && !mb.querySelector('img.cv')) mb.innerHTML = '<img class="cv" src="' + esc(A.cover) + '" alt="">'; else mb.innerHTML = ''; };
+    box.querySelectorAll('.rsMedia img, .rsMedia video').forEach((x) => x.addEventListener('error', fall, { once: true }));
+    requestAnimationFrame(() => box.classList.add('on'));
   }
   function renderAdd() {
     const info = RX.info || {}, sys = (info.systems || []);

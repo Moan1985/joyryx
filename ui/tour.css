@@ -232,7 +232,7 @@
 .scConsole { display: grid; grid-template-columns: 56% 1fr; gap: 3vw; align-items: center; }
 .tv { display: flex; flex-direction: column; align-items: center; animation: mockIn .8s both; }
 .tvScreen { position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 1.6vh; border: 1vh solid #1a1418; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, var(--bg)), var(--bg) 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; box-shadow: 0 3vh 6vh rgba(0,0,0,.55), 0 0 8vh color-mix(in srgb, var(--accent) 25%, transparent); }
-.tvScreen img { width: 26%; animation: tvBoot 4s ease-in-out infinite; } @keyframes tvBoot { 0% { opacity: 0; transform: scale(.7); } 25%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.tvScreen img { width: 62%; animation: tvBoot 4s ease-in-out infinite; } @keyframes tvBoot { 0% { opacity: 0; transform: scale(.7); } 25%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .tvBar { width: 34%; height: .7vh; border-radius: 1vh; background: rgba(255,255,255,.15); overflow: hidden; } .tvBar i { display: block; height: 100%; background: var(--accent); animation: tvLoad 4s ease-in-out infinite; } @keyframes tvLoad { from { width: 0; } 80%, to { width: 100%; } }
 .tvStand { width: 26%; height: 2vh; border-radius: 0 0 1.4vh 1.4vh; background: #1a1418; }
 .cRows { display: flex; flex-direction: column; gap: 1.4vh; }
@@ -261,3 +261,10 @@
   .tStep { grid-template-columns: 1fr; grid-template-rows: auto 1fr; align-content: center; gap: 3vh; }
   .tStage { height: 42vh; }
 }
+
+/* the approved JOYRYX logo: symbol and wordmark together, the X with its orange slash */
+.wLock { position: relative; width: min(62vh, 70vw); margin-top: -6vh; filter: drop-shadow(0 2vh 5vh color-mix(in srgb, var(--accent) 45%, transparent)); animation: wPop .9s cubic-bezier(.2,1.4,.3,1) both; }
+.wLock img { width: 100%; height: auto; display: block; clip-path: inset(0 0 0 0); animation: wLockWipe 1s .15s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes wLockWipe { from { clip-path: inset(0 100% 0 0); } }
+.scDone .wLock { margin-top: -10vh; }
+body.calm .wLock, body.calm .wLock img { animation: none !important; }

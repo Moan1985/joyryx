@@ -40,7 +40,8 @@
       "!*.log",
       "!Start JOYRYX.bat",
       "!config.example.json",
-      "!scripts/**"
+      "!scripts/**",
+      "!installer/**"
     ],
     "extraResources": [],
     "win": {

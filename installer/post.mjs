@@ -1,0 +1,24 @@
+import fs from 'fs';
+import * as ResEdit from 'resedit';
+import * as PE from 'pe-library';
+import path from 'path';
+import { fileURLToPath } from 'url';
+// Sets the installer's icon, version and Windows manifest. Needs: npm install --no-save resedit pe-library
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const VER = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'package.json'), 'utf8')).version;
+const [MA, MI, PA] = VER.split('.').map((x) => parseInt(x, 10) || 0);
+const [, , file, desc] = process.argv;
+const exe = PE.NtExecutable.from(fs.readFileSync(file), { ignoreCert: true });
+const res = PE.NtExecutableResource.from(exe);
+res.entries = res.entries.filter((e) => e.type !== 24 && e.type !== 16);
+res.entries.push({ type: 24, id: 1, lang: 1033, codepage: 0, bin: new Uint8Array(fs.readFileSync(path.join(HERE, 'app.manifest'))).buffer });
+const ico = ResEdit.Data.IconFile.from(fs.readFileSync(path.join(HERE, 'assets', 'app.ico')));
+const groups = ResEdit.Resource.IconGroupEntry.fromEntries(res.entries);
+ResEdit.Resource.IconGroupEntry.replaceIconsForResource(res.entries, groups.length ? groups[0].id : 32512, 1033, ico.icons.map((i) => i.data));
+const vi = ResEdit.Resource.VersionInfo.createEmpty();
+vi.setFileVersion(MA, MI, PA, 0, 1033); vi.setProductVersion(MA, MI, PA, 0, 1033);
+vi.setStringValues({ lang: 1033, codepage: 1200 }, { FileDescription: desc, ProductName: 'JOYRYX', CompanyName: 'Moan1985', LegalCopyright: 'JOYRYX contributors, GPL-3.0', FileVersion: VER, ProductVersion: VER, OriginalFilename: file.split('/').pop() });
+vi.outputToResourceEntries(res.entries);
+res.outputResource(exe);
+fs.writeFileSync(file, Buffer.from(exe.generate()));
+console.log('post ok', file);

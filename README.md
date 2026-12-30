@@ -2,58 +2,111 @@
 
 <p align="center"><b>Turn your Windows gaming PC into a living-room console.</b><br>Boot straight into JOYRYX and do everything with a controller.</p>
 
+<p align="center"><a href="../../releases/latest"><b>⬇ Download JOYRYX for Windows</b></a> &nbsp;·&nbsp; Windows 10 and 11 (64-bit) &nbsp;·&nbsp; free and open source</p>
+
 > **Beta.** JOYRYX is in early testing. Expect bugs, and please [report them](../../issues/new/choose).
 
-## What's new
-**0.3.0: JOYRYX Retro.** A retro console is now built into the Arcade page, like Batocera or EmulationStation. Add your own game files (ROMs) with the step-by-step Add games screen, pick a console, then a game, and it plays full screen inside JOYRYX with console art in the black bars. Press Home (or hold Select + Start) for the pause menu with save states. Nothing else to install. See the CHANGELOG for everything.
+## Install JOYRYX
 
-**0.2.4:** Steam download bars now move live instead of jumping from 0% to 100%.
+1. Open the **[latest release](../../releases/latest)** and download **`JOYRYX-Setup-0.3.0.exe`** (under *Assets*).
+2. Open the file you downloaded. JOYRYX Setup starts with its intro.
+3. Press **Install** (or **Enter**, or **A** on a controller). Setup copies JOYRYX to your user folder, adds a Desktop and Start menu shortcut, and you're done. No administrator password is needed.
+4. Press **Start** to open JOYRYX. A short welcome tour shows you around.
 
-**0.2.3:** fixed the SteamGridDB art picker. Covers, banners and logos now show in full.
+That's it. **You don't need Node.js, a terminal or any other download.** JOYRYX keeps itself up to date: when a new version is out it asks you on the TV, and updates itself if you say yes.
 
-**0.2.2:** pages now slide in with a parallax stack transition when you switch with LB or RB.
+### What Windows will say, and what to press
 
-**0.2.1:** the Home screen is smoother. The selected Jump back in game is never cut off, and game titles no longer flicker as you move along the row.
+JOYRYX is new and isn't code-signed yet, so Windows and your browser don't recognise it. That's why you may see one or more of these warnings. They're normal for new apps from small developers. Only follow these steps for the file you downloaded **from this page** (github.com/Moan1985/joyryx).
 
-**0.2.0:**
-- **Welcome tour.** New users get a short animated tour the first time JOYRYX opens. It covers the controller basics, Home, the seven pages, the Library, game pages, the Guide, Quick Tune, emulators, playing with friends, themes and console mode.
-- **Skip it any time** with X (or the Skip tour button), and **watch it again** from **Settings › About › Welcome tour**.
+**1. Your browser, while downloading**
 
-See the [changelog](CHANGELOG.md) for every release.
+- **Microsoft Edge:** *"JOYRYX-Setup-0.3.0.exe isn't commonly downloaded. Make sure you trust JOYRYX-Setup-0.3.0.exe before you open it."*
+  Point at the download, press the **⋯** (More actions) button, then **Keep**. If Edge asks again, press **Show more** › **Keep anyway**.
+- **Google Chrome:** *"JOYRYX-Setup-0.3.0.exe isn't commonly downloaded"* or *"may be dangerous"*.
+  Open the downloads list (**Ctrl + J**) and press **Keep** (or **Download suspicious file**).
+- **Firefox** usually downloads it with no warning.
+
+**2. "Windows protected your PC" (the blue window)**
+
+When you open the installer, Windows may show a blue window:
+
+> *Windows protected your PC. Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.*
+
+There's only a **Don't run** button at first. To continue:
+
+1. Press **More info** (the small link under the message).
+2. Check that **App:** says `JOYRYX-Setup-0.3.0.exe`. **Publisher:** says *Unknown publisher* because JOYRYX isn't signed yet.
+3. Press **Run anyway**.
+
+Windows remembers your choice for this file, so you won't see it again for this version.
+
+**3. "Smart App Control blocked an app that may be unsafe" (some Windows 11 PCs)**
+
+If this message has only an **OK** button and no *Run anyway*, **Smart App Control** is on. It blocks every app that isn't signed, and there's no way to allow just one app. Your choices:
+
+- **Don't install JOYRYX on this PC for now.** Smart App Control stays on. JOYRYX plans to be signed in the future, and then it will pass.
+- **Turn Smart App Control off.** Open **Windows Security** › **App & browser control** › **Smart App Control settings** › **Off**, then open the installer again. JOYRYX needs it to stay off while you use JOYRYX. On older Windows 11 versions you can't turn it back on later without resetting Windows, so decide carefully. Microsoft explains it here: [Smart App Control](https://support.microsoft.com/windows/smart-app-control-overview-285ea03d-fa88-4d56-882e-6698afdb7003).
+
+**4. "Windows Defender Firewall has blocked some features of this app"**
+
+This can pop up the first time you use the **phone remote** or **add an API key from your phone**. JOYRYX shows a page your phone opens over your home Wi-Fi.
+Tick **Private networks** (leave *Public* unticked) and press **Allow access**. If you press Cancel, everything else in JOYRYX still works. Only the phone features won't connect.
+
+**5. Your antivirus**
+
+Microsoft Defender may scan the installer for a few seconds before it opens. That's normal. If any antivirus quarantines JOYRYX, please [open an issue](../../issues/new/choose) with its name and the message it showed, and don't turn your antivirus off.
+
+### Check your download (optional)
+
+Each release lists the installer's **SHA-256** checksum. To compare it, open **PowerShell** in your Downloads folder and run:
+
+```powershell
+Get-FileHash .\JOYRYX-Setup-0.3.0.exe -Algorithm SHA256
+```
+
+The long code it prints should match the one on the release page exactly.
+
+### Update, move or uninstall
+
+- **Update:** JOYRYX checks for new versions by itself. You can also check from **Settings › About › Check for updates**. It downloads the new installer, checks it matches the release, installs it in the same folder and opens JOYRYX again. Your games, settings, art and saves stay as they are.
+- **Install somewhere else:** in Setup, press **Options** to pick another folder or turn the shortcuts off.
+- **Uninstall:** **Windows Settings** › **Apps** › **Installed apps** › **JOYRYX** › **Uninstall**, or run *Uninstall JOYRYX* from the install folder.
+
+## What's new in 0.3.0
+
+- **JOYRYX Retro:** a retro console built into the Arcade page, like Batocera or EmulationStation. Add your own game files (ROMs), pick a console, then a game, and play full screen with console art in the black bars. There's a pause menu with save states.
+- **Connected services:** RetroAchievements, ScreenScraper attract-mode videos, deals across every store (CheapShark and IsThereAnyDeal), game details and live Twitch streams (IGDB), and Steam trailers behind the Home screen. Add each service's key from your phone by scanning a code.
+- **A new Store look** with your own game art, and **deals that open the store's own page**.
+- **Menus wrap round:** Up on the first item jumps to the last, and Down on the last jumps back to the top.
+- **The Guide keeps your place:** opening the Guide never sends you back to the dashboard.
+- **The animated JOYRYX installer**, and **updates from inside JOYRYX**.
+
+See the [changelog](CHANGELOG.md) for everything in every release.
 
 ## What it does
-- **One library for every launcher:** Steam, Epic, GOG, Xbox, EA, Battle.net, Ubisoft, plus retro games through RetroArch.
-- **Controller first:** the Guide button opens JOYRYX over any game; no mouse or keyboard needed.
-- **Pages for everything:** Home, Discover (what to play next, Gaming Session), Playroom (couch multiplayer, Game Night, tournaments), My Journey (play history, Trophy Room), Command (PC status, Game Profiles), Workshop (themes, plugins, Dashboard Studio), Arcade (retro, Time Machine) and Social Hub (friends, Play Together).
-- **PC controls from the couch:** displays, sound, Wi-Fi, Bluetooth, power, Quick Tune (with a restore point).
+- **One library for every launcher:** Steam, Epic, GOG, Xbox, EA, Battle.net, Ubisoft, plus retro games built in.
+- **Controller first:** Home + the bottom button opens the Guide over any game (PS + ✕, Xbox + A, Home + B on Nintendo-style pads). No mouse or keyboard needed.
+- **Pages for everything:** Home, Discover, Playroom, My Journey, Command, Workshop, Arcade and Social Hub.
+- **PC controls from the couch:** displays, sound, Wi-Fi, Bluetooth, power, and Quick Tune (with a restore point).
 - **Make it yours:** themes, sandboxed plugins and a theme maker.
-- **Local first:** your library, play history and settings stay on your PC. Nothing is uploaded.
-
-## Install (testers)
-1. Download `JOYRYX-Setup-x.y.z.exe` from [Releases](../../releases).
-2. Run it. Windows may say *"Windows protected your PC"* because the app isn't code-signed yet: choose **More info → Run anyway**.
-3. JOYRYX updates itself when a new version is released.
+- **Local first:** your library, play history and settings stay on your PC.
 
 See [docs/TESTING.md](docs/TESTING.md) for what to try and how to report problems.
 
-## Run from source (developers)
-Requires [Node.js](https://nodejs.org) LTS on Windows 10 or 11.
+## Privacy
+JOYRYX keeps everything on your PC. API keys you add (Steam Web API, SteamGridDB, RetroAchievements, IGDB, IsThereAnyDeal) are stored only in your own app-data folder, never in this repository, and are sent only to the service they belong to. JOYRYX never sees store passwords or card details: you sign in and pay on each store's own page.
+
+## For developers
+Run from source (Windows 10 or 11, [Node.js](https://nodejs.org) LTS):
 ```
 npm install
 npm start
 ```
-Build the installer: `npm run dist` (output in `dist/`). Pushing a `v*` tag builds and publishes a release with GitHub Actions.
-
-Optional: copy `config.example.json` to `config.json` for start-up defaults. `config.json` is never committed.
-
-## Make themes and plugins
-See [addons-templates/DEVELOPERS.md](addons-templates/DEVELOPERS.md).
-
-## Privacy
-JOYRYX keeps everything on your PC. API keys you enter (Steam Web API, SteamGridDB) are stored only in your own app-data folder, never in this repository. Online lookups use public or your own authorised APIs.
-
-## Status
-Feature status by requirement: [docs/joyryx-expansion-status.md](docs/joyryx-expansion-status.md).
+- Build the installer the release uses: `bash installer/build.sh` (see the comments in the script for what it needs). The output goes in `dist/installer/`.
+- Themes and plugins: [addons-templates/DEVELOPERS.md](addons-templates/DEVELOPERS.md).
+- Feature status: [docs/joyryx-expansion-status.md](docs/joyryx-expansion-status.md).
+- Optional: copy `config.example.json` to `config.json` for start-up defaults. `config.json` is never committed.
 
 ## License
 JOYRYX is free software under the GNU General Public License v3 (see `LICENSE`). The built-in emulator is [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) (GPL v3) with libretro cores; see `emulator/SOURCES.md` for each core and its license. Some cores are for non-commercial use only. JOYRYX does not include or download any games or BIOS files.

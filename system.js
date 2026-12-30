@@ -60,7 +60,7 @@ while ($true) {
 // { pad, buttons, lx, ly, rx, ry (-32..32, up is positive y), lt, rt (0..255), connected }
 // onJoy (optional) gets other controllers' buttons: { joy, buttons (bit mask, -1 when unplugged), pov, axes [x, y, z, r, u] each 0..31, 16 = middle }
 function startGuideWatcher(onGuide, onStatus, onPad, onJoy) {
-  let child, stopped = false, lastGuide = {};
+  let child, stopped = false, lastGuide = {}, lastCombo = {};
   const start = () => {
     if (stopped) return;
     const enc = Buffer.from(XINPUT_SCRIPT, 'utf16le').toString('base64');
@@ -76,10 +76,13 @@ function startGuideWatcher(onGuide, onStatus, onPad, onJoy) {
         if (jm) { if (onJoy) onJoy({ joy: +jm[1], buttons: +jm[2], pov: +jm[3], axes: jm[4] != null ? [+jm[4], +jm[5], +jm[6], +jm[7], +jm[8]] : null }); continue; }
         const m = line.match(/^(\d) (\d+) (-?\d+) (-?\d+) (-?\d+) (-?\d+) (\d+) (\d+) (\d)$/);
         if (!m) continue;
-        const pad = m[1], guide = (parseInt(m[2], 10) & 0x0400) !== 0;
-        if (onPad) onPad({ pad: +pad, buttons: parseInt(m[2], 10), lx: +m[3], ly: +m[4], rx: +m[5], ry: +m[6], lt: +m[7], rt: +m[8], connected: m[9] === '1' });
-        if (guide && !lastGuide[pad]) onGuide();
-        lastGuide[pad] = guide;
+        const pad = m[1], bits = parseInt(m[2], 10), guide = (bits & 0x0400) !== 0, combo = guide && (bits & 0x1000) !== 0;
+        if (onPad) onPad({ pad: +pad, buttons: bits, lx: +m[3], ly: +m[4], rx: +m[5], ry: +m[6], lt: +m[7], rt: +m[8], connected: m[9] === '1' });
+        // The Xbox button + A (the bottom button) opens the JOYRYX overlay. The Xbox button alone is only used
+        // by the retro player, so it never clashes with the Windows Game Bar or Steam.
+        if (guide && !lastGuide[pad]) onGuide('home');
+        if (combo && !lastCombo[pad]) onGuide('combo');
+        lastGuide[pad] = guide; lastCombo[pad] = combo;
       }
     });
     child.on('exit', () => { onStatus(false); if (!stopped) setTimeout(start, 5000); });

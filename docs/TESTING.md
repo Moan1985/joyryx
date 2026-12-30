@@ -4,7 +4,7 @@ Thanks for helping! This build is a beta, so things will break. That's what test
 
 ## Install
 1. Download the latest `JOYRYX-Setup-….exe` from the Releases page.
-2. If Windows shows **"Windows protected your PC"**, choose **More info → Run anyway**. (The app isn't code-signed yet.)
+2. Your browser or Windows may warn you because JOYRYX isn't code-signed yet. The [README](../README.md#what-windows-will-say-and-what-to-press) walks through each message and what to press.
 3. Start JOYRYX from the Start menu or the desktop shortcut.
 
 ## Good to know before you start
@@ -15,8 +15,10 @@ Thanks for helping! This build is a beta, so things will break. That's what test
 
 ## What to try
 - On first launch, the welcome tour should start after the intro. Try going through it, and try skipping it. Does **Settings › About › Welcome tour** play it again?
-- Connect your controller. Does it move around Home? Does the Guide (Xbox/Home) button open the Guide, even over a game?
+- Connect your controller. Does it move around Home? Does Home + the bottom button (PS + ✕, Xbox + A) open the Guide, even over a game? Close it again: are you back on the same screen?
 - Launch and close games from each launcher you have.
+- In any list or menu, press Up on the first item: does it jump to the last? Down on the last: back to the top?
+- Try **Settings › About › Check for updates**.
 - Press LB / RB to visit every page: Discover, Playroom, My Journey, Command, Workshop, Arcade, Social Hub.
 - Try Gaming Session, the roulette, a tournament, Dashboard Studio and a theme.
 - If you have a TV, try it there.

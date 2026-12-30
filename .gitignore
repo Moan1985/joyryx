@@ -23,3 +23,7 @@ launcher-icons/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# ScreenScraper developer login for this app (private, never upload)
+services.json
+services-cache.json

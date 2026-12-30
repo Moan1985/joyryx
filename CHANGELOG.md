@@ -13,9 +13,32 @@
 - **Save states page** listing every retro save, ready to resume.
 - If you already use RetroArch, you can still pick it per console in Retro settings. GameCube, Dreamcast and PSP need RetroArch.
 
+- **Connections** in Settings: RetroAchievements, ScreenScraper, IGDB + Twitch and IsThereAnyDeal. Each one can be added from your phone (scan a code, paste), by signing in on the PC, or by typing with the controller.
+- **RetroAchievements**: badges on your retro games, an Achievements view in the Arcade, a game's achievements on its page and in the retro pause menu, and a recap of what you unlocked when you finish playing. Games are matched by ROM hash, then by name.
+- **Attract mode**: rest on a retro game and its video, logo and story play beside the console's games (ScreenScraper).
+- **Deals across every store** (CheapShark): best deals, under $5, biggest discounts, big games, just added, and your Steam wishlist on sale. Every store's price for a game and its lowest ever; with an IsThereAnyDeal key, prices in your own currency.
+- **Media & Live** tab on every game page: about the game, trailers, screenshots in a full-screen gallery, and who's streaming it on Twitch right now.
+- **Home trailers**: rest on a game and its trailer (or a slow screenshot slideshow) fades in behind it. It can be switched off in Settings.
+
+- **A new look for the Store**: a living JOYRYX backdrop (your own game covers drifting on a tilted wall, an ember grid floor, floating controller symbols and the JOYRYX slash), and real art on every tile: your games from each launcher, the games actually on sale, and a shine across the one you're on.
+- **Deals open the store's own page**, never the deal site's "verify you are human" check: Steam deals open the game's Steam page, other stores open straight to the game (or the store's search for it), and anything else opens in your normal web browser.
+- **Deal art is always whole.** Every deal picture is fitted in full (never cropped or stretched) over a soft blur of itself, broken pictures fall back to the store's own thumbnail, and the grid scrolls a whole row at a time.
+- **Open in your web browser.** In JOYRYX's browser, View opens the page in your normal web browser, and a notice says so when a site blocks built-in browsers.
+
 ### Changed
 - JOYRYX is now licensed under the **GNU GPL v3** (see LICENSE), because the built-in emulator (EmulatorJS) is GPL v3. Some of the emulator cores are for non-commercial use only, so JOYRYX stays free. Credits and sources are in `emulator/SOURCES.md`.
 - The Home dock tile "Emulators" is now **Retro**.
+- **One official logo everywhere.** The approved JOYRYX logo (the symbol and the JOYRYX wordmark with the orange slash across the X) is now used throughout: the boot screen, a new startup video, the welcome tour, the rest screen, the Arcade page, the retro player and the new animated installer.
+- **New animated installer and uninstaller** for Windows, with controller support.
+- **Open the Guide the same way on every controller:** hold the middle button and press the bottom button. PS + ✕ on PlayStation, Xbox button + A on Xbox, Home + B on Nintendo-style controllers. It works in games too, and the middle button alone no longer clashes with Steam or the Windows Game Bar. (In a retro game, the middle button alone still opens the pause menu.)
+- **Menus wrap round.** In every list and menu, Up on the first item jumps to the last and Down on the last jumps back to the first, on pages, the dashboard, the Library, Store, Deals, Settings and the Guide.
+- **Updates from inside JOYRYX.** JOYRYX checks GitHub for a new version, asks first, downloads and checks it, then updates itself in the same folder and reopens. Settings › About › Check for updates does it any time.
+- **The Guide keeps your place.** Opening and closing the Guide from the Store, Downloads, Deals, Settings, a game page or any other screen brings you back to that screen, right where you were, instead of the dashboard.
+- **Adding a SteamGridDB or Steam Web API key works fully by controller.** A new screen offers three ways: scan a code and paste the key on your phone (easiest), sign in on the PC, or type it with the on-screen keyboard. The SteamGridDB art picker's "Add key" button works with the controller too.
+- **Missing game art is filled in for you, once.** The first time a SteamGridDB key is connected, JOYRYX looks for games with a missing cover, banner or logo and adds art from SteamGridDB, just that one time. Art that's already there isn't touched, and after that all art changes are yours to make.
+- **Home › Launchers:** the selected launcher tile is never cut off at the top any more. The row has room above and below for the tile to lift and glow, on every screen size from 720p to 4K.
+- **Smoother installer with new sounds.** The animated installer now draws its pictures once and reuses them, waits for the screen's refresh before showing each frame, and gets the processor ahead of the file copying, so the animation stays smooth. New original sounds: a deep power-up, low button clicks, a servo-like engage when the install starts, and a resolved chord with a glassy shimmer at the end.
+- **The web browser goes by button position on every controller:** left stick moves the pointer, right stick scrolls, the bottom button selects and the right button goes back.
 
 ## 0.2.4 – Live download progress
 

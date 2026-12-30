@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('JXR', {
   saveState: (slot, data, png) => ipcRenderer.invoke('retro:saveState', slot, data, png),
   loadState: (slot) => ipcRenderer.invoke('retro:loadState', slot),
   states: () => ipcRenderer.invoke('retro:states'),
+  ach: () => ipcRenderer.invoke('retro:ach'),
   setSettings: (patch, perSystem) => ipcRenderer.invoke('retro:setSettingsFromPlayer', patch, perSystem),
   quit: () => ipcRenderer.send('retro:quitNow'),
   onMenu: (fn) => ipcRenderer.on('retro:menu', () => fn()),

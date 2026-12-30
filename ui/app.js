@@ -4,13 +4,15 @@
   'use strict';
   const R = window.rally; // internal bridge name, kept from before the rename (see brand.js)
   // Official JOYRYX artwork, in one place. Use these files; never type the logo as text.
-  const BRAND = { name: 'JOYRYX', prose: 'Joyryx', logo: 'brand/joyryx-horizontal-solar-ember.svg', logoMono: 'brand/joyryx-horizontal-white.svg', symbol: 'brand/joyryx-symbol-warm-white.svg', symbolMono: 'brand/joyryx-symbol-white.svg', boot: 'brand/joyryx-boot-4k.svg', video: 'brand/joyryx-startup-1080p.mp4' };
+  const BRAND = { name: 'JOYRYX', prose: 'Joyryx', logo: 'brand/joyryx-horizontal-solar-ember.svg', logoMono: 'brand/joyryx-horizontal-solar-ember.svg', symbol: 'brand/joyryx-symbol-warm-white.svg', symbolMono: 'brand/joyryx-symbol-white.svg', boot: 'brand/joyryx-boot-4k.svg', video: 'brand/joyryx-startup-1080p.mp4' };
   const reducedMotion = () => !!(P.calm || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // lists and menus wrap round: up on the first item goes to the last, down on the last goes to the first
+  const wrap = (i, d, n) => (n > 0 ? (((i + d) % n) + n) % n : 0);
 
   // ---------- constants ----------
   const LAUNCHERS = { all: { t: 'All', c: '#EEF1F6' }, steam: { t: 'Steam', c: '#5AA9F0' }, epic: { t: 'Epic', c: '#D6D9DE' }, gog: { t: 'GOG', c: '#B98CFF' }, ubi: { t: 'Ubisoft', c: '#7C9BFF' }, ea: { t: 'EA app', c: '#FF6B6B' }, bnet: { t: 'Battle.net', c: '#38C3FF' }, xbox: { t: 'Xbox', c: '#3FB950' }, own: { t: 'Not installed', c: '#8C97A5' }, emu: { t: 'Emulators', c: '#FF6BD6' }, plugin: { t: 'From plugins', c: '#FFD166' } };
@@ -308,6 +310,7 @@
     $('detBtn').addEventListener('click', () => { if (busy()) return; const gg = sel(); if (gg) openDetail(gg); });
     $('side').classList.toggle('on', hf === 2);
     if ($('endBtn')) $('endBtn').addEventListener('click', () => press('x'));
+    if (window.JXS) JXS.heroSelect(g);
   }
 
   function heroPlayLabel(g) {
@@ -521,7 +524,7 @@
     if (ov && !(ov.type === 'detail' && (S.panel || S.sheet))) {
       const m = {
         launch: [['b', 'Hide']], confirm: [['a', 'Confirm'], ['b', 'Cancel']], setup: [],
-        wheel: [['▲▼', 'Move'], ['a', 'Select']].concat(S.running ? [['x', 'End game']] : []).concat([['b', S.resume ? 'Back to game page' : 'Close']]),
+        wheel: [['▲▼', 'Move'], ['a', 'Select']].concat(S.running ? [['x', 'End game']] : []).concat([['b', S.resume ? (S.resume.type === 'detail' ? 'Back to game page' : 'Back') : 'Close']]),
         settings: [['▲▼', 'Move'], ['LB/RB', 'Section'], ['a', 'Select'], ['b', 'Back']],
         accounts: [['▲▼', 'Move'], ['a', 'Sign in on the web'], ['x', 'Open the app'], ['b', 'Close']],
         art: [['◀▶▲▼', 'Browse'], ['LB/RB', 'Type'], ['a', 'Use'], ['x', 'Restore original'], ['b', 'Back']],
@@ -539,7 +542,7 @@
         notask: [['a', 'Write a note'], ['b', 'Not now'], ['x', 'Don\'t ask again']],
         states: [['◀▶▲▼', 'Browse'], ['a', 'Resume'], ['x', 'Recycle'], ['y', 'Open folder'], ['b', 'Back']],
         bios: [['▲▼', 'Move'], ['a', 'Open BIOS folder'], ['b', 'Back']],
-        layouts: [['▲▼', 'Move'], ['◀▶', 'Button layout'], ['x', 'Screen filter'], ['b', 'Back']], rest: [], intro: [['a', 'Skip']],
+        layouts: [['▲▼', 'Move'], ['◀▶', 'Button layout'], ['x', 'Screen filter'], ['b', 'Back']], keyadd: [['▲▼', 'Move'], ['a', 'Choose'], ['b', 'Back']], rest: [], intro: [['a', 'Skip']],
         detail: detHints(), textin: [['◀▶▲▼', 'Keys'], ['a', 'Type'], ['y', 'Delete'], ['Menu', 'Save'], ['b', 'Cancel']], combo: [['Hold', 'Your buttons'], ['b', 'Tap to cancel']],
         store: [['◀▶▲▼', 'Move'], ['a', 'Open'], ['b', 'Back']], downloads: [['▲▼', 'Move'], ['a', 'Play / details'], ['x', 'Steam downloads'], ['b', 'Back']],
         browser: S.br.kb ? [['◀▶▲▼', 'Keys'], ['a', 'Type'], ['y', 'Delete'], ['LB', 'Shift'], ['Menu', 'Enter'], ['b', 'Hide keyboard']] : [['L stick', 'Cursor'], ['R stick', 'Scroll'], ['a', 'Click'], ['x', 'Keyboard'], ['b', 'Back'], ['Menu', 'Close']],
@@ -572,7 +575,7 @@
     return h;
   }
   function renderHints() {
-    const h = ['<span class="hints-left">' + (S.padName ? 'Controller connected' + (S.info.guide ? ' · Guide button works' : '') : 'Connect a controller, or use arrows, Enter and Esc') + '</span>'];
+    const h = ['<span class="hints-left">' + (S.padName ? 'Controller connected · ' + overlayComboText() + ' opens the Guide' : 'Connect a controller, or use arrows, Enter and Esc') + '</span>'];
     hintPairs().forEach(([k, t]) => {
       const isG = ['a', 'b', 'x', 'y'].includes(k);
       h.push('<span class="hint' + (hitKey === k ? ' hit' : '') + '">' + (isG ? glyph(k) : '<span class="k">' + esc(k) + '</span>') + esc(t) + '</span>');
@@ -593,13 +596,16 @@
   function renderAll() { renderPills(); renderShelf(); renderDlChip(); renderSide(); renderTopRight(); renderPanel(); renderSheet(); renderOverlay(); renderEmpty(); }
 
   // ---------- overlays ----------
-  // S.resume: the game page that was open when the Guide came up. Closing the Guide, or anything
-  // opened from it, goes back to that page instead of the dashboard.
-  function openOv(o) { if (AD.showing && o.type !== 'plugin') plHide(); if (o.type === 'detail' && S.resume) S.resume = o; S.ov = o; renderOverlay(); }
+  // S.resume: the screen that was open when the Guide came up (a game page, the Store, Downloads, Deals,
+  // Settings…). Closing the Guide, or anything opened from it, goes back to that screen, never the dashboard.
+  // Short-lived screens (questions, the keyboard, the intro) aren't remembered.
+  const NO_RESUME = ['wheel', 'intro', 'rest', 'setup', 'input', 'countdown', 'keyfound', 'learn', 'confirm', 'textin', 'combo', 'plugin', 'browser', 'launch', 'pass', 'pwr'];
+  const resumable = (o) => !!(o && !NO_RESUME.includes(o.type) && OVERLAYS[o.type]);
+  function openOv(o) { if (AD.showing && o.type !== 'plugin') plHide(); if (S.resume && o.type === S.resume.type) S.resume = o; S.ov = o; renderOverlay(); }
   function closeOv() {
     const was = S.ov; S.ov = null;
     if (was && was.type === 'plugin') plHide();
-    if (was && was.type === 'detail') S.resume = null;
+    if (was && (was === S.resume || (S.resume && was.type === S.resume.type))) S.resume = null;
     else if (S.resume) { S.ov = S.resume; S.ov.anim = false; }
     renderOverlay(); if (!S.ov) backToGameIfDone();
   }
@@ -614,7 +620,8 @@
     }, 120);
   }
 
-  function renderOverlay() {
+  function renderOverlay() { renderOverlayNow(); try { syncStoreBg(); } catch (e) {} }
+  function renderOverlayNow() {
     layerSync();
     const el = $('overlay'), o = S.ov;
     el.classList.remove('dim');
@@ -632,7 +639,11 @@
     el.classList.toggle('guideOv', o.type === 'wheel');
     el.dataset.type = o.type;
     // the Guide over a game page: keep the page visible behind it
-    const under = o.type === 'wheel' && S.resume && S.resume.type === 'detail' ? '<div class="ovUnder" aria-hidden="true">' + detRender(Object.assign({}, S.resume, { anim: false, zone: 'none' })) + '</div>' : '';
+    let under = '';
+    if (o.type === 'wheel' && S.resume) {
+      if (S.resume.type === 'detail') under = '<div class="ovUnder" aria-hidden="true">' + detRender(Object.assign({}, S.resume, { anim: false, zone: 'none' })) + '</div>';
+      else { try { const R0 = OVERLAYS[S.resume.type]; if (R0 && R0.render) under = '<div class="ovUnder" aria-hidden="true">' + String(R0.render(Object.assign({}, S.resume, { anim: false }), document.createElement('div')) || '').replace(/\sid="[^"]*"/g, '') + '</div>'; } catch (e) { under = ''; } }
+    }
     el.innerHTML = under + (fn ? fn(o, el) : '');
     if (under) { const lg = el.querySelector('.ovUnder .dlogo'); if (lg) { const swap = () => { lg.remove(); const h = el.querySelector('.ovUnder .dtitle'); if (h) h.hidden = false; }; if (lg.complete && !lg.naturalWidth) swap(); else lg.addEventListener('error', swap); } }
     scrolls.forEach(([c, t, l]) => { const n = c && el.getElementsByClassName(String(c).split(' ')[0])[0]; if (n) { n.scrollTop = t; n.scrollLeft = l; } });
@@ -685,7 +696,7 @@
     },
     wheel: {
       render(o) {
-        const ctx = S.running ? byId(S.running.id).title.toUpperCase() + ' · ' + clock(Date.now() - S.running.start) : (S.resume && detGame(S.resume) ? detGame(S.resume).title.toUpperCase() : (S.view === 'lib' ? 'LIBRARY' : 'HOME'));
+        const ctx = S.running ? byId(S.running.id).title.toUpperCase() + ' · ' + clock(Date.now() - S.running.start) : (S.resume && S.resume.type === 'detail' && detGame(S.resume) ? detGame(S.resume).title.toUpperCase() : S.resume ? String(({ store: 'Store', downloads: 'Downloads', deals: 'Deals', deal: 'Prices', settings: 'Settings', fr: 'Friends', accounts: 'Accounts', files: 'Files', cc: 'Control Center', addons: 'Themes & plugins', video: 'Video', gallery: 'Screenshots' })[S.resume.type] || S.resume.title || 'Joyryx').toUpperCase() : (S.view === 'lib' ? 'LIBRARY' : 'HOME'));
         const who = (S.info.steam && S.info.steam.name) || S.info.user || 'Player';
         let np = '';
         if (S.running) {
@@ -708,7 +719,7 @@
       },
       press(k) {
         const o = S.ov;
-        if (k === 'up' || k === 'down') { const n = clamp(o.i + (k === 'up' ? -1 : 1), 0, guideItems().length - 1); if (n !== o.i) { o.i = n; sfx('move'); renderOverlay(); } }
+        if (k === 'up' || k === 'down') { const n = wrap(o.i, k === 'up' ? -1 : 1, guideItems().length); if (n !== o.i) { o.i = n; sfx('move'); renderOverlay(); } }
         if (k === 'a') wheelSelect(o.i);
         if (k === 'x' && S.running) { closeOv(); askEnd(); }
         if (k === 'b' || k === 'view' || k === 'guide') closeWheel();
@@ -719,16 +730,21 @@
         const rows = storeRows();
         const sec = rows.map((r, ri) => '<div class="srowLbl' + (ri === o.row ? ' on' : '') + '"><i></i>' + esc(r.t) + '</div><div class="stiles">' + r.items.map((it, i) => {
           const on = ri === o.row && i === o.col;
-          return '<button class="stile' + (on ? ' on' : '') + '" data-r="' + ri + '" data-i="' + i + '" style="--lc:' + it.c + '66;background:radial-gradient(circle at 85% 15%, ' + it.c + '40 0, transparent 55%), linear-gradient(150deg, ' + it.c + '2a, #150E15 75%)">' +
+          return '<button class="stile sx' + (on ? ' on' : '') + '" data-r="' + ri + '" data-i="' + i + '" style="--lc:' + it.c + '66;--c:' + it.c + ';background:radial-gradient(circle at 85% 15%, ' + it.c + '40 0, transparent 55%), linear-gradient(150deg, ' + it.c + '2a, #150E15c0 75%)">' +
+            storeTileArt(it, ri) + '<span class="sShine"></span>' +
             '<span class="mono" style="background:' + it.c + '">' + (it.icon ? svg(it.icon) : esc(it.mono)) + '</span><span class="nm"><b>' + esc(it.t) + '</b><span>' + esc(it.sub) + '</span></span>' +
             (it.pct != null ? '<span class="dkbar"><i style="width:' + it.pct + '%"></i></span>' : '') + '</button>';
         }).join('') + '</div>').join('');
-        return '<div class="screen hub"><div class="hubHead"><div><h2>Store</h2><p>Shop, buy and download without leaving Joyryx. Stores open in Joyryx\'s own browser: the left stick moves the cursor, A clicks, X opens the keyboard. You sign in and pay on each store\'s own page; Joyryx never sees your passwords or card details.</p></div></div>' + sec + '</div>';
+        return '<div class="screen hub storeHub"><div class="hubHead"><div><span class="stKick"><img src="' + esc(BRAND.logoMono) + '" alt="JOYRYX"><i></i>STORE</span><h2>Store</h2><p>Shop, buy and download without leaving Joyryx. Stores open in Joyryx\'s own browser: the left stick moves the cursor, A clicks, X opens the keyboard. You sign in and pay on each store\'s own page; Joyryx never sees your passwords or card details.</p></div></div>' + sec + '</div>';
       },
-      after(o, el) { el.querySelectorAll('.stile').forEach((b) => b.addEventListener('click', () => { o.row = +b.getAttribute('data-r'); o.col = +b.getAttribute('data-i'); storeAct(o); })); },
+      after(o, el) {
+        el.querySelectorAll('.stile').forEach((b) => b.addEventListener('click', () => { o.row = +b.getAttribute('data-r'); o.col = +b.getAttribute('data-i'); storeAct(o); }));
+        storeArtFetch();
+        const on = el.querySelector('.stile.on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      },
       press(k) {
         const o = S.ov, rows = storeRows();
-        if (k === 'up' || k === 'down') { const r = clamp(o.row + (k === 'up' ? -1 : 1), 0, rows.length - 1); if (r !== o.row) { o.row = r; o.col = Math.min(o.col, rows[r].items.length - 1); sfx('move'); renderOverlay(); } }
+        if (k === 'up' || k === 'down') { const r = wrap(o.row, k === 'up' ? -1 : 1, rows.length); if (r !== o.row) { o.row = r; o.col = Math.min(o.col, rows[r].items.length - 1); sfx('move'); renderOverlay(); } }
         if (k === 'left' || k === 'right') { o.col = clamp(o.col + (k === 'left' ? -1 : 1), 0, rows[o.row].items.length - 1); sfx('move'); renderOverlay(); }
         if (k === 'a') storeAct(o);
         if (k === 'b') { closeOv(); sfx('back'); }
@@ -749,7 +765,7 @@
       },
       press(k) {
         const o = S.ov, n = S.dl.length;
-        if (k === 'up' || k === 'down') { o.row = clamp(o.row + (k === 'up' ? -1 : 1), 0, Math.max(0, n - 1)); sfx('move'); renderOverlay(); }
+        if (k === 'up' || k === 'down') { o.row = wrap(o.row, k === 'up' ? -1 : 1, n); sfx('move'); renderOverlay(); }
         if (k === 'a' && S.dl[o.row]) { const d = S.dl[o.row], g = S.games.find((x) => x.id === d.id); if (d.status === 'Ready to play' && g) { closeOv(); tryPlay(g); } else toast(d.name + ': ' + d.status + ' · ' + d.pct + '%'); }
         if (k === 'x') { R.open('steam://open/downloads'); toast('Opening Steam downloads'); }
         if (k === 'b') { closeOv(); if (o.back) o.back(); }
@@ -759,7 +775,8 @@
       render(o) {
         const b = S.br, kb = !!b.kb;
         return '<div class="screen brw' + (kb ? ' kbon' : '') + '"><div class="bbar"><span class="bmark">' + svg('M4 18L12 4l8 14M8 12h8') + '</span><div class="btit"><b>' + esc(b.title || o.title || 'Loading…') + '</b><span>' + (b.loading ? '<i class="bspin"></i>' : '🔒 ') + esc(b.host || '') + '</span></div>' +
-          '<div class="bkeys"><span>' + glyph('a') + 'Click</span><span>' + glyph('x') + 'Keyboard</span><span><span class="k">LB/RB</span>Back/Fwd</span><span><span class="k">LT/RT</span>Zoom</span><span>' + glyph('b') + 'Back</span><span><span class="k">Menu</span>Close</span></div></div>' +
+          '<div class="bkeys"><span>' + glyph('a') + 'Click</span><span>' + glyph('x') + 'Keyboard</span><span><span class="k">LB/RB</span>Back/Fwd</span><span><span class="k">LT/RT</span>Zoom</span><span>' + glyph('b') + 'Back</span><span><span class="k">View</span>Open in web browser</span><span><span class="k">Menu</span>Close</span></div></div>' +
+          (b.blocked ? '<div class="bblock">' + svg('M12 3l9 16H3zM12 10v4M12 17v.5') + '<span><b>This site won\'t open inside JOYRYX</b>Some stores block built-in browsers with a security check. Press <span class="k">View</span> to open this page in your normal web browser.</span></div>' : '') +
           '<div class="bview" id="bview"></div>' + (kb ? kbHtml() : '') + '</div>';
       },
       after(o, el) {
@@ -767,7 +784,8 @@
         el.querySelectorAll('.kk').forEach((k) => k.addEventListener('click', () => { S.kb.row = +k.getAttribute('data-r'); S.kb.col = +k.getAttribute('data-c'); kbPress('a'); }));
       },
       press(k) {
-        if (k === 'guide' || k === 'view' && !S.br.kb) { closeBrowser(); return; }
+        if (k === 'guide') { closeBrowser(); return; }
+        if (k === 'view' && !S.br.kb) { if (S.br.src !== 'xinput') R.browserNav('external'); return; }
         if (S.br.kb && S.br.src !== 'xinput') kbPress(k);
         if (!S.br.kb && S.br.src !== 'xinput' && k === 'menu') closeBrowser();
       }
@@ -784,11 +802,36 @@
         if (k === 'a') {
           R.setSettings(o.kind === 'sgdb' ? { steamGridDbKey: o.key } : { steamApiKey: o.key }).then((cfg) => {
             S.cfg = cfg; toast('Key saved · you can close the browser with Menu');
+            if (o.kind === 'sgdb') setTimeout(() => sgdbFillMissing(), 2200);
             if (o.kind === 'steam') { S.fr.list = null; loadFriends(true); loadOwned(); }
           });
           returnToBrowser(o);
         }
         if (k === 'b') returnToBrowser(o);
+      }
+    },
+    keyadd: {
+      render(o) {
+        const sv = SERVICES[o.kind], name = sv.name;
+        if (o.saved) return '<div class="dialog keyAdd"><span class="label live"><i></i>' + esc(name.toUpperCase()) + '</span><h2>' + (o.saved === 'off' ? 'Disconnected' : 'Connected') + '</h2><p>' + esc(o.saved === 'off' ? name + ' is off. Connect it again any time in Settings › Connections.' : (o.who ? 'Signed in as ' + o.who + '. ' : '') + sv.done) + '</p></div>';
+        const ways = keyWays(o);
+        const r = PC.remote, phone = ways[o.row] && ways[o.row].phone;
+        const side = phone ? (r && r.on && r.url ? '<div class="kaQr">' + qrSvg(r.url + '#key-' + o.kind) + '<b>Scan with your phone</b><span>The page that opens has a button to ' + esc(name) + ' and ' + (sv.fields.length > 1 ? 'boxes' : 'a box') + ' to paste into.</span></div>'
+          : '<div class="kaQr off">' + (o.starting ? '<div class="spinner"></div><b>Turning on the phone remote…</b>' : (r && r.error ? '<b>' + esc(r.error) + '</b>' : '<b>Press ' + glyph('a') + ' to show the code</b><span>It turns on the phone remote. Your phone needs to be on the same Wi-Fi as this PC.</span>')) + '</div>')
+          : '<div class="kaQr tip"><b>' + esc(ways[o.row].t) + '</b><span>' + esc(ways[o.row].tip) + '</span>' + (sv.steps && ways[o.row].id === 'pc' ? '<ol class="kaSteps">' + sv.steps.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '') + '</div>';
+        return '<div class="screen dimmed" style="background:rgba(4,6,10,.9)"><div class="keyAdd2"><div class="kaMain"><span class="label live"><i></i>' + esc(name.toUpperCase()) + '</span><h2>' + (o.have ? esc(name) + ' is connected' : 'Connect ' + esc(name)) + '</h2>' +
+          '<p>' + esc(sv.what) + (o.have ? '' : ' Pick how you want to add it.') + '</p>' +
+          '<div class="srows">' + ways.map((w, i) => '<button class="trow' + (i === o.row ? ' on' : '') + '" data-i="' + i + '"><span class="tt"><b>' + esc(w.t) + (w.phone && !o.have ? ' <em class="kaBest">EASIEST</em>' : '') + '</b><span>' + esc(w.d) + '</span></span></button>').join('') + '</div>' +
+          (o.note ? '<p class="kaHave">' + esc(o.note) + '</p>' : '') + '</div>' + side + '</div></div>';
+      },
+      after(o, el) { el.querySelectorAll('.trow').forEach((b) => b.addEventListener('click', () => { o.row = +b.getAttribute('data-i'); renderOverlay(); press('a'); })); },
+      press(k) {
+        const o = S.ov;
+        if (o.saved) return;
+        const ways = keyWays(o);
+        if (k === 'up' || k === 'down') { o.row = wrap(o.row, k === 'up' ? -1 : 1, ways.length); sfx('move'); renderOverlay(); if (ways[o.row].phone) keyPhoneOn(o); return; }
+        if (k === 'a') { sfx('ok'); ways[o.row].run(); return; }
+        if (k === 'b') { sfx('back'); closeOv(); if (o.back) o.back(); }
       }
     },
     keyhelp: {
@@ -818,7 +861,7 @@
       after(o, el) { el.querySelectorAll('.trow').forEach((b) => b.addEventListener('click', () => { o.row = +b.getAttribute('data-i'); press('a'); })); },
       press(k) {
         const o = S.ov, opts = raOptions();
-        if (k === 'up' || k === 'down') { o.row = clamp(o.row + (k === 'up' ? -1 : 1), 0, opts.length - 1); sfx('move'); renderOverlay(); }
+        if (k === 'up' || k === 'down') { o.row = wrap(o.row, k === 'up' ? -1 : 1, opts.length); sfx('move'); renderOverlay(); }
         if (k === 'a') opts[o.row].run();
         if (k === 'b') closeOv();
       }
@@ -840,7 +883,7 @@
       },
       press(k) {
         const o = S.ov, items = o.items || [];
-        if (k === 'up' || k === 'down') { o.row = clamp(o.row + (k === 'up' ? -1 : 1), 0, Math.max(0, items.length - 1)); sfx('move'); renderOverlay(); }
+        if (k === 'up' || k === 'down') { o.row = wrap(o.row, k === 'up' ? -1 : 1, items.length); sfx('move'); renderOverlay(); }
         if (k === 'a' && items[o.row]) { sfx('ok'); R.emuList(items[o.row].path).then((d) => { if (S.ov !== o) return; o.data = d; o.row = 0; renderOverlay(); }); }
         if (k === 'y' && o.data && o.data.path) { const dir = o.data.path; closeOv(); o.onPick(dir); }
         if (k === 'b') closeOv();
@@ -852,7 +895,8 @@
         el.querySelectorAll('[data-art]').forEach((b) => b.addEventListener('click', () => { const g = detGame(o), t = o.tab; openArt(g, b.getAttribute('data-art'), () => openDetail(byId(g.id), t)); }));
         const lg = el.querySelector('.dlogo');
         if (lg) { const swap = () => { lg.remove(); const h = el.querySelector('.dtitle'); if (h) h.hidden = false; }; if (lg.complete && !lg.naturalWidth) swap(); else lg.addEventListener('error', swap); }
-        el.querySelectorAll('.dtab').forEach((b) => b.addEventListener('click', () => { o.tab = +b.getAttribute('data-tab'); o.zone = 'nav'; o.r = 0; o.c = 0; o.anim = true; const g = detGame(o); if (o.tab === 5) detAch(o, g); if (o.tab === 3 || o.tab === 2) detSys(o); if (o.tab === 3) detStats(o); renderOverlay(); }));
+        if (o.tab === 6) { const dm = el.querySelector('.dmain'), f = el.querySelector('.mediaTab .on'); if (dm && (!f || o.r === 0)) dm.scrollTop = 0; else if (dm && f) { const r = f.getBoundingClientRect(), d = dm.getBoundingClientRect(); if (r.bottom > d.bottom - 8) dm.scrollTop += r.bottom - d.bottom + 24; else if (r.top < d.top) dm.scrollTop -= d.top - r.top + 24; } }
+        el.querySelectorAll('.dtab').forEach((b) => b.addEventListener('click', () => { o.tab = +b.getAttribute('data-tab'); o.zone = 'nav'; o.r = 0; o.c = 0; o.anim = true; const g = detGame(o); if (o.tab === 5) detAch(o, g); if (o.tab === 6) detMedia(o, g); if (o.tab === 3 || o.tab === 2) detSys(o); if (o.tab === 3) detStats(o); renderOverlay(); }));
         el.querySelectorAll('[data-ctl]').forEach((b) => b.addEventListener('click', () => {
           const rows = detRows(o), id = b.getAttribute('data-ctl');
           rows.forEach((row, r) => row.forEach((c, ci) => { if (c.id === id) { o.zone = 'main'; o.r = r; o.c = ci; } }));
@@ -863,7 +907,7 @@
     },
     textin: {
       render(o) {
-        return '<div class="screen dimmed" style="background:rgba(4,6,10,.92)"><div class="tin"><h2>' + esc(o.title) + '</h2><p>' + esc(o.sub || '') + '</p><div class="tinBox"><code>' + esc(o.value) + '</code><i class="caret"></i></div></div>' + kbHtml() + '</div>';
+        return '<div class="screen dimmed" style="background:rgba(4,6,10,.92)"><div class="tin"><h2>' + esc(o.title) + '</h2><p>' + esc(o.sub || '') + '</p><div class="tinBox"><code>' + esc(o.secret ? '•'.repeat(o.value.length) : o.value) + '</code><i class="caret"></i></div></div>' + kbHtml() + '</div>';
       },
       after(o, el) { el.querySelectorAll('.kk').forEach((k) => k.addEventListener('click', () => { S.kb.row = +k.getAttribute('data-r'); S.kb.col = +k.getAttribute('data-c'); kbPress('a'); })); },
       press(k) { kbPress(k); }
@@ -887,7 +931,7 @@
       },
       press(k) {
         const o = S.ov, secs = settingsSections(), cur = secs[o.sec], n = cur.rows.length;
-        if (k === 'up' || k === 'down') { const d = k === 'up' ? -1 : 1; if (o.col === 0) { o.sec = clamp(o.sec + d, 0, secs.length - 1); o.row = 0; } else o.row = clamp(o.row + d, 0, n - 1); sfx('move'); renderOverlay(); }
+        if (k === 'up' || k === 'down') { const d = k === 'up' ? -1 : 1; if (o.col === 0) { o.sec = wrap(o.sec, d, secs.length); o.row = 0; } else o.row = wrap(o.row, d, n); sfx('move'); renderOverlay(); }
         if (k === 'right') { o.col = 1; renderOverlay(); }
         if (k === 'left') { o.col = 0; renderOverlay(); }
         if (k === 'lb' || k === 'rb') { o.sec = (o.sec + (k === 'lb' ? secs.length - 1 : 1)) % secs.length; o.row = 0; renderOverlay(); }
@@ -913,7 +957,7 @@
       after(o, el) { el.querySelectorAll('.trow').forEach((b) => b.addEventListener('click', () => { o.row = +b.getAttribute('data-i'); press('a'); })); },
       press(k) {
         const o = S.ov;
-        if (k === 'up' || k === 'down') { o.row = clamp(o.row + (k === 'up' ? -1 : 1), 0, ACCOUNTS.length - 1); sfx('move'); renderOverlay(); }
+        if (k === 'up' || k === 'down') { o.row = wrap(o.row, k === 'up' ? -1 : 1, ACCOUNTS.length); sfx('move'); renderOverlay(); }
         if (k === 'a') { const a = ACCOUNTS[o.row]; openBrowser(a.login, a.t + ' sign-in', () => openOv({ type: 'accounts', row: o.row, back: o.back })); }
         if (k === 'x') { const a = ACCOUNTS[o.row], found = S.found[a.id]; if ((found && found.installed) || (a.id === 'steam' && S.info.steam)) { R.open(a.open); toast('Opening ' + a.t + '…'); } else openBrowser(a.get, 'Get ' + a.t, () => openOv({ type: 'accounts', row: o.row, back: o.back })); }
         if (k === 'b') { closeOv(); if (o.back) o.back(); }
@@ -939,7 +983,7 @@
         el.querySelectorAll('.aitem').forEach((b) => b.addEventListener('click', () => { const i = +b.getAttribute('data-i'); if (i === o.i) artUse(o); else { o.i = i; renderOverlay(); } }));
         el.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => { o.kind = b.getAttribute('data-k'); o.i = 0; artLoad(o); }));
         const on = el.querySelector('.aitem.on'); if (on) on.scrollIntoView({ block: 'nearest' });
-        const k = el.querySelector('#artKey'); if (k) k.addEventListener('click', () => askKey('sgdb', () => openArt(o.game, o.kind)));
+        const k = el.querySelector('#artKey'); if (k) k.addEventListener('click', () => openKeyAdd('sgdb', () => openArt(o.game, o.kind)));
       },
       press(k) {
         const o = S.ov, n = (o.items || []).length, cols = o.kind === 'hero' ? 3 : o.kind === 'logo' ? 4 : 5;
@@ -949,6 +993,7 @@
         if (k === 'down') o.i = clamp(o.i + cols, 0, n - 1);
         if (k === 'lb' || k === 'rb') { const ks = ['cover', 'hero', 'logo']; o.kind = ks[(ks.indexOf(o.kind) + (k === 'lb' ? 2 : 1)) % 3]; o.i = 0; artLoad(o); return; }
         if (k === 'a' && n) { artUse(o); return; }
+        if ((k === 'a' || k === 'y') && (o.error === 'nokey' || o.error === 'badkey')) { openKeyAdd('sgdb', () => openArt(o.game, o.kind)); return; }
         if (k === 'x') { artRestore(o); return; }
         if (k === 'b') { closeOv(); if (o.back) o.back(); return; }
         if (['left', 'right', 'up', 'down'].includes(k)) { sfx('move'); renderOverlay(); }
@@ -1068,7 +1113,7 @@
     },
     rest: {
       render(o) {
-        return '<div class="rest"><img class="restMark" src="' + BRAND.symbol + '" alt=""><span class="ring"></span><span class="clockBig">' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '</span><p>' + esc(o.text || 'Rest mode') + '</p></div>';
+        return '<div class="rest"><img class="restMark" src="' + BRAND.logo + '" alt="JOYRYX"><span class="ring"></span><span class="clockBig">' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '</span><p>' + esc(o.text || 'Rest mode') + '</p></div>';
       },
       press() {}
     },
@@ -1109,7 +1154,7 @@
 
   // ---------- Guide wheel ----------
   function openWheel(fromAway) {
-    S.resume = S.ov && S.ov.type === 'detail' ? S.ov : (S.ov && S.ov.type === 'wheel' ? S.resume : null);
+    S.resume = resumable(S.ov) ? S.ov : (S.ov && S.ov.type === 'wheel' ? S.resume : null);
     S.panel = null; S.sheet = false; renderPanel(); renderSheet();
     S.wheelFromGame = !!(fromAway && S.running);
     if (S.wheelFromGame) S.overGame = true;
@@ -1816,7 +1861,7 @@
     }
     if (o.menu) {
       const m = o.menu;
-      if (k === 'up' || k === 'down') { m.i = clamp(m.i + (k === 'up' ? -1 : 1), 0, m.items.length - 1); sfx('move'); fmDraw(o); }
+      if (k === 'up' || k === 'down') { m.i = wrap(m.i, k === 'up' ? -1 : 1, m.items.length); sfx('move'); fmDraw(o); }
       if (k === 'a') { const run = m.items[m.i].run; o.menu = null; sfx('ok'); fmDraw(o); run(); }
       if (k === 'b' || k === 'x') { o.menu = null; sfx('back'); fmDraw(o); }
       return;
@@ -1825,13 +1870,13 @@
     if (k === 'lb' || k === 'rb') { if (!o.places.length) return; o.pi = (o.pi + (k === 'lb' ? o.places.length - 1 : 1)) % o.places.length; sfx('move'); fmLoad(o, o.places[o.pi].path); return; }
     if (k === 'menu') { if (S.fclip) fmPaste(o); else { o.sort = { name: 'date', date: 'size', size: 'name' }[o.sort]; toast('Sorted by ' + o.sort); fmLoad(o); } return; }
     if (o.zone === 'rail') {
-      if (k === 'up' || k === 'down') { o.pi = clamp(o.pi + (k === 'up' ? -1 : 1), 0, o.places.length - 1); sfx('move'); fmDraw(o); }
+      if (k === 'up' || k === 'down') { o.pi = wrap(o.pi, k === 'up' ? -1 : 1, o.places.length); sfx('move'); fmDraw(o); }
       if (k === 'a') { sfx('ok'); o.zone = 'list'; fmLoad(o, o.places[o.pi].path); }
       if (k === 'right') { o.zone = 'list'; sfx('move'); fmDraw(o); }
       if (k === 'b') { sfx('back'); fmClose(o); }
       return;
     }
-    if (k === 'up' || k === 'down') { if (!items.length) return; o.i = clamp(o.i + (k === 'up' ? -1 : 1), 0, items.length - 1); sfx('move'); fmDraw(o); return; }
+    if (k === 'up' || k === 'down') { if (!items.length) return; o.i = wrap(o.i, k === 'up' ? -1 : 1, items.length); sfx('move'); fmDraw(o); return; }
     if (k === 'right') { if (!items.length) return; o.i = Math.min(items.length - 1, o.i + 8); sfx('move'); fmDraw(o); return; }
     if (k === 'left') { o.zone = 'rail'; sfx('move'); fmDraw(o); return; }
     if (k === 'b') { if (Object.keys(o.sel).length) { o.sel = {}; sfx('back'); fmDraw(o); return; } if (o.data && o.data.parent && !(o.startDir && o.dir.toLowerCase() === o.startDir.toLowerCase())) { sfx('back'); const from = o.dir; fmLoad(o, o.data.parent, from); } else { sfx('back'); fmClose(o); } return; }
@@ -2091,12 +2136,12 @@
     if (k === 'x') { sfx('ok'); ccLoad(o); toast('Refreshing ' + CC_SECS[o.sec].t); return; }
     if (o.col === 0) {
       if ((k === 'up' || k === 'down') && isGuest()) return;
-      if (k === 'up' || k === 'down') { o.sec = clamp(o.sec + (k === 'up' ? -1 : 1), 0, CC_SECS.length - 1); o.row = 0; sfx('move'); renderOverlay(); ccLoad(o); }
+      if (k === 'up' || k === 'down') { o.sec = wrap(o.sec, k === 'up' ? -1 : 1, CC_SECS.length); o.row = 0; sfx('move'); renderOverlay(); ccLoad(o); }
       if (k === 'right' || k === 'a') { o.col = 1; sfx('move'); renderOverlay(); }
       if (k === 'b') { sfx('back'); closeOv(); }
       return;
     }
-    if (k === 'up' || k === 'down') { o.row = clamp(o.row + (k === 'up' ? -1 : 1), 0, Math.max(0, c.rows.length - 1)); sfx('move'); renderOverlay(); return; }
+    if (k === 'up' || k === 'down') { o.row = wrap(o.row, k === 'up' ? -1 : 1, c.rows.length); sfx('move'); renderOverlay(); return; }
     if (k === 'left' || k === 'right') {
       const d = k === 'left' ? -1 : 1;
       if (r && r.type === 'slider' && r.ro) return;
@@ -2197,6 +2242,7 @@
       return;
     }
     if (ev.t === 'queue') { addQueue(ev.id, ev.by); return; }
+    if (ev.t === 'apikey') { saveService(ev.kind, ev.values || ev.key, true); return; }
     if (ev.t === 'text') {
       const s = String(ev.s || '');
       if (kbTarget) { kbTarget.type(s); if (ev.enter && kbTarget.key) kbTarget.key('Enter'); toast('Typed from your phone'); return; }
@@ -2266,7 +2312,7 @@
   }
   function biosPress(k) {
     const o = S.ov, n = o.data && o.data.list ? o.data.list.length : 0;
-    if (k === 'up' || k === 'down') { o.row = clamp(o.row + (k === 'up' ? -1 : 1), 0, Math.max(0, n - 1)); sfx('move'); renderOverlay(); return; }
+    if (k === 'up' || k === 'down') { o.row = wrap(o.row, k === 'up' ? -1 : 1, n); sfx('move'); renderOverlay(); return; }
     if (k === 'b') { sfx('back'); closeOv(); if (o.back) o.back(); return; }
     if (k === 'a' && o.data && o.data.dir) { sfx('ok'); closeOv(); openFiles({ dir: o.data.dir, title: 'BIOS folder', back: () => openBios(o.back) }); }
   }
@@ -2294,7 +2340,7 @@
       else { o.sh[s.id] = nx; toast(s.t + ': ' + SHADER_NAMES[nx].replace('Screen: ', '') + (nx === 'auto' && r.applied ? ' (' + r.applied + ')' : '')); }
       if (S.ov === o) renderOverlay(); return;
     }
-    if (k === 'up' || k === 'down') { o.row = clamp(o.row + (k === 'up' ? -1 : 1), 0, Math.max(0, sy.length - 1)); sfx('move'); renderOverlay(); return; }
+    if (k === 'up' || k === 'down') { o.row = wrap(o.row, k === 'up' ? -1 : 1, sy.length); sfx('move'); renderOverlay(); return; }
     if (k === 'b') { sfx('back'); closeOv(); if (o.back) o.back(); return; }
     if ((k === 'a' || k === 'left' || k === 'right') && sy[o.row] && o.map) {
       const s = sy[o.row], cur = LAYOUTS.findIndex((l) => l[0] === (o.map[s.id] || 'default')), nx = LAYOUTS[(cur + (k === 'left' ? LAYOUTS.length - 1 : 1)) % LAYOUTS.length];
@@ -2383,7 +2429,7 @@
   }
   function lsetupPress(k) {
     const o = S.ov, rows = lsRows(o);
-    if (k === 'up' || k === 'down') { o.row = clamp(o.row + (k === 'up' ? -1 : 1), 0, rows.length - 1); sfx('move'); renderOverlay(); }
+    if (k === 'up' || k === 'down') { o.row = wrap(o.row, k === 'up' ? -1 : 1, rows.length); sfx('move'); renderOverlay(); }
     if (k === 'a' && rows[o.row]) { sfx('ok'); rows[o.row].run(); }
     if (k === 'b') { sfx('back'); closeOv(); if (o.back) o.back(); }
   }
@@ -2504,7 +2550,7 @@
   }
   function dsetupPress(k) {
     const o = S.ov, rows = dsRows(o);
-    if (k === 'up' || k === 'down') { o.row = clamp(o.row + (k === 'up' ? -1 : 1), 0, rows.length - 1); sfx('move'); renderOverlay(); }
+    if (k === 'up' || k === 'down') { o.row = wrap(o.row, k === 'up' ? -1 : 1, rows.length); sfx('move'); renderOverlay(); }
     if (k === 'a') { sfx('ok'); rows[o.row].run(); }
     if (k === 'b') { sfx('back'); closeOv(); openCC('discord'); }
   }
@@ -2678,7 +2724,7 @@
   }
   function queuePress(k) {
     const o = S.ov, n = S.queue.length;
-    if (k === 'up' || k === 'down') { o.row = clamp(o.row + (k === 'up' ? -1 : 1), 0, Math.max(0, n - 1)); sfx('move'); renderOverlay(); }
+    if (k === 'up' || k === 'down') { o.row = wrap(o.row, k === 'up' ? -1 : 1, n); sfx('move'); renderOverlay(); }
     if (k === 'a' && n) { const q = S.queue.splice(o.row, 1)[0]; pushLists(); sfx('ok'); closeOv(); tryPlay(byId(q.id)); }
     if (k === 'x' && n) { S.queue.splice(o.row, 1); pushLists(); sfx('back'); renderOverlay(); }
     if (k === 'y') { if (!(PC.remote && PC.remote.on)) R.remoteStart().then((r) => { PC.remote = r; renderOverlay(); renderQbar(); }); }
@@ -2787,7 +2833,7 @@
     const cur = (P.art[o.game.id] || {})[o.kind];
     let body;
     const errs = { nokey: 'Browsing SteamGridDB needs a free API key from your SteamGridDB account.', badkey: 'SteamGridDB didn\'t accept your key. Enter it again.', notfound: 'SteamGridDB has no art for this game yet.', offline: 'Couldn\'t reach SteamGridDB. Check your internet connection.' };
-    if (o.error) body = '<div class="center"><p>' + esc(errs[o.error] || o.error) + '</p>' + (o.error === 'nokey' || o.error === 'badkey' ? '<button class="btn primary" id="artKey">Add SteamGridDB key</button>' : '') + '</div>';
+    if (o.error) body = '<div class="center"><p>' + esc(errs[o.error] || o.error) + '</p>' + (o.error === 'nokey' || o.error === 'badkey' ? '<button class="btn primary" id="artKey">' + glyph('a') + 'Add SteamGridDB key</button>' : '') + '</div>';
     else if (o.loading || !o.items) body = '<div class="center"><div class="spinner"></div><p>Loading artwork from SteamGridDB…</p></div>';
     else if (!o.items.length) body = '<div class="center"><p>No ' + kinds.find((k) => k[0] === o.kind)[1].toLowerCase() + ' for this game yet.</p></div>';
     else body = '<div class="agrid' + (o.kind === 'hero' ? ' wide' : '') + (o.kind === 'logo' ? ' logos' : '') + '">' + o.items.map((it, i) =>
@@ -2814,33 +2860,217 @@
     shelfKey = ''; bgKey = ''; renderAll(); toast('Original ' + ({ cover: 'cover', hero: 'background', logo: 'logo' })[o.kind] + ' restored');
   }
 
-  function askKey(which, back) {
-    const sg = which === 'sgdb';
-    openOv({ type: 'input', title: sg ? 'SteamGridDB API key' : 'Steam Web API key',
-      body: sg ? 'Sign in at steamgriddb.com, open Preferences › API, copy your key and paste it here.' : 'Sign in at steamcommunity.com/dev/apikey (any domain name works, e.g. "localhost"), copy the key and paste it here.',
-      url: sg ? 'https://www.steamgriddb.com/profile/preferences/api' : 'https://steamcommunity.com/dev/apikey',
-      value: sg ? S.cfg.steamGridDbKey : S.cfg.steamApiKey, back,
-      onSave: async (v) => {
-        S.cfg = await R.setSettings(sg ? { steamGridDbKey: v } : { steamApiKey: v });
-        toast(v ? 'Key saved' : 'Key removed');
-        if (!sg) { S.fr.list = null; loadFriends(true); }
-        if (back) back();
-      } });
+  // ---------- connecting services (API keys), all by controller ----------
+  // Every service is added the same three ways: phone (scan a code, paste on the phone), sign in on this PC,
+  // or type it with the on-screen keyboard. Keys are saved only on this PC.
+  const SERVICES = {
+    sgdb: { name: 'SteamGridDB', url: 'https://www.steamgriddb.com/profile/preferences/api', what: 'It\'s free. It turns on community artwork: covers, banners and logos for your games.', done: 'Community artwork is on. You can now pick covers, banners and logos from SteamGridDB.',
+      fields: [{ k: 'steamGridDbKey', label: 'API key', re: /^[0-9a-f]{32}$/i, hint: '32 letters and numbers' }], detect: true,
+      steps: ['Sign in with your Steam account.', 'Press Generate API Key if you don\'t have one yet.', 'JOYRYX spots the key and saves it.'] },
+    steam: { name: 'Steam Web API', url: 'https://steamcommunity.com/dev/apikey', what: 'It\'s free. It turns on your friends list and your Steam games that aren\'t installed.', done: 'Your friends list and your Steam games to install are on.',
+      fields: [{ k: 'steamApiKey', label: 'API key', re: /^[0-9a-f]{32}$/i, hint: '32 letters and numbers' }], detect: true,
+      steps: ['Sign in with your Steam account.', 'For Domain Name type localhost (X opens the keyboard), tick the box and press Register.', 'JOYRYX spots the key and saves it.'] },
+    ra: { name: 'RetroAchievements', url: 'https://retroachievements.org/settings', what: 'It\'s free. It shows achievements for your retro games: your progress on every game, badges and points.', done: 'Your retro achievements now show on the Arcade page, on game pages and in the pause menu.',
+      fields: [{ k: 'raUser', label: 'Username', re: /^[A-Za-z0-9_]{2,32}$/, hint: 'your RetroAchievements username' }, { k: 'raKey', label: 'Web API key', re: /^[A-Za-z0-9]{32}$/, hint: '32 letters and numbers, capitals matter' }],
+      steps: ['Sign in (or make a free account).', 'Open Settings and find Keys.', 'Copy the Web API key, then add it with your phone or the keyboard.'] },
+    igdb: { name: 'IGDB and Twitch', url: 'https://dev.twitch.tv/console/apps/create', what: 'It\'s free. One Twitch developer app turns on game details for every launcher (descriptions, screenshots, ratings) and shows who\'s streaming your games right now.', done: 'Game pages now show details, screenshots and live streams.',
+      fields: [{ k: 'igdbId', label: 'Client ID', re: /^[a-z0-9]{20,40}$/, hint: '30 lowercase letters and numbers' }, { k: 'igdbSecret', label: 'Client secret', re: /^[a-z0-9]{20,40}$/, hint: '30 lowercase letters and numbers' }],
+      steps: ['Sign in to Twitch (it needs two-step sign-in turned on).', 'Register an application: any name, OAuth redirect http://localhost, category Application Integration, client type Confidential.', 'Open it, copy the Client ID, press New Secret and copy the secret.'] },
+    itad: { name: 'IsThereAnyDeal', url: 'https://isthereanydeal.com/apps/my/', what: 'It\'s free. Deals get prices in your own country and currency, more stores and each game\'s lowest price ever.', done: 'Deals now use your country\'s prices and show each game\'s lowest price ever.',
+      fields: [{ k: 'itadKey', label: 'API key', re: /^[A-Za-z0-9\-]{16,64}$/, hint: 'the API key of your app' }],
+      steps: ['Sign in to IsThereAnyDeal.', 'Register an app (any name).', 'Copy its API key.'] },
+    ss: { name: 'ScreenScraper', url: 'https://www.screenscraper.fr/membreinscription.php', what: 'Free. Your own ScreenScraper account makes retro video previews, logos and descriptions download faster. JOYRYX works without one too.', done: 'Retro previews download with your own account now.',
+      fields: [{ k: 'ssUser', label: 'Username', re: /^[^\s]{2,40}$/, hint: 'your ScreenScraper username' }, { k: 'ssPass', label: 'Password', re: /^.{3,80}$/, hint: 'your ScreenScraper password', secret: true }],
+      steps: ['Make a free ScreenScraper account (or sign in).', 'Then add your username and password with your phone or the keyboard.'] }
+  };
+  const KEY_RE = SERVICES.sgdb.fields[0].re;
+  function svcConnected(kind) { return SERVICES[kind].fields.every((f) => !!S.cfg[f.k]); }
+  function keyUrl(kind) { return SERVICES[kind].url; }
+  function keyPhoneOn(o) {
+    if ((PC.remote && PC.remote.on && PC.remote.url) || o.starting) return;
+    o.starting = true; renderOverlay();
+    R.remoteStart().then((r) => { PC.remote = r; }).catch(() => { PC.remote = { error: 'The phone remote couldn\'t start' }; }).then(() => { o.starting = false; if (S.ov === o) renderOverlay(); });
   }
+  function keyWays(o) {
+    const sv = SERVICES[o.kind], ways = [
+      { id: 'phone', phone: true, t: 'Use your phone', d: 'Scan a code, sign in on your phone, copy and paste. No typing on the TV.', tip: '', run: () => keyPhoneOn(o) },
+      { id: 'pc', t: 'Sign in on this PC', d: sv.detect ? 'Opens ' + sv.name + ' here. JOYRYX spots your key on the page and saves it.' : 'Opens ' + sv.name + ' here so you can get what you need.',
+        tip: (sv.detect ? '' : 'When you have it, add it with your phone or the keyboard. ') + 'Left stick moves the pointer, the bottom button clicks, X opens the keyboard.',
+        run: () => openBrowser(keyUrl(o.kind), sv.name, () => openKeyAdd(o.kind, o.back)) },
+      { id: 'type', t: 'Type it with the controller', d: 'Type ' + sv.fields.map((f) => f.label.toLowerCase()).join(' and ') + ' with the on-screen keyboard.', tip: sv.fields.map((f) => f.label + ': ' + f.hint).join('. ') + '. ' + GLYPHS[prompts()].y + ' deletes a letter and Menu saves. You can also type from the phone remote\'s Keyboard tab.',
+        run: () => askKey(o.kind, () => openKeyAdd(o.kind, o.back)) }
+    ];
+    if (o.have) ways.push({ id: 'off', t: 'Disconnect', d: 'Removes it from this PC. What it added stays.', tip: 'You can connect it again any time.', run: async () => {
+      const patch = {}; sv.fields.forEach((f) => { patch[f.k] = ''; }); S.cfg = await R.setSettings(patch); o.saved = 'off'; renderOverlay(); toast(sv.name + ' disconnected');
+      setTimeout(() => { if (S.ov === o) { closeOv(); if (o.back) o.back(); } }, 1500); } });
+    return ways;
+  }
+  function openKeyAdd(kind, back) {
+    if (!SERVICES[kind]) return;
+    const o = { type: 'keyadd', kind, row: 0, back: back || null, have: svcConnected(kind) };
+    if (kind === 'ss') o.note = 'Retro previews also need JOYRYX\'s own ScreenScraper access, which comes with official JOYRYX releases.';
+    openOv(o);
+    if (PC.remote && PC.remote.on && PC.remote.url) return;
+    R.remoteStatus().then((r) => { PC.remote = r; if (S.ov === o) renderOverlay(); }).catch(() => {});
+  }
+  // values: { fieldKey: value } (one-field services also accept a plain string)
+  async function saveService(kind, values, from) {
+    const sv = SERVICES[kind]; if (!sv) return false;
+    if (typeof values === 'string') values = { [sv.fields[0].k]: values };
+    const patch = {};
+    for (const f of sv.fields) {
+      const v = String((values || {})[f.k] == null ? '' : values[f.k]).trim();
+      if (!v && S.cfg[f.k] && !from) { continue; }
+      if (!f.re.test(v)) { toast(f.label + ' doesn\'t look right. It should be ' + f.hint + '.', 6000); return false; }
+      patch[f.k] = v;
+    }
+    S.cfg = await R.setSettings(patch);
+    if (kind === 'steam') { S.fr.list = null; loadFriends(true); loadOwned(); }
+    sfx('ok');
+    let who = '';
+    if (R.svcTest && ['ra', 'igdb', 'itad', 'ss'].includes(kind)) {
+      const t = await R.svcTest(kind).catch(() => ({ error: 'offline' }));
+      if (t && t.error === 'badkey') { toast(sv.name + ' didn\'t accept that. Check it and add it again.', 7000); return false; }
+      if (t && t.name) who = t.name;
+    }
+    toast(sv.name + ' connected' + (from ? ' from your phone' : '') + (who ? ' · ' + who : ''));
+    if (kind === 'sgdb') setTimeout(() => sgdbFillMissing(), 2200);
+    if (window.JXS && JXS.onConnected) JXS.onConnected(kind);
+    const o = S.ov;
+    if (o && o.type === 'keyadd' && o.kind === kind) { o.saved = true; o.who = who; renderOverlay(); setTimeout(() => { if (S.ov === o) { closeOv(); if (o.back) o.back(); } }, 1800); }
+    return true;
+  }
+  function saveApiKey(kind, key, from) { return saveService(kind, key, from); }
+  // ---------- SteamGridDB: fill in missing art one time, when a key is first connected ----------
+  // Only art that's missing (or won't load) is filled, and only once. After that, art is the person's choice.
+  function artLoads(url) {
+    return new Promise((res) => {
+      if (!url) { res(false); return; }
+      const im = new Image(); const t = setTimeout(() => { im.src = ''; res(false); }, 8000);
+      im.onload = () => { clearTimeout(t); res(im.naturalWidth > 1); }; im.onerror = () => { clearTimeout(t); res(false); };
+      im.src = url;
+    });
+  }
+  function pickStatic(items) { return items.find((x) => /\.(png|jpe?g)(\?|$)/i.test(x.url)) || items[0]; }
+  async function sgdbFillMissing(tries) {
+    if (P.sgdbFilled || !S.cfg.steamGridDbKey) return;
+    if (!S.games.length) { if ((tries || 0) < 40) setTimeout(() => sgdbFillMissing((tries || 0) + 1), 3000); return; } // the library is still loading
+    P.sgdbFilled = true; saveP();
+    toast('SteamGridDB is connected · adding art to games that don\'t have any…', 6000);
+    const queue = S.games.slice(), kinds = ['cover', 'hero', 'logo'];
+    let added = 0, games = 0, stop = '';
+    async function worker() {
+      while (queue.length && !stop) {
+        const g = queue.shift(), mine = P.art[g.id] || {}, a = artOf(g), missing = [];
+        for (const k of kinds) if (!mine[k] && !(await artLoads(a[k]))) missing.push(k);
+        let got = 0;
+        for (const k of missing) {
+          if (stop) break;
+          let r = null; try { r = await R.art(g, k); } catch (e) { r = { error: 'offline' }; }
+          if (r && (r.error === 'badkey' || r.error === 'nokey' || r.error === 'offline')) { stop = r.error; break; }
+          if (r && r.items && r.items.length) { P.art[g.id] = Object.assign({}, P.art[g.id], { [k]: pickStatic(r.items).url }); added++; got++; }
+        }
+        if (got) games++;
+      }
+    }
+    await Promise.all([worker(), worker(), worker()]);
+    if (stop) { P.sgdbFilled = false; } // the key didn't work or the internet dropped: try again next time a key is saved
+    saveP(); shelfKey = ''; bgKey = ''; renderAll();
+    if (stop === 'badkey') toast('SteamGridDB didn\'t accept the key, so no art was added. Check the key in Settings.', 8000);
+    else if (stop) toast('Couldn\'t reach SteamGridDB, so the missing art wasn\'t added. It tries again when you save your key.', 8000);
+    else toast(games ? 'Added ' + added + ' missing ' + (added === 1 ? 'picture' : 'pictures') + ' to ' + games + (games === 1 ? ' game' : ' games') + ' from SteamGridDB. You can change any of it on a game page.' : 'Every game already has its art. Pick other art any time on a game page.', 8000);
+  }
+  function askKey(kind, back, got, i) {
+    const sv = SERVICES[kind]; got = got || {}; i = i || 0;
+    const f = sv.fields[i];
+    S.kb = { row: 1, col: 0, shift: false, page: 0 };
+    openTextIn({ title: (sv.fields.length > 1 ? 'Step ' + (i + 1) + ' of ' + sv.fields.length + ' · ' : '') + sv.name + ' ' + f.label.toLowerCase(),
+      sub: 'Find it at ' + sv.url.replace('https://', '').replace(/\/$/, '') + '. It is ' + f.hint + '. Menu saves, ' + GLYPHS[prompts()].b + ' goes back.', secret: !!f.secret,
+      value: '', done: async (v) => {
+        got[f.k] = v;
+        if (i + 1 < sv.fields.length) { askKey(kind, back, got, i + 1); return; }
+        if (await saveService(kind, got)) { if (back) back(); } else askKey(kind, back);
+      }, cancel: () => { if (back) back(); } });
+  }
+
+
 
 
   // ---------- Store, downloads and Joyryx's built-in browser ----------
   function gb(n) { return n >= 1073741824 ? (n / 1073741824).toFixed(1) + ' GB' : Math.round(n / 1048576) + ' MB'; }
+  // ---------- the Store's look: real game art on every tile, and a living JOYRYX backdrop ----------
+  const STORE_ART = { deals: {}, asked: 0 };
+  const coverOf = (g) => { const a = artOf(g); return a.cover || a.poster || ''; };
+  const wideOf = (g) => { const a = artOf(g); return a.hero || a.header || a.banner || ''; };
+  function storeArtFetch() {
+    if (Date.now() - STORE_ART.asked < 20 * 60e3 || !R.deals) return;
+    STORE_ART.asked = Date.now();
+    const sets = ['top', 'cheap', 'big', 'aaa', 'wish'];
+    (async () => {
+      for (const set of sets) {
+        try {
+          const r = await (set === 'wish' ? R.wishlistDeals() : R.deals(set));
+          const list = r && !r.error && Array.isArray(r.items) ? r.items : [];
+          STORE_ART.deals[set] = list.filter((d) => d.art).slice(0, 6).map((d) => ({ art: d.art, cut: d.cut }));
+          if (S.ov && S.ov.type === 'store') renderOverlay();
+        } catch (e) {}
+      }
+    })();
+  }
+  function storeArt(it, ri) {
+    // portrait covers for your own games, wide store art for deals
+    if (ri === 0) return { kind: 'fan', list: S.games.filter((g) => g.launcher === it.id && coverOf(g)).sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0)).slice(0, 3).map(coverOf) };
+    if (it.id === 'downloads') return { kind: 'fan', list: S.dl.map((d) => byId(d.id)).filter((g) => g && coverOf(g)).slice(0, 3).map(coverOf) };
+    if (it.id === 'owned') return { kind: 'fan', list: S.owned.filter(coverOf).slice(0, 3).map(coverOf) };
+    if (it.id === 'accounts') return { kind: 'fan', list: S.games.filter(coverOf).slice(3, 6).map(coverOf) };
+    const set = it.set || (it.id === 'deals' ? 'top' : it.id === 'free' ? 'cheap' : '');
+    const d = STORE_ART.deals[set] || [];
+    return { kind: 'deal', list: d.slice(0, 2).map((x) => x.art), cut: d[0] && d[0].cut };
+  }
+  function storeTileArt(it, ri) {
+    const a = storeArt(it, ri), u = (x) => 'url(\'' + esc(x) + '\')';
+    if (!a.list.length) return '<span class="sWm">' + (it.icon ? svg(it.icon) : esc(it.mono || it.t.charAt(0))) + '</span>';
+    if (a.kind === 'fan') return '<span class="sFan n' + a.list.length + '">' + a.list.map((x, i) => '<i style="--k:' + i + ';background-image:' + u(x) + '"></i>').join('') + '</span>';
+    return '<span class="sDeal" style="--bg:' + u(a.list[0]) + '">' + a.list.map((x, i) => '<i style="--k:' + i + ';background-image:' + u(x) + '"></i>').join('') + (a.cut ? '<em>−' + a.cut + '%</em>' : '') + '</span>';
+  }
+  // The backdrop lives beside the overlay (not inside it), so moving between tiles never restarts its motion.
+  const SB_GLYPHS = ['M12 4l8 14H4z', 'M12 4a8 8 0 1 0 .01 0z', 'M5 5l14 14M19 5L5 19', 'M5 5h14v14H5z'];
+  function syncStoreBg() {
+    const want = !!(S.ov && (S.ov.type === 'store' || (S.ov.type === 'wheel' && S.resume && S.resume.type === 'store')));
+    let bg = document.getElementById('stBg');
+    if (!want) { if (bg) { bg.classList.remove('on'); clearTimeout(bg._t); bg._t = setTimeout(() => { if (!(S.ov && S.ov.type === 'store')) bg.remove(); }, 500); } return; }
+    if (bg) { clearTimeout(bg._t); bg.classList.add('on'); return; }
+    const ov = $('overlay'); if (!ov) return;
+    let covers = S.games.concat(S.owned || []).map(coverOf).filter(Boolean);
+    covers = Array.from(new Set(covers)).slice(0, 36);
+    if (covers.length < 6) { const pal = ['#FF6542', '#FF9A5C', '#C2410C', '#7C2D12', '#FFB48F', '#3B1D2A', '#5AA9F0', '#2A1A30']; covers = covers.concat(Array.from({ length: 14 }, (_, i) => '#' + i)); covers._pal = pal; }
+    const cell = (c, i) => (c.charAt(0) === '#' ? '<i class="ph" style="background:linear-gradient(' + (135 + (i * 37) % 90) + 'deg,' + covers._pal[i % 8] + '55,' + covers._pal[(i + 3) % 8] + '18 70%)"></i>' : '<i style="background-image:url(\'' + esc(c) + '\')"></i>');
+    const row = (k) => { if (!covers.length) return ''; const pick = []; for (let i = 0; i < 12; i++) pick.push(covers[(i * 5 + k * 7) % covers.length]); const cells = pick.map((c, i) => cell(c, i + k * 3)).join(''); return '<div class="sbRow r' + k + '"><div>' + cells + cells + '</div></div>'; };
+    let rnd = 7; const r = () => ((rnd = (rnd * 9301 + 49297) % 233280) / 233280);
+    const glyphs = Array.from({ length: 18 }, (_, i) => '<b class="sbG" style="left:' + (r() * 100).toFixed(1) + '%;--d:' + (14 + r() * 16).toFixed(1) + 's;--w:' + (-r() * 30).toFixed(1) + 's;--s:' + (22 + r() * 46).toFixed(0) + 'px;--o:' + (0.05 + r() * 0.1).toFixed(2) + '">' + svg(SB_GLYPHS[i % 4]) + '</b>').join('');
+    bg = document.createElement('div'); bg.id = 'stBg'; bg.setAttribute('aria-hidden', 'true');
+    bg.innerHTML = '<div class="sbWall">' + row(0) + row(1) + row(2) + row(3) + '</div><div class="sbTint"></div><div class="sbFloor"></div>' + glyphs +
+      '<span class="sbSlash s1"></span><span class="sbSlash s2"></span><span class="sbSlash s3"></span><div class="sbVig"></div>';
+    ov.parentNode.insertBefore(bg, ov);
+    requestAnimationFrame(() => bg.classList.add('on'));
+  }
   function storeRows() {
     const act = S.dl.filter((d) => d.status !== 'Ready to play');
     return [
-      { t: 'Stores', items: ACCOUNTS.map((a) => ({ t: a.t.replace(' app', '').replace(' Galaxy', '').replace(' Connect', ''), sub: { steam: 'Steam Store', xbox: 'Xbox and PC Game Pass', epic: 'Epic Games Store', gog: 'DRM-free games', ea: 'EA games', bnet: 'Blizzard shop', ubi: 'Ubisoft Store' }[a.id], c: a.c, mono: MONO[a.id], url: a.store, title: a.t })) },
+      { t: 'Stores', items: ACCOUNTS.map((a) => ({ t: a.t.replace(' app', '').replace(' Galaxy', '').replace(' Connect', ''), sub: { steam: 'Steam Store', xbox: 'Xbox and PC Game Pass', epic: 'Epic Games Store', gog: 'DRM-free games', ea: 'EA games', bnet: 'Blizzard shop', ubi: 'Ubisoft Store' }[a.id], id: a.id, c: a.c, mono: MONO[a.id], url: a.store, title: a.t })) },
       { t: 'Your games', items: [
         { id: 'downloads', t: 'Downloads', sub: act.length ? act.length + ' active · ' + act[0].name + ' ' + act[0].pct + '%' : (S.dl.length ? 'All done' : 'Nothing downloading'), c: '#FF6542', icon: ICONS.downloads, pct: act.length ? act[0].pct : null },
         { id: 'owned', t: 'Install your Steam games', sub: S.owned.length ? S.owned.length + ' owned, not on this PC' : (S.cfg.steamApiKey ? (S.ownedErr ? 'Couldn\'t load: ' + S.ownedErr : 'Loading…') : 'Needs your free Steam key'), c: '#5AA9F0', icon: ICONS.library },
         { id: 'accounts', t: 'Sign in to stores', sub: 'Steam, Epic, GOG, Xbox and more', c: '#C792FF', icon: ICONS.key },
         { id: 'free', t: 'Free games', sub: 'Epic\'s free game of the week', c: '#D6D9DE', mono: '★', url: 'https://store.epicgames.com/free-games', title: 'Epic free games' },
         { id: 'deals', t: 'Steam deals', sub: 'Games on sale right now', c: '#5AA9F0', mono: '%', url: 'https://store.steampowered.com/specials', title: 'Steam deals' }
+      ] },
+      { t: 'Deals across every store', items: [
+        { id: 'dwish', t: 'Your wishlist on sale', sub: S.info.steam ? 'Steam wishlist games that are cheaper now' : 'Needs a signed-in Steam account', c: '#FF6542', mono: '♥', set: 'wish' },
+        { id: 'dtop', t: 'Best deals', sub: 'Great games at great prices', c: '#5CF2C4', mono: '%', set: 'top' },
+        { id: 'dcheap', t: 'Under $5', sub: 'Cheap and good', c: '#FFCB70', mono: '$', set: 'cheap' },
+        { id: 'dbig', t: 'Biggest discounts', sub: 'Well reviewed, deeply cut', c: '#C792FF', mono: '↓', set: 'big' },
+        { id: 'daaa', t: 'Big games on sale', sub: 'AAA games, cheaper', c: '#59C8FF', mono: 'A', set: 'aaa' }
       ] }
     ];
   }
@@ -2848,9 +3078,10 @@
     const it = storeRows()[o.row].items[o.col], back = () => openOv({ type: 'store', row: o.row, col: o.col });
     sfx('ok');
     if (it.url) { openBrowser(it.url, it.title, back); return; }
+    if (it.set) { if (window.JXS) JXS.openDeals(it.set, back); return; }
     if (it.id === 'downloads') openOv({ type: 'downloads', row: 0, back });
     if (it.id === 'owned') {
-      if (!S.cfg.steamApiKey) { openOv({ type: 'keyhelp', kind: 'steam', back }); return; }
+      if (!S.cfg.steamApiKey) { openKeyAdd('steam', back); return; }
       if (!S.owned.length) { toast(S.ownedErr ? 'Couldn\'t load your Steam games: ' + S.ownedErr : 'Still loading your Steam games…'); loadOwned(); return; }
       closeOv(); openTab('own');
     }
@@ -2902,7 +3133,7 @@
     else if (d.state === 'completed') toast('Saved ' + d.name + ' to your Downloads folder', 6000);
     else toast('Download of ' + d.name + ' stopped');
   });
-  R.onBrowserExternal((u) => toast(/^steam:/i.test(u) ? 'Sent to Steam' : 'Opened in its launcher'));
+  R.onBrowserExternal((u) => toast(/^web:/.test(u) ? 'Opened in your web browser' : /^steam:/i.test(u) ? 'Sent to Steam' : 'Opened in its launcher'));
 
   // On-screen keyboard for the browser
   const KB = [
@@ -3020,7 +3251,8 @@
     const srcs = sourcesFor(g); o.c = Math.max(0, srcs.findIndex((x) => x.id === g.id)) + 0; o.c = srcs.length; // start on PLAY
     openOv(o);
     detLoad(o, g);
-    if (steamId(g) && S.cfg.steamApiKey) detAch(o, g);
+    if ((steamId(g) && S.cfg.steamApiKey) || (g.launcher === 'emu' && svcConnected('ra'))) detAch(o, g);
+    if (o.tab === 6) detMedia(o, g);
     detSys(o);
   }
   function detLoad(o, g) {
@@ -3029,7 +3261,7 @@
     if (!g.notInstalled) R.gameFiles(g).then((f) => { if (S.ov === o) { o.files = f; renderOverlay(); } });
   }
   function detGame(o) { return byId(o.id); }
-  const DTABS = [['Overview', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'], ['Install & Files', 'M12 4v11M7 10l5 5 5-5M4 20h16'], ['Launch Options', 'M8 5l11 7-11 7z'], ['Performance', 'M4 18a8 8 0 1 1 16 0M12 18l4-6'], ['Saves', 'M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 3.5 3.5 0 0 1 18 18z'], ['Achievements', 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M10 17h4v4h-4z']];
+  const DTABS = [['Overview', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'], ['Install & Files', 'M12 4v11M7 10l5 5 5-5M4 20h16'], ['Launch Options', 'M8 5l11 7-11 7z'], ['Performance', 'M4 18a8 8 0 1 1 16 0M12 18l4-6'], ['Saves', 'M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 3.5 3.5 0 0 1 18 18z'], ['Achievements', 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M10 17h4v4h-4z'], ['Media & Live', 'M3 6h13v12H3zM16 10l5-3v10l-5-3']];
   const PROFILES = [
     { id: 'balanced', t: 'Balanced', d: 'Best overall experience.', icon: 'M12 4v16M5 8h14M5 8l-2 6a3 3 0 0 0 4 0zM19 8l-2 6a3 3 0 0 0 4 0z', what: 'Leaves your power plan and priorities as they are.' },
     { id: 'quiet', t: 'Quiet', d: 'Lower noise and power.', icon: 'M11 5L6 9H3v6h3l5 4zM16 9l5 6M21 9l-5 6', what: 'Power saver plan while you play, game at lower priority. Fans stay calmer.' },
@@ -3089,12 +3321,77 @@
     }
     if (o.tab === 5) {
       const n = o.ach && o.ach.items ? o.ach.items.length : 0;
-      if (!n) return [[{ id: 'achk', run: () => { if (!S.cfg.steamApiKey) openOv({ type: 'keyhelp', kind: 'steam', back: () => openDetail(g, 5) }); else { o.ach = null; detAch(o, g); } } }]];
+      if (!n) return [[{ id: 'achk', run: () => { if (g.launcher === 'emu') { if (!svcConnected('ra')) openKeyAdd('ra', () => openDetail(byId(g.id), 5)); else { o.ach = null; detAch(o, g); } return; } if (!S.cfg.steamApiKey) openKeyAdd('steam', () => openDetail(g, 5)); else { o.ach = null; detAch(o, g); } } }]];
       return o.ach.items.map((_, i) => [{ id: 'ach-' + i, run: () => {} }]);
     }
+    if (o.tab === 6) return mediaRows(o, g);
     return [[]];
   }
+  // ---------- game page: Media & Live (trailers, screenshots, details, live streams) ----------
+  function detMedia(o, g) {
+    if (o.media) return;
+    const m = o.media = { loading: 0 }, sid = steamId(g), ren = () => { if (S.ov === o) renderOverlay(); };
+    const go = (p, k) => { m.loading++; p.then((r) => { m[k] = r && !r.error ? r : { error: (r && r.error) || 'error' }; }).catch(() => { m[k] = { error: 'error' }; }).then(() => { m.loading--; ren(); }); };
+    if (sid) go(R.steamMedia(sid), 'steam');
+    if (g.launcher === 'emu' && S.svc && S.svc.ss) go(R.ssMedia({ id: g.id, title: g.title, system: g.system, file: g.file }), 'ss');
+    if (svcConnected('igdb') && g.launcher !== 'emu') {
+      m.loading++;
+      R.igdb({ steam: sid || '', title: g.title }).then((r) => { m.igdb = r && !r.error ? r : { error: (r && r.error) || 'error' }; ren(); return R.streams({ igdb: m.igdb && m.igdb.id ? m.igdb.id : '', title: g.title }); })
+        .then((r) => { m.streams = r && !r.error ? r : { error: (r && r.error) || 'error' }; }).catch(() => {}).then(() => { m.loading--; ren(); });
+    }
+    ren();
+  }
+  function mediaLists(o) {
+    const m = o.media || {}, vids = [], shots = [];
+    if (m.ss && m.ss.video) vids.push({ name: 'Preview', thumb: m.ss.shot ? fileUrl(m.ss.shot) : '', url: fileUrl(m.ss.video) });
+    ((m.steam && m.steam.videos) || []).forEach((v) => vids.push(v));
+    ((m.igdb && m.igdb.videos) || []).slice(0, vids.length ? 1 : 3).forEach((v) => vids.push({ name: v.name, thumb: v.thumb, youtube: v.youtube }));
+    ((m.steam && m.steam.shots) || []).forEach((x) => shots.push(x));
+    if (!shots.length) ((m.igdb && m.igdb.shots) || []).forEach((x) => shots.push(x));
+    if (m.ss && m.ss.shot && !shots.length) shots.push({ thumb: fileUrl(m.ss.shot), full: fileUrl(m.ss.shot) });
+    return { vids: vids.slice(0, 8), shots: shots.slice(0, 14), live: ((m.streams && m.streams.items) || []).slice(0, 8) };
+  }
+  function fileUrl(p) { return p ? encodeURI('file:///' + String(p).replace(/\\/g, '/')).replace(/#/g, '%23') : ''; }
+  function mediaRows(o, g) {
+    const L = mediaLists(o), back = () => openDetail(byId(g.id), 6), rows = [];
+    if (L.vids.length) rows.push(L.vids.map((v, i) => ({ id: 'vid-' + i, run: () => { if (v.youtube) openBrowser('https://www.youtube.com/watch?v=' + v.youtube, v.name, back); else if (window.JXS) JXS.playVideo(v.url, g.title + ' · ' + v.name, back); } })));
+    if (L.shots.length) rows.push(L.shots.map((x, i) => ({ id: 'shot-' + i, run: () => { if (window.JXS) JXS.gallery(L.shots.map((y) => y.full), i, g.title, back); } })));
+    if (L.live.length) rows.push(L.live.map((x, i) => ({ id: 'live-' + i, run: () => openBrowser(x.url, x.name + ' on Twitch', back) })));
+    if (!svcConnected('igdb') && g.launcher !== 'emu') rows.push([{ id: 'conn-igdb', run: () => openKeyAdd('igdb', back) }]);
+    return rows.length ? rows : [[{ id: 'noop', run: () => {} }]];
+  }
+  function mediaHtml(o, g, F, D, card) {
+    const m = o.media || {}, L = mediaLists(o), ig = m.igdb && !m.igdb.error ? m.igdb : null, ss = m.ss && !m.ss.error ? m.ss : null;
+    const about = (ig && ig.summary) || (ss && ss.synopsis) || (m.steam && m.steam.about) || '';
+    const facts = [];
+    if (ig) { if (ig.year) facts.push(['Released', ig.year]); if (ig.developer) facts.push(['Made by', ig.developer]); if (ig.genres.length) facts.push(['Genre', ig.genres.slice(0, 2).join(', ')]); if (ig.rating) facts.push(['Rating', ig.rating + ' / 100']); if (ig.modes.length) facts.push(['Play', ig.modes.slice(0, 2).join(', ')]); }
+    else if (ss) { if (ss.year) facts.push(['Released', String(ss.year).slice(0, 4)]); if (ss.developer) facts.push(['Made by', ss.developer]); if (ss.genre) facts.push(['Genre', ss.genre]); if (ss.players) facts.push(['Players', ss.players]); }
+    let h = '<div class="dgrid one mediaTab">';
+    if (about || facts.length) h += '<div class="mAbout"' + D(0) + '><div class="mAboutTxt"><span class="label">ABOUT</span><p>' + esc(about.length > 520 ? about.slice(0, 517).replace(/\s+\S*$/, '') + '…' : about) + '</p>' + (ig ? '<small class="mSrc">From IGDB</small>' : ss ? '<small class="mSrc">From ScreenScraper</small>' : '') + '</div>' +
+      (facts.length ? '<div class="mFacts">' + facts.map((f) => '<span><small>' + esc(f[0]) + '</small><b>' + esc(f[1]) + '</b></span>').join('') + '</div>' : '') + '</div>';
+    const strip = (label, icon, items, kind) => '<div class="mStrip"' + D(1) + '><span class="label">' + svg(icon) + esc(label) + '</span><div class="mRow">' + items.join('') + '</div></div>';
+    if (L.vids.length) h += strip('TRAILERS', 'M8 5l11 7-11 7z', L.vids.map((v, i) => '<button class="mCard vid' + F('vid-' + i) + '" data-ctl="vid-' + i + '"><span class="mImg"' + (v.thumb ? ' style="background-image:url(\'' + esc(v.thumb) + '\')"' : '') + '><i class="mPlay">' + svg('M8 5l11 7-11 7z') + '</i></span><b>' + esc(v.name || 'Trailer') + '</b>' + (v.youtube ? '<small>YouTube</small>' : '') + '</button>'));
+    if (L.shots.length) h += strip('SCREENSHOTS', ICONS.shot, L.shots.map((x, i) => '<button class="mCard shot' + F('shot-' + i) + '" data-ctl="shot-' + i + '"><span class="mImg" style="background-image:url(\'' + esc(x.thumb) + '\')"></span></button>'));
+    if (L.live.length) h += strip('LIVE NOW ON TWITCH', 'M4 4h16v11l-4 4h-4l-3 3v-3H4z', L.live.map((x, i) => '<button class="mCard live' + F('live-' + i) + '" data-ctl="live-' + i + '"><span class="mImg" style="background-image:url(\'' + esc(x.thumb) + '\')"><em class="mLive"><i></i>LIVE</em><em class="mViews">' + (x.viewers >= 1000 ? (x.viewers / 1000).toFixed(1) + 'k' : x.viewers) + ' watching</em></span><b>' + esc(x.name) + '</b><small>' + esc(x.title) + '</small></button>'));
+    else if (svcConnected('igdb') && m.streams && !m.streams.error && g.launcher !== 'emu') h += '<p class="dp mute"' + D(2) + '>Nobody is streaming ' + esc(g.title) + ' on Twitch right now.</p>';
+    if (!svcConnected('igdb') && g.launcher !== 'emu') h += '<div class="mConnect"' + D(3) + '><div><b>See details and live streams for every game</b><small>Connect IGDB and Twitch (free) for descriptions, screenshots and ratings for Epic, GOG and Xbox games, plus who\'s streaming right now.</small></div><button class="dbtn' + F('conn-igdb') + '" data-ctl="conn-igdb">' + svg(ICONS.key) + 'Connect IGDB and Twitch</button></div>';
+    if (m.loading) h += '<p class="dp mute"><i class="bspin"></i> Loading media…</p>';
+    else if (!about && !L.vids.length && !L.shots.length && !L.live.length && (svcConnected('igdb') || g.launcher === 'emu')) h += '<p class="dp mute">' + (g.launcher === 'emu' ? (S.svc && S.svc.ss ? 'ScreenScraper has no media for this game file yet.' : 'Retro previews need JOYRYX\'s own ScreenScraper access, which comes with official releases.') : 'No media found for this game.') + '</p>';
+    return h + '</div>';
+  }
   function detAch(o, g) {
+    if (g.launcher === 'emu') {
+      if (o.ach || !svcConnected('ra')) return;
+      o.ach = { loading: true };
+      R.raGame({ id: g.id, title: g.title, system: g.system, file: g.file }).then((a) => {
+        if (S.ov !== o) return;
+        if (!a || a.error) { o.ach = { error: a && a.error === 'nomatch' ? 'ranomatch' : (a && a.error) || 'error' }; renderOverlay(); return; }
+        o.ach = { done: a.done, total: a.total, ra: a, items: a.items.map((x) => ({ name: x.title, desc: x.desc + ' · ' + x.points + ' points' + (x.rarity != null ? ' · ' + x.rarity + '% of players' : ''), icon: x.done ? x.badge : x.badgeLocked, done: x.done, date: x.date ? new Date(x.date.replace(' ', 'T')).getTime() : null })) };
+        if (!o.ach.total) o.ach = { error: 'ranone' };
+        renderOverlay();
+      });
+      return;
+    }
     const sid = steamId(g);
     if (!sid || g.notInstalled && !S.cfg.steamApiKey) return;
     if (o.ach) return;
@@ -3232,7 +3529,9 @@
     } else if (o.tab === 5) {
       const A = o.ach;
       let body;
-      if (!steamId(g)) body = '<p class="dp mute">Achievements are shown for Steam games.</p>';
+      if (g.launcher === 'emu' && !svcConnected('ra')) body = '<p class="dp">Connect RetroAchievements (free) to see this game\'s achievements, your progress and badges.</p><button class="dbtn' + F('achk') + '" data-ctl="achk">' + svg(ICONS.key) + 'Connect RetroAchievements</button>';
+      else if (g.launcher === 'emu' && A && A.error) body = '<p class="dp mute">' + esc({ ranomatch: 'RetroAchievements doesn\'t know this game file. Achievements need the exact version they were made for (usually the USA or world release).', ranone: 'This game has no RetroAchievements yet.', badkey: 'RetroAchievements didn\'t accept your key. Check it in Settings › Connections.', offline: 'Couldn\'t reach RetroAchievements.' }[A.error] || 'Couldn\'t load achievements.') + '</p><button class="dbtn' + F('achk') + '" data-ctl="achk">' + svg(ICONS.key) + 'Try again</button>';
+      else if (!steamId(g) && g.launcher !== 'emu') body = '<p class="dp mute">Achievements are shown for Steam and retro games.</p>';
       else if (!S.cfg.steamApiKey) body = '<p class="dp">Joyryx needs your free Steam key to show achievements.</p><button class="dbtn' + F('achk') + '" data-ctl="achk">' + svg(ICONS.key) + 'Get my Steam key</button>';
       else if (!A || A.loading) body = '<p class="dp mute"><i class="bspin"></i> Loading achievements…</p>';
       else if (A.error) body = '<p class="dp mute">' + esc({ none: 'This game has no Steam achievements.', private: 'Steam keeps this game\'s stats private. In Steam, set Profile › Privacy › Game details to Public.', nokey: 'No Steam key saved.', nosteam: 'Steam account not found.' }[A.error] || 'Couldn\'t load achievements.') + '</p><button class="dbtn' + F('achk') + '" data-ctl="achk">' + svg('M4 12a8 8 0 0 1 14-5l2-2v6h-6l2-2a6 6 0 1 0 1.5 6') + 'Try again</button>';
@@ -3243,6 +3542,7 @@
       }
       main = '<div class="dgrid one">' + card(DTABS[5][1], 'ACHIEVEMENTS', body, 'wide', 0) + '</div>';
     }
+    if (o.tab === 6) main = mediaHtml(o, g, F, D, card);
     const anim = o.anim; o.anim = false;
     return '<div class="screen det">' + heroHtml + '<div class="dbody">' + nav + '<div class="dmain' + (anim ? ' enter' : '') + '">' + main + '</div></div></div>';
   }
@@ -3250,12 +3550,12 @@
     const o = S.ov, g = detGame(o);
     if (!g) { closeOv(); return; }
     const rows = detRows(o);
-    const setTab = (t) => { o.tab = clamp(t, 0, DTABS.length - 1); o.r = 0; o.c = 0; o.anim = true; if (o.tab === 5) detAch(o, g); if (o.tab === 3 || o.tab === 2) detSys(o); if (o.tab === 3) detStats(o); sfx('move'); renderOverlay(); };
+    const setTab = (t) => { o.tab = clamp(t, 0, DTABS.length - 1); o.r = 0; o.c = 0; o.anim = true; if (o.tab === 5) detAch(o, g); if (o.tab === 6) detMedia(o, g); if (o.tab === 3 || o.tab === 2) detSys(o); if (o.tab === 3) detStats(o); sfx('move'); renderOverlay(); };
     if (k === 'b') { closeOv(); sfx('back'); return; }
     if (k === 'lb' || k === 'rb') {
       const srcs = sourcesFor(g); if (srcs.length < 2) return;
       const i = srcs.findIndex((x) => x.id === g.id), n = srcs[(i + (k === 'lb' ? srcs.length - 1 : 1)) % srcs.length];
-      o.id = n.id; o.files = null; o.info = DCACHE[steamId(n)] || null; o.ach = null; detLoad(o, n); if (o.tab === 5) detAch(o, n); sfx('move'); renderOverlay(); return;
+      o.id = n.id; o.files = null; o.info = DCACHE[steamId(n)] || null; o.ach = null; o.media = null; detLoad(o, n); if (o.tab === 5) detAch(o, n); if (o.tab === 6) detMedia(o, n); sfx('move'); renderOverlay(); return;
     }
     if (k === 'y') { o.zone = 'main'; setTab(3); return; }
     if (k === 'x') { if (S.running && S.running.id === g.id) { closeOv(); askEnd(); } else { o.zone = 'main'; setTab(1); } return; }
@@ -3279,7 +3579,7 @@
     if (k === 'left' || k === 'right') { o.c = clamp(o.c + (k === 'left' ? -1 : 1), 0, rows[o.r].length - 1); sfx('move'); renderOverlay(); return; }
     if (k === 'up' && o.r === 0) { toTop(); return; }
     if (k === 'up' || k === 'down') {
-      const nr = clamp(o.r + (k === 'up' ? -1 : 1), 0, rows.length - 1);
+      const nr = wrap(o.r, k === 'up' ? -1 : 1, rows.length);
       if (nr !== o.r) { const frac = rows[o.r].length > 1 ? o.c / (rows[o.r].length - 1) : 1; o.r = nr; o.c = Math.round(frac * (rows[nr].length - 1)); if (o.tab === 0 && nr === 0 && k === 'up') o.c = rows[0].length - 1; sfx('move'); renderOverlay(); }
       return;
     }
@@ -3319,7 +3619,7 @@
   // Joyryx's own text box with the on-screen keyboard (for launch arguments)
   let kbTarget = null;
   function openTextIn(t) {
-    const o = { type: 'textin', title: t.title, sub: t.sub, value: t.value || '', done: t.done, cancel: t.cancel };
+    const o = { type: 'textin', title: t.title, sub: t.sub, value: t.value || '', done: t.done, cancel: t.cancel, secret: !!t.secret };
     S.kb = { row: 1, col: 0, shift: false, page: 0 };
     kbTarget = { type: (s2) => { o.value += s2; renderOverlay(); }, key: (n) => { if (n === 'Backspace') o.value = o.value.slice(0, -1); if (n === 'Enter') { kbTarget = null; const d = o.done; closeOv(); d(o.value); return; } renderOverlay(); }, done: () => { kbTarget = null; const d = o.done; closeOv(); d(o.value); } };
     openOv(o);
@@ -3334,15 +3634,28 @@
       { t: 'Account', desc: 'Your Joyryx profile, launchers and online services', card: 'account', rows: [
         { t: 'Launchers', d: 'Install Steam, Epic, GOG, Xbox, EA, Ubisoft, Battle.net and Discord, sign in, and bring games into Joyryx', type: 'action', act: 'Manage', run: () => openLaunchers(() => openOv({ type: 'settings', sec: 0, row: 0, col: 1 })) },
         { t: 'Steam account', d: steam ? 'Signed in as ' + steam.name : 'No signed-in Steam account found', type: 'info' },
-        { t: 'Steam Web API key', d: S.cfg.steamApiKey ? 'Saved · powers your friends list and games to install' : 'Free · turns on your friends list and your Steam games to install', type: 'action', act: S.cfg.steamApiKey ? 'Change' : 'Get key', run: () => openOv({ type: 'keyhelp', kind: 'steam', back: () => openOv({ type: 'settings', sec: 0, row: 3, col: 1 }) }) },
-        { t: 'SteamGridDB key', d: S.cfg.steamGridDbKey ? 'Saved · community artwork is on' : 'Free · lets you browse community artwork', type: 'action', act: S.cfg.steamGridDbKey ? 'Change' : 'Get key', run: () => openOv({ type: 'keyhelp', kind: 'sgdb', back: () => openOv({ type: 'settings', sec: 0, row: 4, col: 1 }) }) },
+        { t: 'Steam Web API key', d: S.cfg.steamApiKey ? 'Saved · powers your friends list and games to install' : 'Free · turns on your friends list and your Steam games to install', type: 'action', act: S.cfg.steamApiKey ? 'Change' : 'Get key', run: () => openKeyAdd('steam', () => openOv({ type: 'settings', sec: 0, row: 3, col: 1 })) },
+        { t: 'SteamGridDB key', d: S.cfg.steamGridDbKey ? 'Saved · community artwork is on' : 'Free · lets you browse community artwork', type: 'action', act: S.cfg.steamGridDbKey ? 'Change' : 'Get key', run: () => openKeyAdd('sgdb', () => openOv({ type: 'settings', sec: 0, row: 4, col: 1 })) },
         { t: 'Installs use Steam Big Picture', d: 'Steam\'s install prompt is controller-friendly in Big Picture. Joyryx comes back when the download starts.', type: 'toggle', get: () => S.cfg.bigPictureInstall !== false, set: async (v) => { S.cfg = await R.setSettings({ bigPictureInstall: v }); } }
+      ] },
+      { t: 'Connections', desc: 'Free services that add achievements, retro videos, deals, game details and live streams', card: 'account', rows: [
+        ...[['ra', 'Achievements for your retro games: progress, badges and points'], ['ss', 'Retro video previews, logos and descriptions on the Arcade page'], ['igdb', 'Game details, screenshots and who\'s streaming, for every launcher'], ['itad', 'Deals in your own currency, more stores and the lowest price ever']].map(([k, what], i) => {
+          const on = svcConnected(k), name = SERVICES[k].name;
+          let d = on ? 'Connected · ' + what.charAt(0).toLowerCase() + what.slice(1) : 'Free · ' + what.charAt(0).toLowerCase() + what.slice(1);
+          if (k === 'ss' && !(S.svc && S.svc.ss)) d = on ? 'Your account is saved · previews need JOYRYX\'s own ScreenScraper access, which comes with official releases' : 'Previews need JOYRYX\'s own ScreenScraper access, which comes with official releases. Your own free account is optional';
+          return { t: name, d, type: 'action', act: on ? 'Change' : 'Connect', hot: !on && k !== 'ss', run: () => openKeyAdd(k, () => openOv({ type: 'settings', sec: 1, row: i, col: 1 })) };
+        }),
+        { t: 'Deals', d: 'Prices from CheapShark, free with nothing to set up. Connect IsThereAnyDeal for your own currency.', type: 'action', act: 'Open', run: () => { closeOv(); if (window.JXS) JXS.openDeals('top', () => openOv({ type: 'settings', sec: 1, row: 4, col: 1 })); } },
+        { t: 'Trailers on Home', d: 'Rest on a game for a moment and its trailer (or a slideshow) plays behind it, with no sound', type: 'toggle', get: () => P.trailers !== false, set: (v) => { P.trailers = v; saveP(); if (!v && window.JXS) JXS.stopHero(); } },
+        { t: 'Retro video previews', d: 'On a console\'s page, the highlighted game plays a short preview', type: 'toggle', get: () => P.attract !== false, set: (v) => { P.attract = v; saveP(); } },
+        { t: 'Sound on retro previews', d: 'Play the previews with their sound', type: 'toggle', get: () => !!P.attractSound, set: (v) => { P.attractSound = v; saveP(); } },
+        { t: 'Achievement recap after retro games', d: 'After you play, see the achievements you unlocked', type: 'toggle', get: () => P.raRecap !== false, set: (v) => { P.raRecap = v; saveP(); } }
       ] },
       { t: 'Console mode', desc: 'Make this PC feel like a console: Joyryx first, Windows only when you want it', card: 'console', rows: [
         { t: 'Start Joyryx when I sign in', d: 'Opens Joyryx full screen right after Windows starts', type: 'toggle', get: () => !!tw.b1, set: (v) => quickApply({ b1: v }) },
         { t: 'Keep Joyryx in front', d: 'Joyryx stays on top of the desktop whenever no game is running', type: 'toggle', get: () => !!S.cfg.consoleOnTop, set: async (v) => { S.cfg = await R.setSettings({ consoleOnTop: v }); } },
         { t: 'Switch to Windows desktop', d: 'Use the PC normally. Joyryx keeps running in the background.', type: 'action', act: 'Switch', hot: true, run: () => { closeOv(); goDesktop(); } },
-        { t: 'Coming back to Joyryx', d: info.guide ? 'Press the Guide button on an Xbox controller, press Ctrl+Alt+R, or open Joyryx again' : 'Press Ctrl+Alt+R or open Joyryx again (Guide button needs an Xbox controller)', type: 'info' },
+        { t: 'Coming back to Joyryx', d: 'Press ' + overlayComboText() + ' (hold the middle button, then press the bottom button), press Ctrl+Alt+R, or open Joyryx again', type: 'info' },
         { t: 'Create a Joyryx desktop shortcut', d: 'Double-click it to open Joyryx or bring it back', type: 'action', act: 'Create', run: () => R.shortcut().then((p) => toast(p ? 'Shortcut added to your desktop' : 'Couldn\'t create the shortcut')) },
         { t: 'Emergency exit', d: 'Alt+F4 closes Joyryx. Ctrl+Shift+Esc opens Task Manager if anything gets stuck.', type: 'info' }
       ] },
@@ -3359,8 +3672,8 @@
         { t: 'Set the Menu button', d: 'Press your Start, Options or + button once. It opens Quick Tune, and Banner & logo on a game page.', type: 'action', act: 'Set', run: () => { closeOv(); learnMenu(); } },
         { t: 'Button prompts', d: 'Which letters or symbols Joyryx shows', type: 'choice', val: () => (P.prompts === 'auto' ? 'Automatic' : ['Xbox', 'PlayStation', 'Nintendo'][P.prompts]), set: () => { const o = ['auto', 0, 1, 2]; P.prompts = o[(o.indexOf(P.prompts) + 1) % 4]; saveP(); } },
         { t: 'Vibration', d: 'A small rumble when you select or go back', type: 'toggle', get: () => P.vib, set: (v) => { P.vib = v; saveP(); } },
-        { t: 'Joyryx button (during games)', d: comboLabel() ? comboLabel() + ' brings up Joyryx over a game' : 'Pick a button or combo, like Home + A, that brings up Joyryx over a game', type: 'action', act: comboLabel() ? 'Change' : 'Set', run: () => openOv({ type: 'combo' }) },
-        { t: 'Xbox Guide button', d: info.guide ? 'Xbox controllers: the Guide button always brings up Joyryx. Turn off Steam › Settings › Controller › "Guide Button Focuses Steam".' : 'Not available right now. Use your Joyryx button or the View button.', type: 'info' }
+        { t: 'Joyryx button (during games)', d: S.cfg.overlayCombo && !S.cfg.overlayCombo.auto && comboLabel() ? comboLabel() + ' brings up Joyryx over a game (your own pick)' : 'Uses ' + overlayComboText() + '. Pick a different button or combo if your controller needs one', type: 'action', act: comboLabel() ? 'Change' : 'Set', run: () => openOv({ type: 'combo' }) },
+        { t: 'Open the Guide', d: 'Hold the middle button and press the bottom button: PS + ✕ on PlayStation, Xbox button + A on Xbox, Home + B on Nintendo-style controllers. Works in games too. If Steam takes the button, turn off Steam › Settings › Controller › "Guide Button Focuses Steam".', type: 'info' }
       ] },
       { t: 'Appearance', desc: 'Colors, background and motion', rows: [
         { t: 'Accent color', d: 'Focus rings, buttons and highlights', type: 'choice', val: () => ACCENTS[P.accent][0], set: () => { P.accent = (P.accent + 1) % ACCENTS.length; P.accentOverTheme = true; saveP(); applyLook(); } },
@@ -3376,7 +3689,8 @@
         { t: 'Play time reminder', d: 'A heads-up when one session runs long', type: 'choice', val: () => (P.playLimit ? P.playLimit / 60 + ' h' : 'Off'), set: () => { const o = [0, 120, 180, 240]; P.playLimit = o[(o.indexOf(P.playLimit) + 1) % 4]; saveP(); } },
         { t: 'Wake and idle sleep', d: 'Wake with controller and Sleep after 30 min live in Quick Tune › Power', type: 'action', act: 'Open', run: () => { closeOv(); S.tw.cat = 4; S.tw.row = 0; openPanel('tune'); } }
       ] },
-      { t: 'About', desc: 'JOYRYX ' + (info.version || '0.4') + ' · prototype', card: 'about', rows: [
+      { t: 'About', desc: 'JOYRYX ' + (info.version || '0.3.0'), card: 'about', rows: [
+        { t: 'Check for updates', d: 'JOYRYX looks for a newer version on GitHub. It asks before downloading anything, then updates itself and reopens.', type: 'action', act: 'Check', hot: true, run: () => { if (window.JXS) JXS.checkUpdate(); } },
         { t: 'Capture screenshots', d: 'Takes a picture of each JOYRYX screen and saves them in Documents › JOYRYX Screenshots, for sharing or a website. Takes about 30 seconds.', type: 'action', act: 'Capture', run: () => { closeOv(); captureScreens(); } },
         { t: 'Welcome tour', d: 'A two-minute walk through everything JOYRYX can do. Skip it any time with ' + GLYPHS[prompts()].x + '.', type: 'action', act: 'Watch', hot: true, run: () => { closeOv(); if (window.JXT) JXT.start(0); } },
         { t: 'Refresh library', d: S.games.length + ' games found · scan again after installing something', type: 'action', act: 'Refresh', run: () => { closeOv(); scan(); } },
@@ -3492,6 +3806,7 @@
       if (S.pending) { const p = byId(S.pending.id), head = S.pending.head; S.pending = null; if (p) setTimeout(() => launch(p, head), 800); }
       else if (S.afterGame === 'shutdown') { S.afterGame = null; setTimeout(() => powerAsk('shutdown', 'Shut down'), 1200); }
       else if (S.afterGame === 'sleep' || P.sleepAfterGame || gameOpt(g.id).sleep) { S.afterGame = null; setTimeout(sleepCountdown, 1200); }
+      else if (g.launcher === 'emu' && svcConnected('ra') && P.raRecap !== false && mins >= 0.5 && window.JXS) setTimeout(() => JXS.raRecap(g, mins, () => { if (!S.ov && !S.running) askNoteAfter(g, mins); }), 1500);
       else setTimeout(() => { if (!S.ov && !S.running) askNoteAfter(g, mins); }, 1600);
     } else if (s.state === 'timeout') {
       S.launching = null;
@@ -3519,7 +3834,7 @@
     if (k === 'guide' || k === 'view') { openWheel(false); return; }
     if (S.sheet) {
       const rows = custRows();
-      if (k === 'up' || k === 'down') { S.cu.row = clamp(S.cu.row + (k === 'up' ? -1 : 1), 0, rows.length - 1); S.cu.col = Math.min(S.cu.col, rows[S.cu.row].opts.length - 1); sfx('move'); renderSheet(); }
+      if (k === 'up' || k === 'down') { S.cu.row = wrap(S.cu.row, k === 'up' ? -1 : 1, rows.length); S.cu.col = Math.min(S.cu.col, rows[S.cu.row].opts.length - 1); sfx('move'); renderSheet(); }
       if (k === 'left' || k === 'right') { S.cu.col = clamp(S.cu.col + (k === 'left' ? -1 : 1), 0, rows[S.cu.row].opts.length - 1); sfx('move'); renderSheet(); }
       if (k === 'a') { sfx('ok'); rows[S.cu.row].opts[S.cu.col].run(); }
       if (k === 'b') { S.sheet = false; S.custId = null; S.bgPrev = null; bgKey = ''; renderHero(); renderSheet(); renderHints(); sfx('back'); if (S.custBack) { const b = S.custBack; S.custBack = null; b(); } else if (!S.ov) backToGameIfDone(); }
@@ -3527,7 +3842,7 @@
     }
     if (S.panel === 'tune') {
       const n = tuneRows().length;
-      if (k === 'up' || k === 'down') { S.tw.row = clamp(S.tw.row + (k === 'up' ? -1 : 1), 0, Math.max(0, n - 1)); sfx('move'); renderPanel(); }
+      if (k === 'up' || k === 'down') { S.tw.row = wrap(S.tw.row, k === 'up' ? -1 : 1, n); sfx('move'); renderPanel(); }
       if (k === 'left' || k === 'lb') { S.tw.cat = (S.tw.cat + TUNE_CATS.length - 1) % TUNE_CATS.length; S.tw.row = 0; sfx('move'); renderPanel(); }
       if (k === 'right' || k === 'rb') { S.tw.cat = (S.tw.cat + 1) % TUNE_CATS.length; S.tw.row = 0; sfx('move'); renderPanel(); }
       if (k === 'a') tuneToggle();
@@ -3539,8 +3854,8 @@
     }
     if (S.panel === 'friends') {
       const L = S.fr.list || [], f = L[S.fr.row];
-      if (k === 'up' || k === 'down') { S.fr.row = clamp(S.fr.row + (k === 'up' ? -1 : 1), 0, Math.max(0, L.length - 1)); sfx('move'); renderPanel(); }
-      if (k === 'key') askKey('steam', () => openPanel('friends'));
+      if (k === 'up' || k === 'down') { S.fr.row = wrap(S.fr.row, k === 'up' ? -1 : 1, L.length); sfx('move'); renderPanel(); }
+      if (k === 'key') openKeyAdd('steam', () => openPanel('friends'));
       if (k === 'retry') loadFriends(true);
       if (k === 'a' && f) friendJoin(f);
       if ((k === 'x' || k === 'y') && f) { R.open('steam://friends/message/' + f.id); toast(k === 'x' ? 'Opening a chat with ' + f.name + ' so you can send an invite' : 'Opening a chat with ' + f.name); }
@@ -3566,15 +3881,15 @@
       }
       if (tab === 'emu' && k === 'up' && f0 < C) { S.hdr.on = true; sfx('move'); renderFocus(); return; }
       if (k === 'left' || k === 'right') { S.f = clamp(f0 + (k === 'left' ? -1 : 1), 0, n - 1); sfx('move'); renderFocus(); return; }
-      if (k === 'up') { if (f0 - C >= 0) { S.f = f0 - C; sfx('move'); renderFocus(); } return; }
-      if (k === 'down') { const t = Math.min(n - 1, f0 + C); if (Math.floor(t / C) > Math.floor(f0 / C)) { S.f = t; sfx('move'); renderFocus(); } return; }
+      if (k === 'up') { if (f0 - C >= 0) S.f = f0 - C; else { const lastRow = Math.floor((n - 1) / C); S.f = Math.min(n - 1, lastRow * C + (f0 % C)); } if (S.f !== f0) { sfx('move'); renderFocus(); } return; }
+      if (k === 'down') { const t = Math.min(n - 1, f0 + C); if (Math.floor(t / C) > Math.floor(f0 / C)) S.f = t; else S.f = f0 % C; if (S.f !== f0) { sfx('move'); renderFocus(); } return; }
       if (k === 'lb' || k === 'rb') { S.L = (S.L + (k === 'lb' ? S.tabs.length - 1 : 1)) % S.tabs.length; S.f = 0; S.sys = 0; S.hdr = { on: S.tabs[S.L] === 'emu' && !list().length, i: 0 }; sfx('move'); renderAll(); return; }
       if (k === 'b') { S.view = 'home'; sfx('back'); renderAll(); return; }
     } else {
       if (k === 'up' || k === 'down') {
         const dir = k === 'up' ? -1 : 1; let r = S.hr;
-        do { r += dir; } while (r >= -2 && r <= 2 && homeRowHidden(r));
-        r = clamp(r, -2, 2);
+        // round the dashboard's rows: past the bottom comes back to the top, and the other way
+        for (let n = 0; n < 5; n++) { r += dir; if (r > 2) r = -2; if (r < -2) r = 2; if (!homeRowHidden(r)) break; }
         if (r !== S.hr && !homeRowHidden(r)) { S.hr = r; sfx('move'); renderFocus(); renderHints(); }
         return;
       }
@@ -3594,7 +3909,10 @@
     if (k === 'a' && g) openDetail(g);
   }
 
+  R.onPadHome && R.onPadHome((h) => { S.padHome = !!h; if (h) ACTIONS.forEach((k) => (prev[k] = true)); });
   R.onGuide((d) => {
+    if (Date.now() - lastGuide < 400) return;
+    lastGuide = Date.now();
     if (d && d.combo) comboWas = true;
     if (S.br.open) { if (S.ov && S.ov.type === 'browser') closeBrowser(); else { R.browserClose(); S.br = { open: false }; closeOv(); } return; }
     if (S.ov && S.ov.type === 'wheel') { closeWheel(); return; }
@@ -3633,14 +3951,14 @@
   const EBD = { menu: 11, view: 10 };
   function menuKey() { const gp = activePad(); return gp && (is8bd(gp.id) || padKind(gp.id) === 2) ? '+' : 'Menu'; }
   function viewKey() { const gp = activePad(); return gp && (is8bd(gp.id) || padKind(gp.id) === 2) ? '−' : 'View'; }
-  function readActions(gp) {
+  function readActions(gp, noStick) {
     const on = {}, m = padMaps[gp.id];
     if (m) {
-      ACTIONS.forEach((k) => { if (bound(gp, m[k])) on[k] = true; }); const g16 = gp.buttons[16]; if (g16 && g16.pressed) on.guide = true;
+      ACTIONS.forEach((k) => { if (bound(gp, m[k])) on[k] = true; });
       if (is8bd(gp.id) && gp.mapping !== 'standard') ['menu', 'view'].forEach((k) => { if (!m[k]) { const b = gp.buttons[EBD[k]]; if (b && b.pressed) on[k] = true; } });
     }
     else {
-      const std = { 0: 'a', 1: 'b', 2: 'x', 3: 'y', 4: 'lb', 5: 'rb', 8: 'view', 9: 'menu', 12: 'up', 13: 'down', 14: 'left', 15: 'right', 16: 'guide' };
+      const std = { 0: 'a', 1: 'b', 2: 'x', 3: 'y', 4: 'lb', 5: 'rb', 8: 'view', 9: 'menu', 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
       Object.keys(std).forEach((i) => { const b = gp.buttons[i]; if (b && (b.pressed || b.value > 0.5)) on[std[i]] = true; });
       if (is8bd(gp.id) && gp.mapping !== 'standard') { ['menu', 'view'].forEach((k) => { const b = gp.buttons[EBD[k]]; on[k] = !!(b && b.pressed); }); if (!on.menu) delete on.menu; if (!on.view) delete on.view; }
       if (gp.mapping !== 'standard' && gp.axes.length > 9 && Math.abs(gp.axes[9]) <= 1.05) {
@@ -3652,6 +3970,7 @@
       }
     }
     const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    if (noStick) return on;
     if (ax < -0.6) on.left = true; if (ax > 0.6) on.right = true; if (ay < -0.6) on.up = true; if (ay > 0.6) on.down = true;
     return on;
   }
@@ -3741,11 +4060,36 @@
     if (gp && gp.mapping === 'standard') return ({ 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 8: 'View', 9: 'Menu', 10: 'L3', 11: 'R3', 16: 'Home' })[i] || 'Button ' + (i + 1);
     return 'Button ' + (i + 1);
   }
+  // ----- Opening the overlay: Home + the bottom face button, on every controller -----
+  // PlayStation: PS + ✕. Xbox: Xbox button + A. Nintendo layout: Home + B. It's always the button at the bottom.
+  function homeChromeDown(gp) { const b = gp && gp.buttons[16]; return !!(b && (b.pressed || b.value > 0.5)); }
+  function homeDown(gp) { return homeChromeDown(gp) || !!S.padHome; }
+  function kindNow() { return P.prompts === 'auto' ? (S.autoPrompts || 0) : P.prompts; }
+  function overlayCombo(kind) { kind = kind == null ? kindNow() : kind; return [['Xbox', 'A'], ['PS', '✕'], ['Home', 'B']][kind] || ['Home', 'A']; }
+  function overlayComboText(kind) { const c = overlayCombo(kind); return (c[0] === 'Xbox' ? 'Xbox button' : c[0] === 'PS' ? 'PS button' : 'Home') + ' + ' + c[1]; }
+  // So the buttons also work while a game is in front, JOYRYX tells Windows' controller reader which buttons they are.
+  function ensureAutoCombo(gp) {
+    const c = S.cfg.overlayCombo;
+    if (c && !c.auto) return; // the person picked their own
+    if (gp.mapping !== 'standard') return;
+    const kind = padKind(gp.id);
+    if (c && c.auto && c.pad === gp.id) return;
+    const joy = kind === 1 ? [12, 1] : kind === 2 ? [12, 0] : []; // Xbox controllers are read directly (Xbox button + A)
+    R.setSettings({ overlayCombo: { auto: true, chrome: [16, 0], joy, label: overlayComboText(kind), pad: gp.id } }).then((cfg) => { S.cfg = cfg; }).catch(() => {});
+  }
+  // The first time Home + bottom is pressed while JOYRYX is in front, check which numbers Windows uses for them.
+  function calibrateCombo(gp) {
+    const c = S.cfg.overlayCombo;
+    if (!c || !c.auto || c.calibrated || S.padHome) return;
+    R.comboHeld().then((joy) => {
+      if (joy && joy.length === 2) R.setSettings({ overlayCombo: Object.assign({}, c, { joy, calibrated: true }) }).then((cfg) => { S.cfg = cfg; });
+    }).catch(() => {});
+  }
   function comboLabel() { const c = S.cfg.overlayCombo; if (!c || !c.chrome || !c.chrome.length) return null; return c.label || c.chrome.map((i) => btnName(activePad(), i)).join(' + '); }
   let comboWas = false, cap = null;
   function comboCheck(gp, pressedNow) {
     const c = S.cfg.overlayCombo;
-    if (!c || !c.chrome || !c.chrome.length) return false;
+    if (!c || !c.chrome || !c.chrome.length || c.auto) return false;
     const held = c.chrome.every((i) => pressedNow.includes(i)), fire = held && !comboWas;
     comboWas = held;
     return fire;
@@ -3794,6 +4138,7 @@
       let all = [];
       try { all = Array.prototype.slice.call(navigator.getGamepads()).filter((p) => p && p.connected).map((p) => ({ id: p.id, mapping: p.mapping, buttons: p.buttons.length, axes: p.axes.length, axesAtRest: p.axes.map((v) => +v.toFixed(3)) })); } catch (e) {}
       R.diag({ event: 'connected', using: gp.id, pads: all, map: padMaps[gp.id] || null });
+      ensureAutoCombo(gp);
       renderAll();
       if (!padMaps[gp.id] && !(S.ov && S.ov.type === 'intro')) { toast('Controller connected · quick setup'); startSetup(gp); return; }
       toast(['Xbox', 'PlayStation', 'Nintendo'][S.autoPrompts] + ' controller connected');
@@ -3802,8 +4147,9 @@
     if (S.ov && S.ov.type === 'learn' && learn) { learnStep(gp); return; }
     if (S.ov && S.ov.type === 'browser' && !setup) {
       // Joyryx's browser: send the controller to it (Xbox controllers are also read directly by Joyryx's helper)
-      const on = readActions(gp), BITS = { up: 1, down: 2, left: 4, right: 8, menu: 0x10, view: 0x20, lb: 0x100, rb: 0x200, a: 0x1000, b: 0x2000, x: 0x4000, y: 0x8000 };
+      const on = readActions(gp, !S.br.kb), BITS = { up: 1, down: 2, left: 4, right: 8, menu: 0x10, view: 0x20, lb: 0x100, rb: 0x200, a: 0x1000, b: 0x2000, x: 0x4000, y: 0x8000 };
       let bits = 0; Object.keys(BITS).forEach((k) => { if (on[k]) bits |= BITS[k]; });
+      if (homeChromeDown(gp)) { bits |= 0x400; if (on.a && !prev.a) { prev.a = true; press('guide'); calibrateCombo(gp); } }
       const ax = (i) => (i == null ? 0 : Math.round(((gp.axes[i] || 0) - (stickRest(gp)[i] || 0)) * 32)), st = sticks(gp);
       const trig = (i) => (i == null ? 0 : Math.round(Math.max(0, Math.min(1, ((gp.axes[i] || 0) + 1) / 2)) * 255));
       R.browserFeed({ buttons: S.br.kb ? 0 : bits, lx: ax(0), ly: -ax(1), rx: ax(st.rx), ry: -ax(st.ry), lt: trig(st.lt), rt: trig(st.rt) });
@@ -3816,6 +4162,12 @@
     if (setup) { setupDetect(gp); return; }
     if (S.ov && S.ov.type === 'intro' && !padMaps[gp.id]) { /* setup starts after the intro */ }
     const on = readActions(gp), now = performance.now();
+    if (homeDown(gp)) {
+      // Home is held: Home + the bottom button opens or closes the overlay, and nothing else reacts
+      if (on.a && !prev.a && homeChromeDown(gp)) { press('guide'); calibrateCombo(gp); }
+      ACTIONS.concat(['guide']).forEach((k) => (prev[k] = !!on[k]));
+      return;
+    }
     if (comboCheck(gp, rawPressed(gp))) {
       // the Joyryx button: open or close the Guide, and don't let its buttons do anything else
       ACTIONS.concat(['guide']).forEach((k) => (prev[k] = !!on[k]));
@@ -4169,7 +4521,7 @@
   }
   function makerPress(k) {
     const o = S.ov, rows = mkRows(o), r = rows[o.row];
-    if (k === 'up' || k === 'down') { o.row = clamp(o.row + (k === 'up' ? -1 : 1), 0, rows.length - 1); sfx('move'); renderOverlay(); return; }
+    if (k === 'up' || k === 'down') { o.row = wrap(o.row, k === 'up' ? -1 : 1, rows.length); sfx('move'); renderOverlay(); return; }
     if ((k === 'left' || k === 'right') && r.set) { r.set(k === 'left' ? -1 : 1); sfx('move'); mkPreview(o); renderOverlay(); return; }
     if (k === 'a') { sfx('ok'); if (r.run) r.run(); else if (r.set) { r.set(1); mkPreview(o); renderOverlay(); } return; }
     if (k === 'b') { sfx('back'); closeOv(); applyTheme(P.theme || null, { withBg: false, preview: true }); if (o.back) o.back(); }
@@ -4177,8 +4529,9 @@
 
   // ---------- for ui/pages.js: the existing services the new pages reuse ----------
   window.JX = {
-    R, S, get P() { return P; }, saveP, load, save, toast, sfx, glyph, svg, esc, clamp, ICONS, LAUNCHERS, BRAND,
+    R, S, get P() { return P; }, saveP, load, save, toast, sfx, glyph, svg, esc, clamp, wrap, ICONS, LAUNCHERS, BRAND,
     artOf, byId, grad, hours, ago, recents, tryPlay, openDetail, doAction, askEnd, confirmBox, openTextIn, openFiles, openBrowser, openOv, closeOv,
+    saveApiKey, saveService, openKeyAdd, svcConnected, SERVICES, renderOverlay, steamId: (g) => steamId(g), PC,
     openCC, openStates, openBios, openLayouts, openFolderPicker, openPanel, openQueue, openRoulette, openQuick, openTab, startSetup, activePad, friendJoin, loadFriends,
     addQueue, startGuest, exitGuest, isGuest, gameOpt, PROFILES, adLoad, applyTheme, openAddons, openMaker, themeName: () => (themeOn && themeOn.name) || 'Solar Ember',
     renderAll, renderHints, renderShelf, homeRowHidden, reducedMotion, busy, sel, loadEmu, sysTabs, freshUser: FRESH_USER,
@@ -4216,6 +4569,9 @@
   (async function init() {
     applyLook();
     try { S.cfg = await R.getSettings(); } catch (e) { S.cfg = {}; }
+    try { S.svc = R.svcStatus ? await R.svcStatus() : {}; } catch (e) { S.svc = {}; }
+    // a key saved before this feature existed counts as already connected: its art is left as it is
+    if (S.cfg.steamGridDbKey && P.sgdbFilled === undefined) { P.sgdbFilled = true; saveP(); }
     await adBoot().catch(() => {});
     renderAll();
     loadLnIcons(false);

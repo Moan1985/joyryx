@@ -1,5 +1,6 @@
 // Joyryx's built-in browser: real store and sign-in pages shown inside Joyryx, driven by the controller.
-// The left stick moves a cursor, A clicks, the right stick scrolls, and an on-screen keyboard (drawn by
+// On every controller the buttons go by position, not by the letter printed on them: the left stick moves
+// a cursor, the bottom face button clicks (select), the right face button goes back, the right stick scrolls, and an on-screen keyboard (drawn by
 // Joyryx's own screen) types into the page. Pages are the stores' own sites: Joyryx never reads passwords
 // or payment details. The only thing it reads from a page is an API key on the two key pages below,
 // and only to offer to save it.
@@ -16,7 +17,7 @@ const BTN = { up: 0x1, down: 0x2, left: 0x4, right: 0x8, menu: 0x10, view: 0x20,
 
 let win = null, view = null, send = () => {}, home = '', bounds = null, kbOpen = false, visible = true;
 let cur = { x: 300, y: 300 }, pad = { buttons: 0, lx: 0, ly: 0, rx: 0, ry: 0, lt: 0, rt: 0 }, prevButtons = 0, tick = null, zoom = 1;
-let lastKeyCheck = '', dlHooked = false;
+let lastKeyCheck = '', dlHooked = false, blocked = 0;
 
 function isOpen() { return !!(view && !view.webContents.isDestroyed()); }
 
@@ -25,7 +26,7 @@ function state() {
   const wc = view.webContents;
   let host = '';
   try { host = new URL(wc.getURL()).host; } catch (e) {}
-  return { open: true, url: wc.getURL(), host, title: wc.getTitle(), loading: wc.isLoading(), canBack: wc.navigationHistory.canGoBack(), canForward: wc.navigationHistory.canGoForward(), kb: kbOpen, zoom, src: activeSource() };
+  return { open: true, url: wc.getURL(), host, title: wc.getTitle(), loading: wc.isLoading(), canBack: wc.navigationHistory.canGoBack(), canForward: wc.navigationHistory.canGoForward(), kb: kbOpen, zoom, src: activeSource(), blocked: !!blocked };
 }
 const report = () => send('browser:state', state());
 
@@ -88,7 +89,7 @@ function finishOpen() {
   report();
 }
 function open(window, url, onSend) {
-  pendingUrl = url;
+  pendingUrl = url; blocked = 0;
   win = window; send = onSend; home = url; kbOpen = false; visible = true; lastKeyCheck = '';
   if (!isOpen()) {
     view = new WebContentsView({ webPreferences: { partition: PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: true } });
@@ -104,9 +105,9 @@ function open(window, url, onSend) {
     wc.on('will-navigate', (e, u) => { if (!/^https?:/i.test(u)) { e.preventDefault(); if (EXTERNAL.test(u)) { shell.openExternal(u); send('browser:external', u); } } });
     wc.on('did-start-loading', report);
     wc.on('did-stop-loading', () => { report(); drawCursor(); checkForKey(); });
-    wc.on('did-navigate', report);
+    wc.on('did-navigate', (_e, u, code) => { blocked = code === 403 || code === 429 || code === 503 ? code : 0; report(); });
     wc.on('did-navigate-in-page', () => { report(); setTimeout(checkForKey, 800); });
-    wc.on('page-title-updated', report);
+    wc.on('page-title-updated', (_e, t) => { if (/^(just a moment|attention required|access denied|verify you are human|security check)/i.test(String(t || ''))) blocked = blocked || 1; report(); });
     wc.on('dom-ready', drawCursor);
     // Files a store page downloads (for example an installer) go to the Downloads folder; Joyryx tells you where.
     if (!dlHooked) dlHooked = true; else return attach();
@@ -157,6 +158,7 @@ function nav(what) {
   if (what === 'back') { if (h.canGoBack()) h.goBack(); else return 'none'; }
   if (what === 'forward' && h.canGoForward()) h.goForward();
   if (what === 'reload') wc.reload();
+  if (what === 'external') { const u = wc.getURL(); if (/^https:\/\//i.test(u)) { shell.openExternal(u); send('browser:external', 'web:' + u); } return; }
   if (what === 'home') wc.loadURL(home);
   if (what === 'zoomIn' || what === 'zoomOut') { zoom = Math.max(0.6, Math.min(2.2, Math.round((zoom + (what === 'zoomIn' ? 0.1 : -0.1)) * 10) / 10)); wc.setZoomFactor(zoom); drawCursor(); }
   report();
@@ -181,6 +183,8 @@ function step() {
   const released = (bit) => !(b & bit) && (prevButtons & bit);
   const held = (bit, name) => { if (!(b & bit)) { repT[name] = 0; return false; } if (!repT[name]) { repT[name] = now + 380; return true; } if (now >= repT[name]) { repT[name] = now + 90; return true; } return false; };
 
+  // Home held: it's the start of Home + the bottom button (the overlay), so nothing on the page reacts
+  if (b & BTN.guide) { prevButtons = b; return; }
   if (kbOpen) {
     // the on-screen keyboard (in Joyryx's screen) handles buttons; only pass presses through when they come from the Xbox helper
     if (activeSource() === 'xinput') {
@@ -212,7 +216,8 @@ function step() {
   if (pressed(BTN.x)) { kbOpen = true; report(); send('browser:pad', 'kbOpen'); }
   if (pressed(BTN.y)) nav('reload');
   if (pressed(BTN.b)) { if (nav('back') === 'none') send('browser:pad', 'close'); }
-  if (pressed(BTN.menu) || pressed(BTN.view)) send('browser:pad', 'close');
+  if (pressed(BTN.view)) nav('external');
+  if (pressed(BTN.menu)) send('browser:pad', 'close');
   prevButtons = b;
 }
 
