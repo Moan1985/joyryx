@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JOYRYX – your gaming PC, now a console</title>
+<meta name="description" content="JOYRYX turns your Windows gaming PC into a console: a free, open-source, controller-first dashboard with every launcher, every store and a built-in retro console.">
+<meta name="theme-color" content="#0B070B">
+<link rel="icon" type="image/svg+xml" href="assets/joyryx-symbol-solar-ember.svg">
+<link rel="canonical" href="https://moan1985.github.io/joyryx/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="JOYRYX – your gaming PC, now a console">
+<meta property="og:description" content="JOYRYX turns your Windows gaming PC into a console: a free, open-source, controller-first dashboard with every launcher, every store and a built-in retro console.">
+<meta property="og:url" content="https://moan1985.github.io/joyryx/">
+<meta property="og:image" content="https://moan1985.github.io/joyryx/assets/home.jpg">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--ac:#FF6542}
+html{scroll-behavior:smooth}
+[id]{scroll-margin-top:84px}
+body{margin:0;background:#0B070B}
+a{color:#FFF5ED;text-decoration:none}a:hover{color:#FFCB70}
+.jx *{box-sizing:border-box}.jx h1,.jx h2,.jx h3{font-family:'Barlow Semi Condensed',sans-serif;margin:0;letter-spacing:-.01em}
+@keyframes rise{from{opacity:0;transform:translateY(36px)}}@keyframes drift{to{background-position:240px 0}}@keyframes floaty{50%{transform:translateY(-14px)}}@keyframes sheen{0%,60%{left:-60%}100%{left:130%}}@keyframes marq{to{transform:translateX(-50%)}}@keyframes pulse{0%{box-shadow:0 0 0 0 var(--ac)}100%{box-shadow:0 0 0 26px transparent}}@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}}@keyframes glowb{50%{opacity:.55;transform:scale(1.12)}}
+.rise{animation:rise .9s cubic-bezier(.2,.8,.2,1) both}
+@supports (animation-timeline: view()){.rv{animation:rise linear both;animation-timeline:view();animation-range:entry 0% cover 28%}}
+.lift{transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .35s}.lift:hover{transform:translateY(-8px);border-color:var(--ac) !important;box-shadow:0 24px 60px -20px var(--ac)}
+.zoom{overflow:hidden}.zoom img{transition:transform .8s cubic-bezier(.2,.8,.2,1)}.zoom:hover img{transform:scale(1.06)}
+.nl{position:relative;padding:6px 0}.nl::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--ac);transform:scaleX(0);transition:transform .3s}.nl:hover::after{transform:scaleX(1)}
+.dl{position:relative;overflow:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}.dl:hover{transform:translateY(-3px) scale(1.02);box-shadow:0 18px 50px -10px var(--ac)}.dl:active{transform:scale(.97)}
+.dl .sh{position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);animation:sheen 3.2s ease-in-out infinite}
+.pgb{transition:background .25s,border-color .25s,transform .25s}.pgb:hover{transform:translateX(6px);background:#1E151D !important}
+.chipb{transition:transform .2s,background .2s,border-color .2s}.chipb:hover{transform:translateY(-3px)}
+.sw{transition:transform .25s}.sw:hover{transform:scale(1.15)}
+.faq summary{list-style:none;cursor:pointer}.faq summary::-webkit-details-marker{display:none}
+@media (max-width:860px){.two{grid-template-columns:1fr !important}.hide-s{display:none !important}.h1x{font-size:52px !important}}
+@media (prefers-reduced-motion: reduce){.jx *{animation:none !important;transition:none !important}}
+</style>
+
+</head>
+<body>
+<div class="jx" style="font-family: Inter, system-ui, sans-serif; color: #FFF5ED; background: #0B070B; min-height: 100vh; overflow: hidden">
+
+<nav style="position: sticky; top: 0; z-index: 50; background: rgba(11,7,11,.78); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.07)">
+<div style="max-width: 1240px; margin: 0 auto; padding: 16px 28px; display: flex; align-items: center; gap: 32px; flex-wrap: wrap">
+<a href="#top" aria-label="JOYRYX home" style="display: flex"><img src="assets/joyryx-horizontal-white.svg" alt="JOYRYX" style="height: 26px"></a>
+<div class="hide-s" style="display: flex; gap: 28px; font-size: 14px; font-weight: 500; color: #C9BFC4">
+<a class="nl" href="#features" style="color: #C9BFC4">Features</a>
+<a class="nl" href="#pages" style="color: #C9BFC4">Pages</a>
+<a class="nl" href="#store" style="color: #C9BFC4">Store</a>
+<a class="nl" href="#retro" style="color: #C9BFC4">Retro</a>
+<a class="nl" href="#controller" style="color: #C9BFC4">Controller</a>
+<a class="nl" href="#install" style="color: #C9BFC4">Install</a>
+<a class="nl" href="#faq" style="color: #C9BFC4">FAQ</a>
+</div>
+<div style="margin-left: auto; display: flex; gap: 12px; align-items: center">
+<a href="https://github.com/Moan1985/joyryx" style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3.1-.4 6.4-1.5 6.4-6.9a5.4 5.4 0 0 0-1.5-3.7 5 5 0 0 0-.1-3.7s-1.2-.4-3.9 1.5a13.4 13.4 0 0 0-7 0C6.3 1.6 5.1 2 5.1 2a5 5 0 0 0-.1 3.7 5.4 5.4 0 0 0-1.5 3.7c0 5.4 3.3 6.5 6.4 6.9a3.4 3.4 0 0 0-.9 2.6V22"></path></svg>GitHub</a>
+<a href="#download" style="font-size: 14px; font-weight: 700; padding: 11px 18px; border-radius: 12px; background: var(--ac); color: #100B10">Download</a>
+</div>
+</div>
+</nav>
+
+<header id="top" style="position: relative; padding: 72px 28px 96px">
+<div aria-hidden="true" style="position: absolute; right: -12%; top: -30%; width: 75%; height: 160%; transform: rotate(24deg); background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--ac) 22%, transparent) 0 34px, transparent 34px 80px); mask-image: linear-gradient(90deg, transparent, #000 35%, #000 70%, transparent); animation: drift 14s linear infinite; opacity: .6"></div>
+<div aria-hidden="true" style="position: absolute; left: 30%; top: -20%; width: 720px; height: 720px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--ac) 38%, transparent), transparent 65%); animation: glowb 9s ease-in-out infinite"></div>
+<div class="two" style="position: relative; max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); gap: 56px; align-items: center">
+<div style="display: flex; flex-direction: column; gap: 26px">
+<span class="rise" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 99px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); font-size: 13px; font-weight: 600; color: #FFCB70"><span style="width: 8px; height: 8px; border-radius: 50%; background: #3FB950; box-shadow: 0 0 10px #3FB950"></span>Free &amp; open source · <span id="badgever">Version 0.3.8</span></span>
+<h1 class="rise h1x" style="font-size: clamp(52px, 5.6vw, 84px); line-height: .95; font-weight: 800; animation-delay: .08s">Your gaming PC,<br><span style="color: var(--ac)">now a console.</span></h1>
+<p class="rise" style="margin: 0; font-size: 19px; line-height: 1.6; color: #C9BFC4; max-width: 520px; animation-delay: .16s">JOYRYX boots your Windows PC straight into a controller-first dashboard. Every game from every launcher, every store’s catalog and a built-in retro console, made for the couch and the big screen, without giving up a single Windows game.</p>
+<div id="download" class="rise" style="display: flex; flex-direction: column; gap: 14px; animation-delay: .24s">
+<div style="display: flex; gap: 14px; flex-wrap: wrap; align-items: center">
+<a class="dl" href="https://github.com/Moan1985/joyryx/releases/latest" data-dl="" style="min-width: 290px; height: 66px; padding: 0 26px; border: 0; border-radius: 18px; background: var(--ac); color: #100B10; font: 700 18px Inter, sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px;">
+<span class="sh"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 21h16"></path></svg><span>Download for Windows</span>
+
+
+</a>
+<a href="#store" style="height: 66px; padding: 0 24px; border-radius: 18px; border: 1px solid rgba(255,255,255,.18); display: flex; align-items: center; gap: 10px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>See it in action</a>
+</div>
+
+<p id="ver" style="margin: 0; font-size: 14px; color: #A89CA5">Version 0.3.8 · Windows 10 and 11 · about 175 MB · Updates itself</p>
+</div>
+</div>
+<div class="rise" id="tv" style="position: relative; perspective: 1400px; animation-delay: .2s">
+<div style="transform: rotateY(0.00deg) rotateX(0.00deg); transition: transform .25s ease-out; border-radius: 22px; padding: 12px; background: linear-gradient(160deg, #2A1F29, #141014); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 60px 120px -30px rgba(0,0,0,.8), 0 0 80px -20px var(--ac)">
+<img src="assets/home.jpg" alt="The JOYRYX Home screen: a featured game with Play and Game details, a Jump back in row, shortcuts and launchers" style="display: block; width: 100%; border-radius: 12px">
+</div>
+<span class="hide-s" style="position: absolute; left: -36px; top: 64%; padding: 12px 16px; border-radius: 14px; background: rgba(25,18,25,.92); border: 1px solid rgba(255,255,255,.12); font-size: 13px; font-weight: 600; box-shadow: 0 20px 40px rgba(0,0,0,.5); animation: floaty 5s ease-in-out infinite; display: flex; gap: 10px; align-items: center"><span style="width: 26px; height: 26px; border-radius: 50%; background: #3FB950; color: #100B10; display: flex; align-items: center; justify-content: center; font-weight: 800">A</span>Play from the couch</span>
+<span class="hide-s" style="position: absolute; right: -24px; bottom: 14%; padding: 12px 16px; border-radius: 14px; background: rgba(25,18,25,.92); border: 1px solid rgba(255,255,255,.12); font-size: 13px; font-weight: 600; box-shadow: 0 20px 40px rgba(0,0,0,.5); animation: floaty 6s ease-in-out -2s infinite">7 launchers · 1 library</span>
+</div>
+</div>
+</header>
+
+<section aria-label="Works with" style="border-top: 1px solid rgba(255,255,255,.07); border-bottom: 1px solid rgba(255,255,255,.07); padding: 22px 0; overflow: hidden; background: #0F0A0F">
+<div style="display: flex; width: max-content; animation: marq 26s linear infinite; gap: 64px; font: 700 26px 'Barlow Semi Condensed', sans-serif; color: #8F828A; letter-spacing: .04em">
+<span style="display: flex; align-items: center; gap: 64px; white-space: nowrap">STEAM<span style="width: 8px; height: 8px; transform: rotate(45deg); background: var(--ac)"></span></span><span style="display: flex; align-items: center; gap: 64px; white-space: nowrap">EPIC GAMES<span style="width: 8px; height: 8px; transform: rotate(45deg); background: var(--ac)"></span></span><span style="display: flex; align-items: center; gap: 64px; white-space: nowrap">GOG<span style="width: 8px; height: 8px; transform: rotate(45deg); background: var(--ac)"></span></span><span style="display: flex; align-items: center; gap: 64px; white-space: nowrap">XBOX APP<span style="width: 8px; height: 8px; transform: rotate(45deg); background: var(--ac)"></span></span><span style="display: flex; align-items: center; gap: 64px; white-space: nowrap">EA APP<span style="width: 8px; height: 8px; transform: rotate(45deg); background: var(--ac)"></span></span><span style="display: flex; align-items: center; gap: 64px; white-space: nowrap">UBISOFT CONNECT<span style="width: 8px; height: 8px; transform: rotate(45deg); background: var(--ac)"></span></span><span style="display: flex; align-items: center; gap: 64px; white-space: nowrap">BATTLE.NET<span style="width: 8px; height: 8px; transform: rotate(45deg); background: var(--ac)"></span></span><span style="display: flex; align-items: center; gap: 64px; white-space: nowrap">STEAM<span style="width: 8px; height: 8px; transform: rotate(45deg); background: var(--ac)"></span></span><span style="display: flex; align-items: center; gap: 64px; white-space: nowrap">EPIC GAMES<span style="width: 8px; height: 8px; transform: rotate(45deg); background: var(--ac)"></span></span><span style="display: flex; align-items: center; gap: 64px; white-space: nowrap">GOG<span style="width: 8px; height: 8px; transform: rotate(45deg); background: var(--ac)"></span></span><span style="display: flex; align-items: center; gap: 64px; white-space: nowrap">XBOX APP<span style="width: 8px; height: 8px; transform: rotate(45deg); background: var(--ac)"></span></span><span style="display: flex; align-items: center; gap: 64px; white-space: nowrap">EA APP<span style="width: 8px; height: 8px; transform: rotate(45deg); background: var(--ac)"></span></span><span style="display: flex; align-items: center; gap: 64px; white-space: nowrap">UBISOFT CONNECT<span style="width: 8px; height: 8px; transform: rotate(45deg); background: var(--ac)"></span></span><span style="display: flex; align-items: center; gap: 64px; white-space: nowrap">BATTLE.NET<span style="width: 8px; height: 8px; transform: rotate(45deg); background: var(--ac)"></span></span>
+</div>
+</section>
+
+<section id="features" style="padding: 120px 28px">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px">
+<div class="rv" style="display: flex; flex-direction: column; gap: 16px; max-width: 760px">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: .24em; color: var(--ac)">WHAT IS JOYRYX</span>
+<h2 style="font-size: 58px; line-height: 1; font-weight: 800">The console experience, without leaving Windows.</h2>
+<p style="margin: 0; font-size: 18px; line-height: 1.65; color: #C9BFC4">Put your PC under the TV and forget it's a PC. JOYRYX is an app that takes over the screen like a console dashboard, while Windows keeps running underneath, so anti-cheat, mods and every launcher keep working.</p>
+</div>
+<div class="two" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+
+<div class="lift rv" style="padding: 30px 26px; border-radius: 22px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 14px; min-height: 270px">
+<span style="width: 52px; height: 52px; border-radius: 15px; background: color-mix(in srgb, var(--ac) 16%, transparent); color: var(--ac); display: flex; align-items: center; justify-content: center; font: 800 22px 'Barlow Semi Condensed', sans-serif">01</span>
+<h3 style="font-size: 26px; font-weight: 700; line-height: 1.1">Every game, one library</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">Steam, Epic, GOG, Xbox, EA, Ubisoft and Battle.net games side by side, with artwork, found automatically.</p>
+</div>
+
+<div class="lift rv" style="padding: 30px 26px; border-radius: 22px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 14px; min-height: 270px">
+<span style="width: 52px; height: 52px; border-radius: 15px; background: color-mix(in srgb, var(--ac) 16%, transparent); color: var(--ac); display: flex; align-items: center; justify-content: center; font: 800 22px 'Barlow Semi Condensed', sans-serif">02</span>
+<h3 style="font-size: 26px; font-weight: 700; line-height: 1.1">Made for a controller</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">Big, clear, TV-sized screens you can drive from the couch. No mouse, no keyboard, no squinting.</p>
+</div>
+
+<div class="lift rv" style="padding: 30px 26px; border-radius: 22px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 14px; min-height: 270px">
+<span style="width: 52px; height: 52px; border-radius: 15px; background: color-mix(in srgb, var(--ac) 16%, transparent); color: var(--ac); display: flex; align-items: center; justify-content: center; font: 800 22px 'Barlow Semi Condensed', sans-serif">03</span>
+<h3 style="font-size: 26px; font-weight: 700; line-height: 1.1">Still 100% Windows</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">Anti-cheat, mods and Game Pass keep working. The desktop is one press away whenever you need it.</p>
+</div>
+
+<div class="lift rv" style="padding: 30px 26px; border-radius: 22px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 14px; min-height: 270px">
+<span style="width: 52px; height: 52px; border-radius: 15px; background: color-mix(in srgb, var(--ac) 16%, transparent); color: var(--ac); display: flex; align-items: center; justify-content: center; font: 800 22px 'Barlow Semi Condensed', sans-serif">04</span>
+<h3 style="font-size: 26px; font-weight: 700; line-height: 1.1">Open and yours</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">Free and open source. Change the look, add plugins, or help build what comes next.</p>
+</div>
+
+</div>
+</div>
+</section>
+
+<section id="pages" style="padding: 40px 28px 120px">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px">
+<div class="rv" style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 16px; max-width: 700px">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: .24em; color: var(--ac)">TAKE A LOOK AROUND</span>
+<h2 style="font-size: 58px; line-height: 1; font-weight: 800">Eight pages. One button apart.</h2>
+</div>
+<div style="display: flex; gap: 10px">
+<button aria-label="Previous page" style="width: 64px; height: 52px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: #140E14; color: #FFF5ED; font: 700 15px Inter, sans-serif; cursor: pointer">LB</button>
+<button aria-label="Next page" style="width: 64px; height: 52px; border-radius: 14px; border: 0; background: var(--ac); color: #100B10; font: 700 15px Inter, sans-serif; cursor: pointer">RB</button>
+</div>
+</div>
+<div class="two" style="display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 36px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 8px">
+
+<button class="pgb" aria-pressed="true" style="text-align: left; padding: 14px 18px; border-radius: 16px; border: 1px solid var(--ac); background: color-mix(in srgb, var(--ac) 14%, #140E14); color: #FFF5ED; cursor: pointer; display: flex; flex-direction: column; gap: 4px; font-family: Inter, sans-serif">
+<span style="font: 700 20px 'Barlow Semi Condensed', sans-serif; color: var(--ac)">Home</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.45">Your featured game, Jump back in, shortcuts and every launcher.</span>
+</button>
+
+<button class="pgb" aria-pressed="false" style="text-align: left; padding: 14px 18px; border-radius: 16px; border: 1px solid transparent; background: transparent; color: #FFF5ED; cursor: pointer; display: flex; flex-direction: column; gap: 4px; font-family: Inter, sans-serif">
+<span style="font: 700 20px 'Barlow Semi Condensed', sans-serif; color: #FFF5ED">Discover</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.45">What should I play? Picks from your own library.</span>
+</button>
+
+<button class="pgb" aria-pressed="false" style="text-align: left; padding: 14px 18px; border-radius: 16px; border: 1px solid transparent; background: transparent; color: #FFF5ED; cursor: pointer; display: flex; flex-direction: column; gap: 4px; font-family: Inter, sans-serif">
+<span style="font: 700 20px 'Barlow Semi Condensed', sans-serif; color: #FFF5ED">Playroom</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.45">Couch multiplayer, guests, game nights and tournaments.</span>
+</button>
+
+<button class="pgb" aria-pressed="false" style="text-align: left; padding: 14px 18px; border-radius: 16px; border: 1px solid transparent; background: transparent; color: #FFF5ED; cursor: pointer; display: flex; flex-direction: column; gap: 4px; font-family: Inter, sans-serif">
+<span style="font: 700 20px 'Barlow Semi Condensed', sans-serif; color: #FFF5ED">My Journey</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.45">Play time, recaps, trophies and your backlog.</span>
+</button>
+
+<button class="pgb" aria-pressed="false" style="text-align: left; padding: 14px 18px; border-radius: 16px; border: 1px solid transparent; background: transparent; color: #FFF5ED; cursor: pointer; display: flex; flex-direction: column; gap: 4px; font-family: Inter, sans-serif">
+<span style="font: 700 20px 'Barlow Semi Condensed', sans-serif; color: #FFF5ED">Command</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.45">Your PC: performance, sound, Bluetooth and more.</span>
+</button>
+
+<button class="pgb" aria-pressed="false" style="text-align: left; padding: 14px 18px; border-radius: 16px; border: 1px solid transparent; background: transparent; color: #FFF5ED; cursor: pointer; display: flex; flex-direction: column; gap: 4px; font-family: Inter, sans-serif">
+<span style="font: 700 20px 'Barlow Semi Condensed', sans-serif; color: #FFF5ED">Workshop</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.45">Themes, plugins and your own dashboard layout.</span>
+</button>
+
+<button class="pgb" aria-pressed="false" style="text-align: left; padding: 14px 18px; border-radius: 16px; border: 1px solid transparent; background: transparent; color: #FFF5ED; cursor: pointer; display: flex; flex-direction: column; gap: 4px; font-family: Inter, sans-serif">
+<span style="font: 700 20px 'Barlow Semi Condensed', sans-serif; color: #FFF5ED">Arcade</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.45">JOYRYX Retro: 28 consoles built in, plus PS2.</span>
+</button>
+
+<button class="pgb" aria-pressed="false" style="text-align: left; padding: 14px 18px; border-radius: 16px; border: 1px solid transparent; background: transparent; color: #FFF5ED; cursor: pointer; display: flex; flex-direction: column; gap: 4px; font-family: Inter, sans-serif">
+<span style="font: 700 20px 'Barlow Semi Condensed', sans-serif; color: #FFF5ED">Social Hub</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.45">Friends, parties and who is playing what.</span>
+</button>
+
+</div>
+<div style="position: sticky; top: 100px; display: flex; flex-direction: column; gap: 18px">
+<div style="position: relative; border-radius: 22px; padding: 12px; background: linear-gradient(160deg, #2A1F29, #141014); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 50px 100px -30px rgba(0,0,0,.8)">
+<div style="position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #100B10">
+<img src="assets/home.jpg" alt="The JOYRYX Home page" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: none; opacity: 1; filter: none; z-index: 3; box-shadow: -40px 0 80px rgba(0,0,0,.6); transition: transform .55s cubic-bezier(.2,.8,.2,1), opacity .3s"><img src="assets/discover.jpg" alt="The JOYRYX Discover page" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: translateX(100%); opacity: 1; z-index: 1; transition: none"><img src="assets/playroom.jpg" alt="The JOYRYX Playroom page" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: translateX(100%); opacity: 1; z-index: 1; transition: none"><img src="assets/journey.jpg" alt="The JOYRYX My Journey page" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: translateX(100%); opacity: 1; z-index: 1; transition: none"><img src="assets/command.jpg" alt="The JOYRYX Command page" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: translateX(100%); opacity: 1; z-index: 1; transition: none"><img src="assets/workshop.jpg" alt="The JOYRYX Workshop page" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: translateX(100%); opacity: 1; z-index: 1; transition: none"><img src="assets/arcade.jpg" alt="The JOYRYX Arcade page" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: translateX(100%); opacity: 1; z-index: 1; transition: none"><img src="assets/social.jpg" alt="The JOYRYX Social Hub page" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: translateX(100%); opacity: 1; z-index: 1; transition: none">
+</div>
+</div>
+<div style="display: flex; gap: 6px">
+<span style="flex: 1; height: 4px; border-radius: 4px; background: var(--ac); transition: background .3s"></span><span style="flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.12); transition: background .3s"></span><span style="flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.12); transition: background .3s"></span><span style="flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.12); transition: background .3s"></span><span style="flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.12); transition: background .3s"></span><span style="flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.12); transition: background .3s"></span><span style="flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.12); transition: background .3s"></span><span style="flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.12); transition: background .3s"></span>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="controller" style="padding: 120px 28px; background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--ac) 14%, transparent), transparent 60%), #0F0A0F; border-top: 1px solid rgba(255,255,255,.06)">
+<div class="two" style="max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center">
+<div class="rv" style="display: flex; flex-direction: column; gap: 22px">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: .24em; color: var(--ac)">CONTROLLER FIRST</span>
+<h2 style="font-size: 58px; line-height: 1; font-weight: 800">Pick up a controller. That's the manual.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.65; color: #C9BFC4">Everything in JOYRYX works with a pad, and the hint bar always shows what each button does. Works with Xbox, PlayStation, 8BitDo and most USB or Bluetooth controllers. Hover a button to see what it does.</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+
+<button class="chipb" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--ac); background: color-mix(in srgb, var(--ac) 16%, #140E14); color: #FFF5ED; cursor: pointer; text-align: left; font: 600 14px Inter, sans-serif">
+<span style="min-width: 34px; height: 30px; padding: 0 8px; border-radius: 9px; background: #3FB950; color: #100B10; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px">A</span>Select · Play</button>
+
+<button class="chipb" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: #140E14; color: #FFF5ED; cursor: pointer; text-align: left; font: 600 14px Inter, sans-serif">
+<span style="min-width: 34px; height: 30px; padding: 0 8px; border-radius: 9px; background: #F85149; color: #100B10; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px">B</span>Back</button>
+
+<button class="chipb" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: #140E14; color: #FFF5ED; cursor: pointer; text-align: left; font: 600 14px Inter, sans-serif">
+<span style="min-width: 34px; height: 30px; padding: 0 8px; border-radius: 9px; background: #C9BFC4; color: #100B10; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px">Home + A</span>Open the Guide</button>
+
+<button class="chipb" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: #140E14; color: #FFF5ED; cursor: pointer; text-align: left; font: 600 14px Inter, sans-serif">
+<span style="min-width: 34px; height: 30px; padding: 0 8px; border-radius: 9px; background: #C9BFC4; color: #100B10; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px">Menu</span>Quick Tune</button>
+
+<button class="chipb" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: #140E14; color: #FFF5ED; cursor: pointer; text-align: left; font: 600 14px Inter, sans-serif">
+<span style="min-width: 34px; height: 30px; padding: 0 8px; border-radius: 9px; background: #C9BFC4; color: #100B10; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px">LB RB</span>Switch pages</button>
+
+<button class="chipb" style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: #140E14; color: #FFF5ED; cursor: pointer; text-align: left; font: 600 14px Inter, sans-serif">
+<span style="min-width: 34px; height: 30px; padding: 0 8px; border-radius: 9px; background: #E3B341; color: #100B10; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 12px">Y</span>Favorite</button>
+
+</div>
+</div>
+<div class="rv" style="position: relative">
+<svg viewBox="0 0 600 380" role="img" aria-label="Game controller with its buttons labelled" style="width: 100%; overflow: visible; filter: drop-shadow(0 40px 50px rgba(0,0,0,.6))">
+<rect id="k-lb1" x="118" y="38" width="130" height="30" rx="15" fill="#2A2028" stroke="rgba(255,255,255,.2)" stroke-width="2"></rect>
+<rect id="k-lb2" x="352" y="38" width="130" height="30" rx="15" fill="#2A2028" stroke="rgba(255,255,255,.2)" stroke-width="2"></rect>
+<text x="183" y="59" fill="#FFF5ED" font-size="14" font-weight="700" text-anchor="middle" font-family="Inter">LB</text>
+<text x="417" y="59" fill="#FFF5ED" font-size="14" font-weight="700" text-anchor="middle" font-family="Inter">RB</text>
+<path d="M150 70H450C520 70 560 110 575 180L595 290C605 340 570 372 530 357C500 346 480 312 455 287H145C120 312 100 346 70 357C30 372-5 340 5 290L25 180C40 110 80 70 150 70Z" fill="#1E161D" stroke="rgba(255,255,255,.14)" stroke-width="2"></path>
+<circle cx="172" cy="168" r="36" fill="#0C080C"></circle><circle cx="172" cy="168" r="22" fill="#2E2430"></circle>
+<circle cx="372" cy="250" r="32" fill="#0C080C"></circle><circle cx="372" cy="250" r="19" fill="#2E2430"></circle>
+<path d="M218 222h28v-28h24v28h28v24h-28v28h-24v-28h-28z" fill="#0C080C"></path>
+<rect id="k-view" x="248" y="140" width="34" height="18" rx="9" fill="#3A2E38"></rect>
+<rect id="k-menu" x="318" y="140" width="34" height="18" rx="9" fill="#3A2E38"></rect>
+<circle cx="300" cy="200" r="15" style="fill:var(--ac);"></circle>
+<circle id="k-y" cx="452" cy="128" r="21" fill="#E3B341" stroke="#fff" stroke-width="0"></circle>
+<circle cx="410" cy="170" r="21" fill="#4C8DFF" stroke="#fff" stroke-width="0"></circle>
+<circle id="k-b" cx="494" cy="170" r="21" fill="#F85149" stroke="#fff" stroke-width="0"></circle>
+<circle id="k-a" cx="452" cy="212" r="21" fill="#3FB950" stroke="#fff" stroke-width="5"></circle>
+<text x="452" y="135" fill="#120C10" font-size="20" font-weight="800" text-anchor="middle" font-family="Inter">Y</text>
+<text x="410" y="177" fill="#120C10" font-size="20" font-weight="800" text-anchor="middle" font-family="Inter">X</text>
+<text x="494" y="177" fill="#120C10" font-size="20" font-weight="800" text-anchor="middle" font-family="Inter">B</text>
+<text x="452" y="219" fill="#120C10" font-size="20" font-weight="800" text-anchor="middle" font-family="Inter">A</text>
+</svg>
+<div aria-live="polite" style="margin: 18px auto 0; max-width: 460px; text-align: center; padding: 16px 20px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1)">
+<span id="k-title" style="display: block; font: 700 22px 'Barlow Semi Condensed', sans-serif">Select</span>
+<span id="k-desc" style="font-size: 14px; color: #A89CA5">Opens what is highlighted, or plays the game.</span>
+</div>
+</div>
+</div>
+</section>
+
+<section style="padding: 120px 28px">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 110px">
+
+<div class="two rv" style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center">
+<div style="order: 0; display: flex; flex-direction: column; gap: 18px">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: .24em; color: var(--ac)">QUICK TUNE</span>
+<h2 style="font-size: 48px; line-height: 1.02; font-weight: 800">Tune Windows without leaving the couch.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.65; color: #C9BFC4">Press Menu for one-press gaming tweaks: performance, gaming, privacy, debloat and power. Nothing changes until you press Apply.</p>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: #E5DCDF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" aria-hidden="true" style="stroke:var(--ac);flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>A Windows restore point is made first, every time</span><span style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: #E5DCDF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" aria-hidden="true" style="stroke:var(--ac);flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>Game profiles set power and volume per game</span><span style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: #E5DCDF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" aria-hidden="true" style="stroke:var(--ac);flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>Undo any tweak whenever you like</span>
+</div>
+</div>
+<div class="zoom" style="order: 1; border-radius: 22px; padding: 10px; background: linear-gradient(160deg, #2A1F29, #141014); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 40px 90px -30px rgba(0,0,0,.8), 0 0 60px -30px var(--ac)">
+<div style="border-radius: 13px; overflow: hidden"><img src="assets/quicktune.jpg" alt="Quick Tune panel open beside the Home screen" style="display: block; width: 100%"></div>
+</div>
+</div>
+
+<div class="two rv" style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center">
+<div style="order: 1; display: flex; flex-direction: column; gap: 18px">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: .24em; color: var(--ac)">THE GUIDE</span>
+<h2 style="font-size: 48px; line-height: 1.02; font-weight: 800">Your menu, anywhere. Even mid-game.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.65; color: #C9BFC4">Hold the middle button and press A for friends, screenshots, the performance HUD, Discord, the desktop and rest mode, right over your game. Close it and you’re back exactly where you were.</p>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: #E5DCDF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" aria-hidden="true" style="stroke:var(--ac);flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>The same combo on Xbox, PlayStation and Nintendo-style pads</span><span style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: #E5DCDF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" aria-hidden="true" style="stroke:var(--ac);flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>End a game cleanly with one button</span><span style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: #E5DCDF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" aria-hidden="true" style="stroke:var(--ac);flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>Jump to the Windows desktop and back</span>
+</div>
+</div>
+<div class="zoom" style="order: 0; border-radius: 22px; padding: 10px; background: linear-gradient(160deg, #2A1F29, #141014); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 40px 90px -30px rgba(0,0,0,.8), 0 0 60px -30px var(--ac)">
+<div style="border-radius: 13px; overflow: hidden"><img src="assets/guide.jpg" alt="The Guide menu sliding out over the dashboard" style="display: block; width: 100%"></div>
+</div>
+</div>
+
+<div class="two rv" style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center">
+<div style="order: 0; display: flex; flex-direction: column; gap: 18px">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: .24em; color: var(--ac)">WELCOME TOUR</span>
+<h2 style="font-size: 48px; line-height: 1.02; font-weight: 800">Learn everything in two minutes.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.65; color: #C9BFC4">First time? A short animated tour walks you through it all. Skip it any time and watch it again from Settings.</p>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: #E5DCDF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" aria-hidden="true" style="stroke:var(--ac);flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>Real PlayStation and Xbox controllers light up as each button is explained</span><span style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: #E5DCDF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" aria-hidden="true" style="stroke:var(--ac);flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>Covers pages, Quick Tune, emulators and more</span><span style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: #E5DCDF"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" aria-hidden="true" style="stroke:var(--ac);flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>Calm motion mode for a quieter look</span>
+</div>
+</div>
+<div class="zoom" style="order: 1; border-radius: 22px; padding: 10px; background: linear-gradient(160deg, #2A1F29, #141014); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 40px 90px -30px rgba(0,0,0,.8), 0 0 60px -30px var(--ac)">
+<div style="border-radius: 13px; overflow: hidden"><img src="assets/tour.jpg" alt="The welcome tour explaining controller buttons" style="display: block; width: 100%"></div>
+</div>
+</div>
+
+</div>
+</section>
+
+<section id="store" style="padding: 120px 28px; background: radial-gradient(ellipse at 80% 0%, color-mix(in srgb, var(--ac) 12%, transparent), transparent 55%), #0F0A0F; border-top: 1px solid rgba(255,255,255,.06)">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px">
+<div class="two rv" style="display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 56px; align-items: end">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: .24em; color: var(--ac)">NEW · THE JOYRYX STORE</span>
+<h2 style="font-size: 58px; line-height: 1; font-weight: 800">Every store. One place. One wishlist.</h2>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.65; color: #C9BFC4">Browse Steam, Epic, GOG, Xbox with PC Game Pass, EA, Ubisoft and Battle.net side by side, made for the TV. Trailers, screenshots, reviews and every store’s price on one game page. When you buy, JOYRYX opens the store’s own app, so you pay the store, never JOYRYX.</p>
+</div>
+<div class="rv" style="display: flex; gap: 10px; flex-wrap: wrap">
+<span style="display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 99px; background: #FFF5ED; color: #100B10; border: 1px solid rgba(255,255,255,.1); font-weight: 700; font-size: 15px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #FFF5ED"></span>All stores</span><span style="display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 99px; background: #160F16; color: #FFF5ED; border: 1px solid rgba(255,255,255,.1); font-weight: 700; font-size: 15px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #66C0F4"></span>Steam</span><span style="display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 99px; background: #160F16; color: #FFF5ED; border: 1px solid rgba(255,255,255,.1); font-weight: 700; font-size: 15px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #E8E8E8"></span>Epic Games</span><span style="display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 99px; background: #160F16; color: #FFF5ED; border: 1px solid rgba(255,255,255,.1); font-weight: 700; font-size: 15px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #B57BFF"></span>GOG</span><span style="display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 99px; background: #160F16; color: #FFF5ED; border: 1px solid rgba(255,255,255,.1); font-weight: 700; font-size: 15px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #3FB950"></span>Xbox · Game Pass</span><span style="display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 99px; background: #160F16; color: #FFF5ED; border: 1px solid rgba(255,255,255,.1); font-weight: 700; font-size: 15px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #FF4E50"></span>EA</span><span style="display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 99px; background: #160F16; color: #FFF5ED; border: 1px solid rgba(255,255,255,.1); font-weight: 700; font-size: 15px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #4C8DFF"></span>Ubisoft</span><span style="display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 99px; background: #160F16; color: #FFF5ED; border: 1px solid rgba(255,255,255,.1); font-weight: 700; font-size: 15px"><span style="width: 9px; height: 9px; border-radius: 50%; background: #2FB6FF"></span>Battle.net</span>
+</div>
+<div class="two" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+
+<div class="lift rv" style="position: relative; padding: 30px 26px; border-radius: 22px; background: #160F16; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 14px">
+<span style="display: flex; align-items: center; gap: 12px"><span style="min-width: 40px; height: 34px; padding: 0 10px; border-radius: 10px; background: #C9BFC4; color: #100B10; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px">LB RB</span><span style="font-size: 13px; font-weight: 700; letter-spacing: .16em; color: #A89CA5">STEP 1</span></span>
+<h3 style="font-size: 26px; font-weight: 700; line-height: 1.1">Browse every store</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">Switch stores with the bumpers, or search them all at once. Top sellers, sales, new and free games, Game Pass and genres.</p>
+</div>
+
+<div class="lift rv" style="position: relative; padding: 30px 26px; border-radius: 22px; background: #160F16; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 14px">
+<span style="display: flex; align-items: center; gap: 12px"><span style="min-width: 40px; height: 34px; padding: 0 10px; border-radius: 10px; background: #3FB950; color: #100B10; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px">A</span><span style="font-size: 13px; font-weight: 700; letter-spacing: .16em; color: #A89CA5">STEP 2</span></span>
+<h3 style="font-size: 26px; font-weight: 700; line-height: 1.1">Open the game page</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">Trailers, screenshots, reviews, requirements, and Where to buy: every store’s price side by side, with the lowest ever.</p>
+</div>
+
+<div class="lift rv" style="position: relative; padding: 30px 26px; border-radius: 22px; background: #160F16; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 14px">
+<span style="display: flex; align-items: center; gap: 12px"><span style="min-width: 40px; height: 34px; padding: 0 10px; border-radius: 10px; background: var(--ac); color: #100B10; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px">Buy</span><span style="font-size: 13px; font-weight: 700; letter-spacing: .16em; color: #A89CA5">STEP 3</span></span>
+<h3 style="font-size: 26px; font-weight: 700; line-height: 1.1">Buy in the store’s app</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">Steam, Epic or the Microsoft Store opens right on that game. When you’re back, Buy turns into Install or Play.</p>
+</div>
+
+</div>
+<div class="two rv" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+
+<div style="padding: 22px; border-radius: 18px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.03); display: flex; flex-direction: column; gap: 8px">
+<span style="font: 700 20px 'Barlow Semi Condensed', sans-serif">A wishlist for every store</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.5">Press X on any game. JOYRYX tells you when it goes on sale, anywhere.</span>
+</div>
+
+<div style="padding: 22px; border-radius: 18px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.03); display: flex; flex-direction: column; gap: 8px">
+<span style="font: 700 20px 'Barlow Semi Condensed', sans-serif">Deals across every store</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.5">Best deals, under $5, biggest discounts, and your Steam wishlist on sale.</span>
+</div>
+
+<div style="padding: 22px; border-radius: 18px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.03); display: flex; flex-direction: column; gap: 8px">
+<span style="font: 700 20px 'Barlow Semi Condensed', sans-serif">Trailers that play</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.5">Rest on a game and its trailer plays quietly behind everything.</span>
+</div>
+
+<div style="padding: 22px; border-radius: 18px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.03); display: flex; flex-direction: column; gap: 8px">
+<span style="font: 700 20px 'Barlow Semi Condensed', sans-serif">Art for every game</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.5">Steam’s own pictures, then SteamGridDB fan art, or a cover JOYRYX makes.</span>
+</div>
+
+</div>
+</div>
+</section>
+
+<section id="retro" style="padding: 120px 28px">
+<div class="two" style="max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 64px; align-items: center">
+<div class="rv" style="display: flex; flex-direction: column; gap: 20px">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: .24em; color: var(--ac)">NEW · JOYRYX RETRO</span>
+<h2 style="font-size: 58px; line-height: 1; font-weight: 800">A retro console, built in.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.65; color: #C9BFC4">Play your own retro games on the Arcade page, the way Batocera does it. Pick a console, then a game. The emulators are built in, so there’s no emulator window to fight with, and RetroArch and PCSX2 set themselves up inside JOYRYX the first time you need them.</p>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: #E5DCDF; line-height: 1.5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" aria-hidden="true" style="stroke:var(--ac);flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>Box art, screenshots and logos from the Scraper, with fan art when nothing is found</span><span style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: #E5DCDF; line-height: 1.5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" aria-hidden="true" style="stroke:var(--ac);flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>Save to 3 slots, with a picture of each save, from the pause menu</span><span style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: #E5DCDF; line-height: 1.5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" aria-hidden="true" style="stroke:var(--ac);flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>Sharp pixels, CRT scanlines or a handheld LCD look, per console</span><span style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: #E5DCDF; line-height: 1.5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" aria-hidden="true" style="stroke:var(--ac);flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>Console art in the bars beside the game</span><span style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; color: #E5DCDF; line-height: 1.5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke-width="2.6" aria-hidden="true" style="stroke:var(--ac);flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>RetroAchievements badges and a recap when you finish playing</span>
+</div>
+<p style="margin: 0; font-size: 14px; color: #A89CA5; line-height: 1.55">JOYRYX never downloads games or BIOS files. Use files from consoles and games you own.</p>
+</div>
+<div class="rv" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+
+<div class="lift" style="padding: 18px 16px; border-radius: 16px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 112px">
+<span style="width: 32px; height: 5px; border-radius: 4px; background: #F85149"></span>
+<span style="font: 700 19px 'Barlow Semi Condensed', sans-serif; line-height: 1.1">NES</span>
+<span style="font-size: 13px; color: #A89CA5">1985</span>
+</div>
+
+<div class="lift" style="padding: 18px 16px; border-radius: 16px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 112px">
+<span style="width: 32px; height: 5px; border-radius: 4px; background: #C792FF"></span>
+<span style="font: 700 19px 'Barlow Semi Condensed', sans-serif; line-height: 1.1">Super Nintendo</span>
+<span style="font-size: 13px; color: #A89CA5">1991</span>
+</div>
+
+<div class="lift" style="padding: 18px 16px; border-radius: 16px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 112px">
+<span style="width: 32px; height: 5px; border-radius: 4px; background: #3FB950"></span>
+<span style="font: 700 19px 'Barlow Semi Condensed', sans-serif; line-height: 1.1">Nintendo 64</span>
+<span style="font-size: 13px; color: #A89CA5">1996</span>
+</div>
+
+<div class="lift" style="padding: 18px 16px; border-radius: 16px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 112px">
+<span style="width: 32px; height: 5px; border-radius: 4px; background: #4C8DFF"></span>
+<span style="font: 700 19px 'Barlow Semi Condensed', sans-serif; line-height: 1.1">Game Boy Advance</span>
+<span style="font-size: 13px; color: #A89CA5">2001</span>
+</div>
+
+<div class="lift" style="padding: 18px 16px; border-radius: 16px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 112px">
+<span style="width: 32px; height: 5px; border-radius: 4px; background: #C9BFC4"></span>
+<span style="font: 700 19px 'Barlow Semi Condensed', sans-serif; line-height: 1.1">Nintendo DS</span>
+<span style="font-size: 13px; color: #A89CA5">2004</span>
+</div>
+
+<div class="lift" style="padding: 18px 16px; border-radius: 16px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 112px">
+<span style="width: 32px; height: 5px; border-radius: 4px; background: #4C8DFF"></span>
+<span style="font: 700 19px 'Barlow Semi Condensed', sans-serif; line-height: 1.1">Genesis</span>
+<span style="font-size: 13px; color: #A89CA5">1989</span>
+</div>
+
+<div class="lift" style="padding: 18px 16px; border-radius: 16px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 112px">
+<span style="width: 32px; height: 5px; border-radius: 4px; background: #C9BFC4"></span>
+<span style="font: 700 19px 'Barlow Semi Condensed', sans-serif; line-height: 1.1">Saturn</span>
+<span style="font-size: 13px; color: #A89CA5">1995</span>
+</div>
+
+<div class="lift" style="padding: 18px 16px; border-radius: 16px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 112px">
+<span style="width: 32px; height: 5px; border-radius: 4px; background: #FF6542"></span>
+<span style="font: 700 19px 'Barlow Semi Condensed', sans-serif; line-height: 1.1">Dreamcast</span>
+<span style="font-size: 13px; color: #A89CA5">1999</span>
+</div>
+
+<div class="lift" style="padding: 18px 16px; border-radius: 16px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 112px">
+<span style="width: 32px; height: 5px; border-radius: 4px; background: #C9BFC4"></span>
+<span style="font: 700 19px 'Barlow Semi Condensed', sans-serif; line-height: 1.1">PlayStation</span>
+<span style="font-size: 13px; color: #A89CA5">1995</span>
+</div>
+
+<div class="lift" style="padding: 18px 16px; border-radius: 16px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 112px">
+<span style="width: 32px; height: 5px; border-radius: 4px; background: #4C8DFF"></span>
+<span style="font: 700 19px 'Barlow Semi Condensed', sans-serif; line-height: 1.1">PlayStation 2</span>
+<span style="font-size: 13px; color: #A89CA5">2000</span>
+</div>
+
+<div class="lift" style="padding: 18px 16px; border-radius: 16px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 112px">
+<span style="width: 32px; height: 5px; border-radius: 4px; background: #C9BFC4"></span>
+<span style="font: 700 19px 'Barlow Semi Condensed', sans-serif; line-height: 1.1">PSP</span>
+<span style="font-size: 13px; color: #A89CA5">2005</span>
+</div>
+
+<div class="lift" style="padding: 18px 16px; border-radius: 16px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 112px">
+<span style="width: 32px; height: 5px; border-radius: 4px; background: #C792FF"></span>
+<span style="font: 700 19px 'Barlow Semi Condensed', sans-serif; line-height: 1.1">GameCube</span>
+<span style="font-size: 13px; color: #A89CA5">2001</span>
+</div>
+
+<div style="grid-column: 1 / -1; padding: 16px 18px; border-radius: 16px; border: 1px dashed color-mix(in srgb, var(--ac) 50%, transparent); color: #C9BFC4; font-size: 14px; text-align: center">28 consoles in all, from Atari 2600 to PlayStation 2</div>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="whatsnew" style="padding: 40px 28px 120px">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 44px">
+<div class="rv" style="display: flex; flex-direction: column; gap: 16px; max-width: 720px">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: .24em; color: var(--ac)">ALSO NEW</span>
+<h2 id="whatsnew" style="font-size: 52px; line-height: 1; font-weight: 800">Better every week.</h2>
+</div>
+<div class="two" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+
+<div class="lift rv" style="padding: 28px 26px; border-radius: 22px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 12px; min-height: 200px">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: .18em; color: var(--ac)">EMULATORS</span>
+<h3 style="font-size: 24px; font-weight: 700; line-height: 1.1">RetroArch and PCSX2 inside JOYRYX</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">Downloaded from their official sites the first time you need them. Nothing installed in Windows, and your saves stay safe.</p>
+</div>
+
+<div class="lift rv" style="padding: 28px 26px; border-radius: 22px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 12px; min-height: 200px">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: .18em; color: var(--ac)">CONNECTIONS</span>
+<h3 style="font-size: 24px; font-weight: 700; line-height: 1.1">Add services from your phone</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">RetroAchievements, ScreenScraper, IGDB, IsThereAnyDeal and SteamGridDB: scan a code and paste your key.</p>
+</div>
+
+<div class="lift rv" style="padding: 28px 26px; border-radius: 22px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 12px; min-height: 200px">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: .18em; color: var(--ac)">GAME PAGES</span>
+<h3 style="font-size: 24px; font-weight: 700; line-height: 1.1">Media & Live</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">Trailers, a full-screen screenshot gallery, and who’s streaming the game on Twitch right now.</p>
+</div>
+
+<div class="lift rv" style="padding: 28px 26px; border-radius: 22px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 12px; min-height: 200px">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: .18em; color: var(--ac)">UPDATES</span>
+<h3 style="font-size: 24px; font-weight: 700; line-height: 1.1">Updates itself</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">JOYRYX checks for a new version, asks first, then updates in place and reopens.</p>
+</div>
+
+<div class="lift rv" style="padding: 28px 26px; border-radius: 22px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 12px; min-height: 200px">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: .18em; color: var(--ac)">NAVIGATION</span>
+<h3 style="font-size: 24px; font-weight: 700; line-height: 1.1">Menus that wrap round</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">Up on the first item jumps to the last, everywhere. The Guide also brings you back right where you were.</p>
+</div>
+
+<div class="lift rv" style="padding: 28px 26px; border-radius: 22px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 12px; min-height: 200px">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: .18em; color: var(--ac)">DOWNLOADS</span>
+<h3 style="font-size: 24px; font-weight: 700; line-height: 1.1">Live download progress</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">Steam downloads show real progress every second and a half, not 0% then 100%.</p>
+</div>
+
+</div>
+<a href="https://github.com/Moan1985/joyryx/blob/main/CHANGELOG.md" style="align-self: flex-start; font-weight: 600; color: var(--ac)">See everything that changed →</a>
+</div>
+</section>
+
+<section style="padding: 110px 28px; background: #0F0A0F; border-top: 1px solid rgba(255,255,255,.06); border-bottom: 1px solid rgba(255,255,255,.06)">
+<div class="two" style="max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; align-items: center">
+<div class="rv" style="display: flex; flex-direction: column; gap: 20px">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: .24em; color: var(--ac)">MAKE IT YOURS</span>
+<h2 style="font-size: 52px; line-height: 1; font-weight: 800">Your console, your colors. Go on, try it.</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.65; color: #C9BFC4">Pick a color and watch this whole page change, just like JOYRYX does. Add picture, GIF or video backgrounds, install themes and plugins from Add-ons, or build and share your own. It's open source, so nothing is locked down.</p>
+<div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: center">
+
+<button class="sw" aria-label="Solar Ember" aria-pressed="false" style="width: 54px; height: 54px; border-radius: 50%; border: 4px solid transparent; background: #FF6542; cursor: pointer; box-shadow: 0 0 0 1px rgba(255,255,255,.1)"></button>
+
+<button class="sw" aria-label="Arctic" aria-pressed="false" style="width: 54px; height: 54px; border-radius: 50%; border: 4px solid transparent; background: #59C8FF; cursor: pointer; box-shadow: 0 0 0 1px rgba(255,255,255,.1)"></button>
+
+<button class="sw" aria-label="Ultraviolet" aria-pressed="false" style="width: 54px; height: 54px; border-radius: 50%; border: 4px solid transparent; background: #C792FF; cursor: pointer; box-shadow: 0 0 0 1px rgba(255,255,255,.1)"></button>
+
+<button class="sw" aria-label="Mint" aria-pressed="false" style="width: 54px; height: 54px; border-radius: 50%; border: 4px solid transparent; background: #5CF2C4; cursor: pointer; box-shadow: 0 0 0 1px rgba(255,255,255,.1)"></button>
+
+<button class="sw" aria-label="Gold" aria-pressed="false" style="width: 54px; height: 54px; border-radius: 50%; border: 4px solid transparent; background: #FFCB70; cursor: pointer; box-shadow: 0 0 0 1px rgba(255,255,255,.1)"></button>
+
+<span id="acname" aria-live="polite" style="font-weight: 600; color: var(--ac); font-size: 15px">Custom color</span>
+</div>
+</div>
+<div class="rv" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+
+<div class="lift" style="padding: 24px; border-radius: 20px; background: #160F16; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 150px">
+<span style="width: 40px; height: 6px; border-radius: 4px; background: var(--ac)"></span>
+<span style="font: 700 22px 'Barlow Semi Condensed', sans-serif">Themes</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.5">Swap the whole look, from colors to fonts.</span>
+</div>
+
+<div class="lift" style="padding: 24px; border-radius: 20px; background: #160F16; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 150px">
+<span style="width: 40px; height: 6px; border-radius: 4px; background: var(--ac)"></span>
+<span style="font: 700 22px 'Barlow Semi Condensed', sans-serif">Plugins</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.5">Add new features, safely sandboxed.</span>
+</div>
+
+<div class="lift" style="padding: 24px; border-radius: 20px; background: #160F16; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 150px">
+<span style="width: 40px; height: 6px; border-radius: 4px; background: var(--ac)"></span>
+<span style="font: 700 22px 'Barlow Semi Condensed', sans-serif">Backgrounds</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.5">Pictures, GIFs, videos or animated scenes.</span>
+</div>
+
+<div class="lift" style="padding: 24px; border-radius: 20px; background: #160F16; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 10px; min-height: 150px">
+<span style="width: 40px; height: 6px; border-radius: 4px; background: var(--ac)"></span>
+<span style="font: 700 22px 'Barlow Semi Condensed', sans-serif">Your layout</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.5">Choose what Home shows and in what order.</span>
+</div>
+
+</div>
+</div>
+</section>
+
+<section style="padding: 120px 28px">
+<div style="max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 44px">
+<div class="rv" style="text-align: center; display: flex; flex-direction: column; gap: 16px; align-items: center">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: .24em; color: var(--ac)">WHY JOYRYX</span>
+<h2 style="font-size: 54px; line-height: 1; font-weight: 800">The best of both worlds.</h2>
+</div>
+<div class="rv" style="overflow-x: auto; border-radius: 22px; border: 1px solid rgba(255,255,255,.1); background: #120C12">
+<table style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 15px">
+<thead><tr style="text-align: left">
+<th scope="col" style="padding: 20px 24px; color: #A89CA5; font-weight: 600"></th>
+<th scope="col" style="padding: 20px 24px; color: var(--ac); font: 800 20px 'Barlow Semi Condensed', sans-serif; background: color-mix(in srgb, var(--ac) 10%, transparent)">JOYRYX</th>
+<th scope="col" style="padding: 20px 24px; color: #C9BFC4; font: 700 18px 'Barlow Semi Condensed', sans-serif">Windows desktop</th>
+<th scope="col" style="padding: 20px 24px; color: #C9BFC4; font: 700 18px 'Barlow Semi Condensed', sans-serif">SteamOS</th>
+</tr></thead>
+<tbody>
+<tr style="border-top: 1px solid rgba(255,255,255,.07)">
+<th scope="row" style="padding: 16px 24px; text-align: left; font-weight: 600; color: #E5DCDF">Plays every Windows game</th>
+<td style="padding: 16px 24px; font-weight: 700; color: #FFF5ED; background: color-mix(in srgb, var(--ac) 10%, transparent)">Yes</td>
+<td style="padding: 16px 24px; color: #A89CA5">Yes</td>
+<td style="padding: 16px 24px; color: #A89CA5">Many, through Proton</td>
+</tr><tr style="border-top: 1px solid rgba(255,255,255,.07)">
+<th scope="row" style="padding: 16px 24px; text-align: left; font-weight: 600; color: #E5DCDF">Anti-cheat games</th>
+<td style="padding: 16px 24px; font-weight: 700; color: #FFF5ED; background: color-mix(in srgb, var(--ac) 10%, transparent)">Work as normal</td>
+<td style="padding: 16px 24px; color: #A89CA5">Work as normal</td>
+<td style="padding: 16px 24px; color: #A89CA5">Some don’t run</td>
+</tr><tr style="border-top: 1px solid rgba(255,255,255,.07)">
+<th scope="row" style="padding: 16px 24px; text-align: left; font-weight: 600; color: #E5DCDF">Controller-first dashboard</th>
+<td style="padding: 16px 24px; font-weight: 700; color: #FFF5ED; background: color-mix(in srgb, var(--ac) 10%, transparent)">Yes</td>
+<td style="padding: 16px 24px; color: #A89CA5">No</td>
+<td style="padding: 16px 24px; color: #A89CA5">Yes</td>
+</tr><tr style="border-top: 1px solid rgba(255,255,255,.07)">
+<th scope="row" style="padding: 16px 24px; text-align: left; font-weight: 600; color: #E5DCDF">All launchers in one place</th>
+<td style="padding: 16px 24px; font-weight: 700; color: #FFF5ED; background: color-mix(in srgb, var(--ac) 10%, transparent)">Yes, seven</td>
+<td style="padding: 16px 24px; color: #A89CA5">No</td>
+<td style="padding: 16px 24px; color: #A89CA5">Steam first</td>
+</tr><tr style="border-top: 1px solid rgba(255,255,255,.07)">
+<th scope="row" style="padding: 16px 24px; text-align: left; font-weight: 600; color: #E5DCDF">Tune your PC with a controller</th>
+<td style="padding: 16px 24px; font-weight: 700; color: #FFF5ED; background: color-mix(in srgb, var(--ac) 10%, transparent)">Quick Tune</td>
+<td style="padding: 16px 24px; color: #A89CA5">No</td>
+<td style="padding: 16px 24px; color: #A89CA5">Limited</td>
+</tr><tr style="border-top: 1px solid rgba(255,255,255,.07)">
+<th scope="row" style="padding: 16px 24px; text-align: left; font-weight: 600; color: #E5DCDF">Every store’s catalog in one place</th>
+<td style="padding: 16px 24px; font-weight: 700; color: #FFF5ED; background: color-mix(in srgb, var(--ac) 10%, transparent)">Yes, seven stores</td>
+<td style="padding: 16px 24px; color: #A89CA5">No</td>
+<td style="padding: 16px 24px; color: #A89CA5">Steam only</td>
+</tr><tr style="border-top: 1px solid rgba(255,255,255,.07)">
+<th scope="row" style="padding: 16px 24px; text-align: left; font-weight: 600; color: #E5DCDF">Retro consoles built in</th>
+<td style="padding: 16px 24px; font-weight: 700; color: #FFF5ED; background: color-mix(in srgb, var(--ac) 10%, transparent)">28 consoles</td>
+<td style="padding: 16px 24px; color: #A89CA5">No</td>
+<td style="padding: 16px 24px; color: #A89CA5">With add-ons</td>
+</tr><tr style="border-top: 1px solid rgba(255,255,255,.07)">
+<th scope="row" style="padding: 16px 24px; text-align: left; font-weight: 600; color: #E5DCDF">Open source</th>
+<td style="padding: 16px 24px; font-weight: 700; color: #FFF5ED; background: color-mix(in srgb, var(--ac) 10%, transparent)">Yes, GPL v3</td>
+<td style="padding: 16px 24px; color: #A89CA5">No</td>
+<td style="padding: 16px 24px; color: #A89CA5">Partly</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section id="install" style="padding: 40px 28px 120px">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px">
+<div class="rv" style="display: flex; flex-direction: column; gap: 16px; max-width: 720px">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: .24em; color: var(--ac)">INSTALL</span>
+<h2 style="font-size: 58px; line-height: 1; font-weight: 800">Two minutes to the couch.</h2>
+</div>
+<div class="two" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+
+<div class="lift rv" style="position: relative; padding: 32px 28px; border-radius: 22px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+<span aria-hidden="true" style="position: absolute; right: 14px; top: -10px; font: 800 120px 'Barlow Semi Condensed', sans-serif; color: rgba(255,255,255,.04)">1</span>
+<span style="width: 44px; height: 44px; border-radius: 50%; background: var(--ac); color: #100B10; display: flex; align-items: center; justify-content: center; font-weight: 800">1</span>
+<h3 style="font-size: 26px; font-weight: 700">Download</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">Grab the installer above. It’s free, about 175 MB, and includes everything JOYRYX needs.</p>
+</div>
+
+<div class="lift rv" style="position: relative; padding: 32px 28px; border-radius: 22px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+<span aria-hidden="true" style="position: absolute; right: 14px; top: -10px; font: 800 120px 'Barlow Semi Condensed', sans-serif; color: rgba(255,255,255,.04)">2</span>
+<span style="width: 44px; height: 44px; border-radius: 50%; background: var(--ac); color: #100B10; display: flex; align-items: center; justify-content: center; font-weight: 800">2</span>
+<h3 style="font-size: 26px; font-weight: 700">Run the installer</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">The animated installer works with a controller. If Windows says “Windows protected your PC”, click More info, then Run anyway. That shows for new apps that aren’t code-signed yet.</p>
+</div>
+
+<div class="lift rv" style="position: relative; padding: 32px 28px; border-radius: 22px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+<span aria-hidden="true" style="position: absolute; right: 14px; top: -10px; font: 800 120px 'Barlow Semi Condensed', sans-serif; color: rgba(255,255,255,.04)">3</span>
+<span style="width: 44px; height: 44px; border-radius: 50%; background: var(--ac); color: #100B10; display: flex; align-items: center; justify-content: center; font-weight: 800">3</span>
+<h3 style="font-size: 26px; font-weight: 700">Grab a controller</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #A89CA5">Open JOYRYX and the welcome tour does the rest. Turn on Start when I sign in to boot like a console.</p>
+</div>
+
+</div>
+</div>
+</section>
+
+<section id="faq" style="padding: 40px 28px 120px">
+<div style="max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 36px">
+<h2 class="rv" style="font-size: 52px; line-height: 1; font-weight: 800; text-align: center">Questions, answered.</h2>
+<div style="display: flex; flex-direction: column; gap: 12px">
+
+<details class="faq rv" style="border-radius: 18px; background: #140E14; border: 1px solid rgba(255,255,255,.08); padding: 0 24px">
+<summary style="padding: 22px 0; font: 700 21px 'Barlow Semi Condensed', sans-serif; display: flex; justify-content: space-between; gap: 16px; align-items: center">Is JOYRYX really free?<span aria-hidden="true" style="color: var(--ac); font-size: 26px; line-height: 1">+</span></summary>
+<p style="margin: 0 0 22px; font-size: 16px; line-height: 1.65; color: #C9BFC4">Yes. It’s free and open source under the GNU GPL v3, with no ads and no account to make.</p>
+</details>
+
+<details class="faq rv" style="border-radius: 18px; background: #140E14; border: 1px solid rgba(255,255,255,.08); padding: 0 24px">
+<summary style="padding: 22px 0; font: 700 21px 'Barlow Semi Condensed', sans-serif; display: flex; justify-content: space-between; gap: 16px; align-items: center">Does it replace Windows?<span aria-hidden="true" style="color: var(--ac); font-size: 26px; line-height: 1">+</span></summary>
+<p style="margin: 0 0 22px; font-size: 16px; line-height: 1.65; color: #C9BFC4">No. JOYRYX is an app that runs on Windows 10 and 11. Pick Desktop in the Guide to get to Windows, and open the Guide again to come back.</p>
+</details>
+
+<details class="faq rv" style="border-radius: 18px; background: #140E14; border: 1px solid rgba(255,255,255,.08); padding: 0 24px">
+<summary style="padding: 22px 0; font: 700 21px 'Barlow Semi Condensed', sans-serif; display: flex; justify-content: space-between; gap: 16px; align-items: center">Does JOYRYX sell games?<span aria-hidden="true" style="color: var(--ac); font-size: 26px; line-height: 1">+</span></summary>
+<p style="margin: 0 0 22px; font-size: 16px; line-height: 1.65; color: #C9BFC4">No. The JOYRYX Store shows every store’s catalog and prices, but Buy opens the store’s own app or page. You pay the store as usual, and JOYRYX never sees a payment.</p>
+</details>
+
+<details class="faq rv" style="border-radius: 18px; background: #140E14; border: 1px solid rgba(255,255,255,.08); padding: 0 24px">
+<summary style="padding: 22px 0; font: 700 21px 'Barlow Semi Condensed', sans-serif; display: flex; justify-content: space-between; gap: 16px; align-items: center">Can I play retro games?<span aria-hidden="true" style="color: var(--ac); font-size: 26px; line-height: 1">+</span></summary>
+<p style="margin: 0 0 22px; font-size: 16px; line-height: 1.65; color: #C9BFC4">Yes. Add your own games and BIOS files from a folder or USB stick, and JOYRYX sorts them by console. It never downloads games or BIOS files.</p>
+</details>
+
+<details class="faq rv" style="border-radius: 18px; background: #140E14; border: 1px solid rgba(255,255,255,.08); padding: 0 24px">
+<summary style="padding: 22px 0; font: 700 21px 'Barlow Semi Condensed', sans-serif; display: flex; justify-content: space-between; gap: 16px; align-items: center">Will it change my PC?<span aria-hidden="true" style="color: var(--ac); font-size: 26px; line-height: 1">+</span></summary>
+<p style="margin: 0 0 22px; font-size: 16px; line-height: 1.65; color: #C9BFC4">Only if you ask. Quick Tune tweaks apply when you press Apply, and JOYRYX makes a Windows restore point first.</p>
+</details>
+
+<details class="faq rv" style="border-radius: 18px; background: #140E14; border: 1px solid rgba(255,255,255,.08); padding: 0 24px">
+<summary style="padding: 22px 0; font: 700 21px 'Barlow Semi Condensed', sans-serif; display: flex; justify-content: space-between; gap: 16px; align-items: center">Which controllers work?<span aria-hidden="true" style="color: var(--ac); font-size: 26px; line-height: 1">+</span></summary>
+<p style="margin: 0 0 22px; font-size: 16px; line-height: 1.65; color: #C9BFC4">Xbox and other XInput pads, PlayStation DualShock and DualSense, 8BitDo and most USB or Bluetooth controllers. Keyboard and mouse work too.</p>
+</details>
+
+<details class="faq rv" style="border-radius: 18px; background: #140E14; border: 1px solid rgba(255,255,255,.08); padding: 0 24px">
+<summary style="padding: 22px 0; font: 700 21px 'Barlow Semi Condensed', sans-serif; display: flex; justify-content: space-between; gap: 16px; align-items: center">Do anti-cheat games work?<span aria-hidden="true" style="color: var(--ac); font-size: 26px; line-height: 1">+</span></summary>
+<p style="margin: 0 0 22px; font-size: 16px; line-height: 1.65; color: #C9BFC4">Yes. Your games run on normal Windows, exactly as they do without JOYRYX.</p>
+</details>
+
+<details class="faq rv" style="border-radius: 18px; background: #140E14; border: 1px solid rgba(255,255,255,.08); padding: 0 24px">
+<summary style="padding: 22px 0; font: 700 21px 'Barlow Semi Condensed', sans-serif; display: flex; justify-content: space-between; gap: 16px; align-items: center">How do updates work?<span aria-hidden="true" style="color: var(--ac); font-size: 26px; line-height: 1">+</span></summary>
+<p style="margin: 0 0 22px; font-size: 16px; line-height: 1.65; color: #C9BFC4">JOYRYX checks GitHub for new versions, asks first, then downloads, checks and installs the update itself and reopens. Settings › About › Check for updates does it any time.</p>
+</details>
+
+</div>
+</div>
+</section>
+
+<section style="position: relative; padding: 130px 28px; text-align: center; overflow: hidden; border-top: 1px solid rgba(255,255,255,.06)">
+<div aria-hidden="true" style="position: absolute; inset: -40% -10%; background: repeating-linear-gradient(115deg, color-mix(in srgb, var(--ac) 14%, transparent) 0 30px, transparent 30px 76px); animation: drift 16s linear infinite; mask-image: radial-gradient(ellipse at center, #000 20%, transparent 65%)"></div>
+<div class="rv" style="position: relative; display: flex; flex-direction: column; gap: 26px; align-items: center">
+<img src="assets/joyryx-symbol-solar-ember.svg" alt="" style="width: 92px; height: 92px; animation: floaty 5s ease-in-out infinite">
+<h2 class="h1x" style="font-size: 76px; line-height: .95; font-weight: 800">Turn on your console.</h2>
+<p style="margin: 0; font-size: 18px; color: #C9BFC4; max-width: 560px; line-height: 1.6">Free forever, open source, and built by gamers for the living room.</p>
+<a class="dl" href="https://github.com/Moan1985/joyryx/releases/latest" data-dl="" style="min-width: 290px; height: 66px; padding: 0 26px; border: 0; border-radius: 18px; background: var(--ac); color: #100B10; font: 700 18px Inter, sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 12px;">
+<span class="sh"></span><span>Download for Windows</span>
+
+
+</a>
+<a href="https://github.com/Moan1985/joyryx" style="font-size: 15px; font-weight: 600; color: #C9BFC4">Or star the project on GitHub →</a>
+</div>
+</section>
+
+<footer style="padding: 40px 28px; border-top: 1px solid rgba(255,255,255,.07); background: #080508">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; gap: 24px; align-items: center; flex-wrap: wrap; font-size: 14px; color: #A89CA5">
+<img src="assets/joyryx-horizontal-white.svg" alt="JOYRYX" style="height: 20px">
+<a href="https://github.com/Moan1985/joyryx" style="color: #C9BFC4">GitHub</a>
+<a href="https://github.com/Moan1985/joyryx/issues" style="color: #C9BFC4">Report a bug</a>
+<a href="https://github.com/Moan1985/joyryx/blob/main/CHANGELOG.md" style="color: #C9BFC4">What's new</a>
+<span style="margin-left: auto; max-width: 520px; line-height: 1.5">JOYRYX is an independent open-source project, not affiliated with Microsoft, Valve, Epic Games or any store it works with.</span>
+</div>
+</footer>
+</div>
+<script>
+(function () {
+  'use strict';
+  var K = [['a', 'A', '#3FB950', 'Select · Play', 'Select', 'Opens what is highlighted, or plays the game.'], ['b', 'B', '#F85149', 'Back', 'Back', 'Goes back one step, from anywhere.'], ['view', 'Home + A', '#C9BFC4', 'Open the Guide', 'The Guide', 'Hold the middle button and press A (PS + \u2715 on PlayStation). Works in games too.'], ['menu', 'Menu', '#C9BFC4', 'Quick Tune', 'Quick Tune', 'Tune Windows for gaming, right from the couch.'], ['lb', 'LB RB', '#C9BFC4', 'Switch pages', 'Switch pages', 'Jump between Home and the seven other pages.'], ['y', 'Y', '#E3B341', 'Favorite', 'Favorite', 'Pin the games you love to the front.']], W = [['Solar Ember', '#FF6542'], ['Arctic', '#59C8FF'], ['Ultraviolet', '#C792FF'], ['Mint', '#5CF2C4'], ['Gold', '#FFCB70']], P = [
+      ['Home', 'Your featured game, Jump back in, shortcuts and every launcher.', 'fe731b88cdba1fe3b1fa9146126cd927'],
+      ['Discover', 'What should I play? Picks from your own library.', '5027860931f05705774ad82a9b86d51b'],
+      ['Playroom', 'Couch multiplayer, guests, game nights and tournaments.', '38d72c2eef9818587231f5a0836a0d07'],
+      ['My Journey', 'Play time, recaps, trophies and your backlog.', 'd79eef0644ba0e2985d443a9727aea93'],
+      ['Command', 'Your PC: performance, sound, Bluetooth and more.', 'b93e169ec119006e8dcd8507b8a6e4a0'],
+      ['Workshop', 'Themes, plugins and your own dashboard layout.', 'ed61cea13f430bd12effe970245f85e6'],
+      ['Arcade', 'JOYRYX Retro: 28 consoles built in, plus PS2.', '62b71ae16f4b51dd12e9d6e13d16b664'],
+      ['Social Hub', 'Friends, parties and who is playing what.', 'ff120b2142c6cbee3306260453af61d8']];
+  var root = document.documentElement, $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+  var rmq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var ac = '#FF6542';
+  var AC = 'var(--ac)';
+
+  // ---- colors: the whole page follows the chosen color
+  var sw = $$('.sw');
+  function setAc(c, save) {
+    ac = c; root.style.setProperty('--ac', c);
+    sw.forEach(function (b, i) { var on = W[i][1] === c; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.style.borderColor = on ? '#FFF5ED' : 'transparent'; });
+    var n = W.filter(function (w) { return w[1] === c; })[0], el = document.getElementById('acname');
+    if (el) el.textContent = n ? n[0] : 'Custom color';
+    if (save) try { localStorage.setItem('joyryx.site.accent', c); } catch (e) {}
+  }
+  sw.forEach(function (b, i) { b.addEventListener('click', function () { setAc(W[i][1], true); }); });
+  var saved = null; try { saved = localStorage.getItem('joyryx.site.accent'); } catch (e) {}
+  setAc(W.some(function (w) { return w[1] === saved; }) ? saved : '#FF6542', false);
+
+  // ---- "Eight pages": list, screen and progress bars
+  var btns = $$('.pgb'), shotBox = document.querySelector('#pages [style*="aspect-ratio"]');
+  var shots = shotBox ? $$('img', shotBox) : [], bars = btns.length ? $$('#pages [style*="height: 4px"]') : [];
+  var cur = 0, prev = -1, dir = 1, auto = true;
+  function paintPages() {
+    btns.forEach(function (b, i) {
+      var on = i === cur;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.style.background = on ? 'color-mix(in srgb, ' + AC + ' 14%, #140E14)' : 'transparent';
+      b.style.borderColor = on ? AC : 'transparent';
+      var t = b.querySelector('span'); if (t) t.style.color = on ? AC : '#FFF5ED';
+    });
+    shots.forEach(function (im, i) {
+      var st;
+      if (i === cur) st = 'transform: none; opacity: 1; filter: none; z-index: 3; box-shadow: -40px 0 80px rgba(0,0,0,.6); transition: transform .55s cubic-bezier(.2,.8,.2,1), opacity .3s';
+      else if (i === prev) st = 'transform: translateX(' + (-dir * 25) + '%); opacity: 0; filter: brightness(.45); z-index: 2; transition: transform .55s cubic-bezier(.2,.8,.2,1), opacity .55s, filter .55s';
+      else st = 'transform: translateX(' + (i > cur ? 100 : -100) + '%); opacity: 1; z-index: 1; transition: none';
+      im.style.cssText = 'position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; ' + st;
+    });
+    bars.forEach(function (b, i) { b.style.background = i === cur ? AC : (i < cur ? 'color-mix(in srgb, ' + AC + ' 45%, transparent)' : 'rgba(255,255,255,.12)'); });
+  }
+  function go(d, user) { prev = cur; cur = (cur + d + P.length) % P.length; dir = d > 0 ? 1 : -1; if (user) auto = false; paintPages(); }
+  btns.forEach(function (b, i) { b.addEventListener('click', function () { auto = false; if (i === cur) return; prev = cur; dir = i > cur ? 1 : -1; cur = i; paintPages(); }); });
+  var lb = document.querySelector('[aria-label="Previous page"]'), rb = document.querySelector('[aria-label="Next page"]');
+  if (lb) lb.addEventListener('click', function () { go(-1, true); });
+  if (rb) rb.addEventListener('click', function () { go(1, true); });
+  paintPages();
+  var timer = null;
+  function startAuto() { if (!timer && !rmq.matches) timer = setInterval(function () { if (auto && !document.hidden) go(1, false); }, 4200); }
+  function stopAuto() { clearInterval(timer); timer = null; }
+  startAuto();
+  if (rmq.addEventListener) rmq.addEventListener('change', function () { if (rmq.matches) stopAuto(); else startAuto(); });
+
+  // ---- controller buttons
+  var chips = $$('.chipb'), key = 'a';
+  function paintKeys() {
+    chips.forEach(function (b, i) { var on = K[i][0] === key; b.style.background = on ? 'color-mix(in srgb, ' + AC + ' 16%, #140E14)' : '#140E14'; b.style.borderColor = on ? AC : 'rgba(255,255,255,.08)'; });
+    var fill = function (id, on, off) { var el = document.getElementById(id); if (el) el.style.fill = on ? AC : off; };
+    fill('k-lb1', key === 'lb', '#2A2028'); fill('k-lb2', key === 'lb', '#2A2028');
+    fill('k-view', key === 'view', '#3A2E38'); fill('k-menu', key === 'menu', '#3A2E38');
+    ['a', 'b', 'y'].forEach(function (k) { var el = document.getElementById('k-' + k); if (el) el.setAttribute('stroke-width', key === k ? '5' : '0'); });
+    var kk = K.filter(function (k) { return k[0] === key; })[0];
+    document.getElementById('k-title').textContent = kk[4];
+    document.getElementById('k-desc').textContent = kk[5];
+  }
+  chips.forEach(function (b, i) { var f = function () { key = K[i][0]; paintKeys(); }; b.addEventListener('mouseenter', f); b.addEventListener('focus', f); b.addEventListener('click', f); });
+  paintKeys();
+
+  // ---- the TV in the hero tilts toward the pointer
+  var tv = document.getElementById('tv'), screen = tv && tv.firstElementChild;
+  if (tv && screen) {
+    tv.addEventListener('mousemove', function (e) {
+      if (rmq.matches) return;
+      var r = tv.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width - .5) * -10, y = ((e.clientY - r.top) / r.height - .5) * 8;
+      screen.style.transform = 'rotateY(' + x.toFixed(2) + 'deg) rotateX(' + y.toFixed(2) + 'deg)';
+    });
+    tv.addEventListener('mouseleave', function () { screen.style.transform = 'rotateY(0deg) rotateX(0deg)'; });
+  }
+
+  // ---- download: always the newest installer from GitHub
+  fetch('https://api.github.com/repos/Moan1985/joyryx/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (rel) {
+      if (!rel || !rel.assets) return;
+      var exe = rel.assets.filter(function (a) { return /^JOYRYX-Setup-.*\.exe$/i.test(a.name); })[0];
+      var v = String(rel.tag_name || '').replace(/^v/i, '');
+      if (exe) $$('a[data-dl]').forEach(function (a) { a.href = exe.browser_download_url; a.setAttribute('download', ''); });
+      if (v) {
+        var b = document.getElementById('badgever'); if (b) b.textContent = 'Version ' + v;
+        var p = document.getElementById('ver');
+        if (p) p.textContent = 'Version ' + v + ' · Windows 10 and 11 · ' + (exe ? 'about ' + Math.round(exe.size / 1048576) + ' MB' : 'free') + ' · Updates itself';
+      }
+    }).catch(function () {});
+})();
+
+</script>
+</body>
+</html>
