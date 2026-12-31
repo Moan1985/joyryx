@@ -227,7 +227,7 @@
     box.innerHTML = '<div class="sfSpotIn" data-ref="' + esc(it.ref) + '">' +
       '<span class="sfKick">' + also.map((s) => '<i style="--sc:' + (SCOL[s] || '#888') + '">' + esc(SNAME[s] || s) + '</i>').join('') + (it.badge ? '<i class="hot">' + esc(it.badge) + '</i>' : '') + '</span>' +
       (it.logo ? '<img class="sfLogo" src="' + esc(it.logo) + '" alt="' + esc(it.title) + '" onerror="this.remove();this.parentNode.querySelector(\'.sfTitle\').hidden=false">' : '') +
-      '<h1 class="sfTitle"' + (it.logo ? ' hidden' : '') + '>' + esc(it.title) + '</h1>' +
+      '<h1 class="sfTitle' + (String(it.title).length > 34 ? ' long' : String(it.title).length > 20 ? ' mid' : '') + '"' + (it.logo ? ' hidden' : '') + '>' + esc(it.title) + '</h1>' +
       '<p class="sfAbout"></p>' +
       '<div class="sfSpotPrice">' + (p ? (p.cut ? '<i class="cut">−' + p.cut + '%</i>' : '') + '<strong>' + esc(priceText(p)) + '</strong>' + (p.cut ? '<s>' + esc(fmt(p.base, p.cur)) + '</s>' : '') : '') + '<span class="sfOwn"></span></div></div>';
     setBg(o, it.hero || it.wide, it.wide);

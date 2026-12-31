@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.8
+
+- **Store spotlight redesigned.** The featured game's text no longer runs into the row below it. Its logo, short description, price and "In your library" tag now stack upward from a fixed gap above the rows, with a soft shade behind them so they read on any background.
+- A game's name no longer shows twice when it has a logo, and long names get a smaller size so they fit on two lines.
+
 ## 0.3.7
 
 - **Deals show again.** JOYRYX was asking the deals service (CheapShark) for too many prices while you browsed the Store, so it told JOYRYX to slow down and Deals came back empty. Now:

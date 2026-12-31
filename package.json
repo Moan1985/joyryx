@@ -1,6 +1,6 @@
 {
   "name": "joyryx",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "description": "JOYRYX: a controller-first gaming dashboard that turns a Windows PC into a living-room console",
   "private": true,
   "main": "main.js",
