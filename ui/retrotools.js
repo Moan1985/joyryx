@@ -14,14 +14,17 @@
   const sysName = (id) => { const s = ((S.emuInfo && S.emuInfo.systems) || []).find((x) => x.id === id); return s ? s.t : id; };
 
   // ------------------------------------------------------------------ the Scraper
-  const SC = { kinds: { box: true, snap: true, title: false, logo: true }, mode: 'missing', sys: 'all', prog: null, recent: [], stats: null, result: null };
+  const SC = { kinds: { box: true, snap: true, title: false, logo: true }, fill: 'fan', mode: 'missing', sys: 'all', prog: null, recent: [], stats: null, result: null };
   const KIND = [['box', 'Box art', I.box, 'the cover on every game card'], ['snap', 'Screenshots', I.shot, 'a picture of the game being played'],
     ['title', 'Title screens', I.title, 'the game\'s start screen'], ['logo', 'Game logos', I.logo, 'the title as a logo, for previews']];
+  const FILL = { fan: 'Fan art, then a JOYRYX cover', make: 'A JOYRYX cover', '': 'Leave it empty' };
   function consoles() { return [...new Set((S.emu || []).map((g) => g.system))]; }
   function setupRows() {
     const c = consoles();
     return KIND.map((k) => ({ id: 'k:' + k[0], t: k[1], d: k[3], ico: k[2], v: SC.kinds[k[0]] ? 'On' : 'Off' }))
       .concat([{ id: 'mode', t: 'Which games', d: SC.mode === 'all' ? 'every game, replacing art you already have' : 'only games that don\'t have art yet', ico: I.scan, v: SC.mode === 'all' ? 'All games' : 'Missing art only' },
+        { id: 'fill', t: 'When nothing is found', ico: I.box, v: FILL[SC.fill],
+          d: SC.fill === 'fan' ? (SC.stats && !SC.stats.fanKey ? 'fan art needs a free SteamGridDB key (Settings › Connections); until then JOYRYX makes a cover' : 'fan art from SteamGridDB, or a cover JOYRYX makes, so every game has art') : SC.fill === 'make' ? 'JOYRYX makes a cover with the title and the console\'s colours' : 'the game shows its name, like before' },
         { id: 'sys', t: 'Consoles', d: 'scrape one console or all of them', ico: I.disc, v: SC.sys === 'all' ? 'All consoles' : sysName(SC.sys), dis: c.length < 2 },
         { id: 'go', t: 'Start scraping', go: true }]);
   }
@@ -32,7 +35,7 @@
       if (o.view === 'done' && SC.result) return doneView(o);
       const rows = setupRows(), st = SC.stats, n = (S.emu || []).length;
       return '<div class="screen scScreen"><div class="scSide"><span class="label live"><i></i>SCRAPER</span><h2>Find art for your games</h2>' +
-        '<p>Box art, screenshots, title screens and logos from libretro\'s free art collection, the same art RetroArch shows. No account needed. Everything is saved on this PC, so it shows instantly and works offline.</p>' +
+        '<p>Box art, screenshots, title screens and logos from libretro\'s free art collection, the same art RetroArch shows. When a game isn\'t there, JOYRYX finds fan art or makes a cover, so every game gets art. Everything is saved on this PC, so it shows instantly and works offline.</p>' +
         (st ? '<div class="scStats"><span><b>' + n + '</b>games</span><span><b>' + st.have + '</b>have art</span><span><b>' + (st.unknown + st.none) + '</b>without</span></div>' : '') +
         '<div class="scDeco">' + (SC.recent.length ? SC.recent.slice(0, 6) : []).map((u, i) => '<i style="--k:' + i + ';background-image:url(\'' + esc(fu(u)) + '\')"></i>').join('') + '</div></div>' +
         '<div class="scRows">' + rows.map((r, i) => r.go ? '<button class="scGo' + (o.i === i ? ' on' : '') + '" data-i="' + i + '">' + svg(I.scan) + 'Start scraping</button>' :
@@ -66,6 +69,7 @@
         const d = k === 'left' ? -1 : 1;
         if (r.id.startsWith('k:')) { const id = r.id.slice(2); SC.kinds[id] = !SC.kinds[id]; if (!Object.values(SC.kinds).some(Boolean)) SC.kinds.box = true; }
         if (r.id === 'mode') SC.mode = SC.mode === 'all' ? 'missing' : 'all';
+        if (r.id === 'fill') { const f = ['fan', 'make', '']; SC.fill = f[J.wrap(f.indexOf(SC.fill), d, f.length)]; }
         if (r.id === 'sys') { const c = ['all'].concat(consoles()); SC.sys = c[J.wrap(Math.max(0, c.indexOf(SC.sys)), d, c.length)]; }
         sfx('move'); ren();
       }
@@ -84,7 +88,7 @@
       '<div class="scCard">' + (c && c.box ? '<img src="' + esc(fu(c.box)) + '" alt="">' : '<b>' + esc(c ? c.title : 'Getting the art lists…') + '</b>') + '</div>' +
       '<div class="scWall">' + SC.recent.slice(0, 14).map((u, i) => '<i style="--k:' + i + ';background-image:url(\'' + esc(fu(u)) + '\')"></i>').join('') + '</div></div>' +
       '<div class="scInfo"><span class="label live"><i></i>SCRAPING</span><h2>' + esc(c ? c.title : 'Starting…') + '</h2><p>' + esc(c ? sysName(c.system) : 'Reading libretro\'s art lists for your consoles') + '</p>' +
-      '<div class="scBar"><i style="width:' + pct + '%"></i></div><div class="scNums"><span><b>' + p.done + '</b> of ' + p.total + '</span><span class="ok"><b>' + p.found + '</b> found</span><span class="no"><b>' + p.missed + '</b> not found</span></div>' +
+      '<div class="scBar"><i style="width:' + pct + '%"></i></div><div class="scNums"><span><b>' + p.done + '</b> of ' + p.total + '</span><span class="ok"><b>' + p.found + '</b> found</span>' + (p.fan ? '<span class="fan"><b>' + p.fan + '</b> fan art</span>' : '') + (p.made ? '<span class="made"><b>' + p.made + '</b> JOYRYX covers</span>' : '') + (p.missed ? '<span class="no"><b>' + p.missed + '</b> not found</span>' : '') + '</div>' +
       '<small>Y stops · B keeps it going in the background</small></div></div>';
   }
   // The overlay is redrawn on every move, so the list would jump back to the top. Put it back where it was, then scroll
@@ -107,21 +111,26 @@
     box.addEventListener('scroll', () => { o.scroll[key] = box.scrollTop; box.classList.toggle('more', box.scrollTop + box.clientHeight < box.scrollHeight - 2); box.classList.toggle('less', box.scrollTop > 2); }, { passive: true });
   }
   function doneView(o) {
-    const r = SC.result, list = r.missedList || [];
+    const r = SC.result, list = (r.missedList || []).slice().sort((a, b) => (a.how ? 1 : 0) - (b.how ? 1 : 0));
+    r.missedList = list;
+    const filled = (r.fan || 0) + (r.made || 0), none = list.filter((x) => !x.how).length;
     const head = r.state === 'error' ? 'Paused: GitHub\'s limit' : r.state === 'stopped' ? 'Stopped' : 'All done';
     const sub = r.state === 'error' ? 'libretro\'s art lists come from GitHub, which allows about 60 lists an hour. JOYRYX kept everything it found. Try again in an hour to finish.' :
-      'Art found for ' + r.found + ' of ' + r.done + ' game' + (r.done === 1 ? '' : 's') + (r.secs ? ' in ' + (r.secs < 90 ? r.secs + ' seconds' : Math.round(r.secs / 60) + ' minutes') : '') + '.' + (list.length ? ' Pick art yourself for the rest: JOYRYX shows the closest matches, or search by name.' : '');
+      'Art found for ' + r.found + ' of ' + r.done + ' game' + (r.done === 1 ? '' : 's') + (r.secs ? ' in ' + (r.secs < 90 ? r.secs + ' seconds' : Math.round(r.secs / 60) + ' minutes') : '') + '.' +
+      (filled ? ' ' + filled + ' more got ' + (r.fan && r.made ? 'fan art or a JOYRYX cover' : r.fan ? 'fan art' : 'a JOYRYX cover') + '.' : '') +
+      (list.length ? ' Press A on any game below to pick different art: libretro matches, fan art, or a JOYRYX cover.' : '');
     return '<div class="screen scScreen"><div class="scSide"><span class="label live"><i></i>SCRAPER</span><h2>' + head + '</h2><p>' + esc(sub) + '</p>' +
-      '<div class="scStats"><span><b>' + r.found + '</b>found</span><span><b>' + r.missed + '</b>not found</span></div>' +
+      '<div class="scStats"><span><b>' + r.found + '</b>found</span>' + (r.fan ? '<span><b>' + r.fan + '</b>fan art</span>' : '') + (r.made ? '<span><b>' + r.made + '</b>JOYRYX covers</span>' : '') + (none || !filled ? '<span><b>' + none + '</b>not found</span>' : '') + '</div>' +
       '<div class="scDeco">' + SC.recent.slice(0, 6).map((u, i) => '<i style="--k:' + i + ';background-image:url(\'' + esc(fu(u)) + '\')"></i>').join('') + '</div></div>' +
       '<div class="scRows">' + '<button class="scGo' + (!o.m ? ' on' : '') + '" data-m="0">' + svg(I.check) + 'Done</button>' +
-      (list.length ? '<div class="scLbl">Not found · A picks the art</div>' : '') + list.slice(0, 500).map((it, i) => '<button class="scRow miss' + (o.m === i + 1 ? ' on' : '') + '" data-m="' + (i + 1) + '">' + svg(I.box) + '<span><b>' + esc(it.title) + '</b><small>' + esc(sysName(it.system)) + '</small></span><em>Pick art ›</em></button>').join('') + '</div></div>';
+      list.slice(0, 500).map((it, i) => (i === 0 && !it.how ? '<div class="scLbl">Not found · A picks the art</div>' : (it.how && (i === 0 || !list[i - 1].how)) ? '<div class="scLbl">Fan art and JOYRYX covers · A picks different art</div>' : '') +
+        '<button class="scRow miss' + (it.how ? ' ' + it.how : '') + (o.m === i + 1 ? ' on' : '') + '" data-m="' + (i + 1) + '">' + svg(I.box) + '<span><b>' + esc(it.title) + '</b><small>' + esc(sysName(it.system)) + (it.how === 'fan' ? ' · fan art' : it.how === 'made' ? ' · JOYRYX cover' : '') + '</small></span><em>' + (it.how ? 'Change ›' : 'Pick art ›') + '</em></button>').join('') + '</div></div>';
   }
   async function begin() {
     const kinds = Object.keys(SC.kinds).filter((k) => SC.kinds[k]);
     SC.prog = { state: 'running', total: 0, done: 0, found: 0, missed: 0 }; SC.recent = []; ren();
     const games = (S.emu || []).map(gameRef);
-    R.scrapeStart(games, { kinds, mode: SC.mode, systems: SC.sys === 'all' ? [] : [SC.sys] });
+    R.scrapeStart(games, { kinds, mode: SC.mode, fill: SC.fill, systems: SC.sys === 'all' ? [] : [SC.sys] });
   }
   if (R.onScrape) R.onScrape(async (p) => {
     if (p.cur && p.cur.box) { SC.recent.unshift(p.cur.box); SC.recent = SC.recent.slice(0, 20); }
@@ -149,11 +158,15 @@
     render(o) {
       const g = o.g, r = o.r;
       let body;
-      if (!r) body = '<div class="apEmpty"><div class="spinner"></div><p>Looking through libretro\'s ' + esc(sysName(g.system)) + ' art…</p></div>';
+      if (!r) body = '<div class="apEmpty"><div class="spinner"></div><p>Looking through libretro\'s ' + esc(sysName(g.system)) + ' art and fan art…</p></div>';
       else if (r.error) body = '<div class="apEmpty"><p>' + esc(r.error === 'ratelimit' ? 'GitHub\'s hourly limit is reached. Try again in a little while.' : 'Couldn\'t reach libretro\'s art right now. Check your internet.') + '</p></div>';
       else if (!r.items.length) body = '<div class="apEmpty"><p>Nothing close to "' + esc(o.q || g.title) + '". Press Y to search with other words.</p></div>';
-      else body = '<div class="apGrid">' + r.items.map((it, i) => '<button class="apCard' + (o.i === i ? ' on' : '') + '" data-i="' + i + '"><span class="apImg" style="--a:url(\'' + esc(it.url) + '\')"><img src="' + esc(it.url) + '" alt="" loading="lazy"></span><b>' + esc(it.name) + '</b></button>').join('') + '</div>';
-      return '<div class="screen apScreen"><div class="apHead"><span class="label live"><i></i>PICK ART</span><h2>' + esc(g.title) + '</h2><p>' + esc(sysName(g.system)) + ' · ' + (o.q ? 'results for "' + esc(o.q) + '"' : 'the closest matches in libretro\'s art collection') + '</p></div>' + body + '</div>';
+      else body = '<div class="apGrid">' + r.items.map((it, i) => {
+        const src = it.preview || it.url, label = it.src === 'fan' ? 'Fan art' + (it.author ? ' by ' + it.author : '') : it.src === 'make' ? 'Make a JOYRYX cover' : it.name;
+        return '<button class="apCard ' + (it.src || '') + (o.i === i ? ' on' : '') + '" data-i="' + i + '"><span class="apImg" style="--a:url(\'' + esc(src) + '\')"><img src="' + esc(src) + '" alt="" loading="lazy"></span>' +
+          (it.src === 'fan' ? '<i class="apTag">FAN ART</i>' : it.src === 'make' ? '<i class="apTag mk">JOYRYX</i>' : '') + '<b>' + esc(label) + '</b></button>';
+      }).join('') + '</div>' + (r.fan === 'nokey' ? '<p class="apNote">Add a free SteamGridDB key in Settings › Connections to see fan art here too.</p>' : '');
+      return '<div class="screen apScreen"><div class="apHead"><span class="label live"><i></i>PICK ART</span><h2>' + esc(g.title) + '</h2><p>' + esc(sysName(g.system)) + ' · ' + (o.q ? 'results for "' + esc(o.q) + '"' : 'libretro\'s closest matches, fan art from SteamGridDB, and a cover JOYRYX can make') + '</p></div>' + body + '</div>';
     },
     after(o, el) {
       el.querySelectorAll('.apCard').forEach((b) => b.addEventListener('click', () => { o.i = +b.getAttribute('data-i'); this.press('a'); }));
@@ -168,7 +181,7 @@
         sfx('move'); return ren();
       }
       if (k === 'a' && n) {
-        const it = o.r.items[o.i]; sfx('ok'); toast('Getting ' + it.name + '…', 3000);
+        const it = o.r.items[o.i]; sfx('ok'); toast(it.src === 'make' ? 'Making a cover…' : it.src === 'fan' ? 'Getting the fan art…' : 'Getting ' + it.name + '…', 3000);
         R.scrapePick(gameRef(o.g), it.name).then(async (r) => {
           if (r && r.ok) { await J.loadEmu(false); toast('Art updated'); J.closeOv(); if (o.back) o.back(); else J.renderAll(); }
           else toast(r && r.error === 'ratelimit' ? 'GitHub\'s hourly limit is reached. Try again soon.' : 'Couldn\'t get that picture', 5000);

@@ -111,3 +111,11 @@ body.calm .scBeam { animation: none; top: 50%; }
 .emCard p { color: var(--text-2); margin: .3vh 0 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
 .emCard .btns { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 1.6vh; }
 .emBusy { font-variant-numeric: tabular-nums; }
+
+/* fan art and JOYRYX covers */
+.scNums .fan b { color: #B98CFF; } .scNums .made b { color: var(--accent); }
+.scRow.miss.fan svg { stroke: #B98CFF; } .scRow.miss.made svg { stroke: var(--accent); }
+.apCard { position: relative; }
+.apTag { position: absolute; top: 1.2vh; left: 1.2vh; z-index: 3; padding: .3vh 1vh; border-radius: 999px; background: #7B4DFF; color: #fff; font: 800 clamp(9px, 1.2vh, 20px) Bahnschrift, sans-serif; letter-spacing: .12em; font-style: normal; }
+.apTag.mk { background: var(--accent); color: var(--on-accent); }
+.apNote { text-align: center; color: var(--muted); margin: 1.6vh 0 0; }

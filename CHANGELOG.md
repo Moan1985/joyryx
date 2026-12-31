@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.5 – Real controllers in the tour, fan art for every game
+
+### Added
+- **Real controllers in the welcome tour.** The controller step now shows real photos of a PlayStation and an Xbox controller. Each button lights up on the real controller as the tour explains it. JOYRYX starts with the kind of controller you're using and switches to the other one after each full cycle.
+- **Every game gets art.** When libretro has no box art for a game, the Scraper now finds fan art from SteamGridDB (using your free SteamGridDB key) and, if there's none, makes a cover itself: the game's title in big type on the console's colours. A new **When nothing is found** setting chooses between fan art then a JOYRYX cover, a JOYRYX cover only, or leaving it empty.
+- **Pick art** now shows fan art (with the artist's name) and a **Make a JOYRYX cover** option next to libretro's matches, and the Scraper's results list lets you change fan art or covers too.
+
+### Fixed
+- **The BIOS page couldn't scroll.** Each console is now a card you can move to with the d-pad, so the page scrolls all the way down. Consoles that still need a BIOS are listed first, with a count at the top.
+- **The Library's launcher bar was hidden under the status icons** (so you couldn't see Emulators when it was chosen). The bar now sits in the Library's own header and slides so the chosen launcher is always in view, and the page tabs at the top have their full width again.
+
 ## 0.3.4 – RetroArch and PCSX2 inside JOYRYX, console photos fixed
 
 ### Added

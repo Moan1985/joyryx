@@ -822,7 +822,9 @@ app.whenReady().then(() => {
   retro.init({ appDir: __dirname, icon: brand.ICON, romsRoot: () => emulators.defaultRoot(), getSettings: () => settings, saveSettings: () => saveSettings(), onState: retroState });
   retro.registerHandler(__dirname);
   svc.init({ dataDir: app.getPath('userData'), appDir: __dirname, moreDirs: [path.dirname(process.execPath)], getSettings: () => settings });
-  scraper.init({ dataDir: app.getPath('userData'), dbFor: (id) => { const x = emulators.SYSTEMS.find((y) => y.id === id); return x ? x.db : ''; } });
+  scraper.init({ dataDir: app.getPath('userData'), dbFor: (id) => { const x = emulators.SYSTEMS.find((y) => y.id === id); return x ? x.db : ''; },
+    sysFor: (id) => { const x = require('./retro-systems').SYSTEMS.find((y) => y.id === id); return x ? { t: x.t, c: x.c } : { t: id, c: '' }; },
+    sgdbKey: () => settings.steamGridDbKey || '' });
   consoleart.init({ dataDir: app.getPath('userData'), version: app.getVersion() });
   // JOYRYX's own RetroArch and PCSX2 live in an "emulators" folder next to JOYRYX.exe (removed with JOYRYX)
   emuhome.init({ dir: app.isPackaged ? path.join(path.dirname(process.execPath), 'emulators') : path.join(app.getPath('userData'), 'emulators'),

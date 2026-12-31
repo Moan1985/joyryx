@@ -1107,8 +1107,14 @@
     let h = '<header class="pgHero slim"><div class="pgHeroMain"><span class="pgKick"><i></i>BIOS FILES</span><h1>BIOS files</h1><p>Some consoles need a small file copied from the real console, called a BIOS. JOYRYX can\'t give you these: copy them from a console you own into your BIOS folder, named exactly as shown.</p>' +
       '<div class="prow pgBtns">' + btn('rbiosadd', 'Add BIOS files', { primary: true }) + btn('ropen', 'Open BIOS folder', { icon: I.disk, data: ' data-which="bios"' }) + btn('scan', 'Check again', { icon: I.dice }) + '</div></div></header>';
     h += '<div class="rPath">' + esc(info.biosDir || '') + '</div>';
-    h += '<section class="pgSec"><div class="rBios">' + list.map((b) => '<div class="rBi ' + (b.ok ? 'ok' : b.required ? 'bad' : 'opt') + '"><span class="rDot"></span><div><b>' + esc(b.t) + '</b><small>' + (b.ok ? (b.groups.some((g) => g.found.length) ? 'Found ' + esc(b.groups.flatMap((g) => g.found).join(', ')) : 'Not needed to play') : b.required ? 'Needed to start games' : 'Optional') + '</small>' +
-      b.groups.map((g) => '<p>' + g.files.map((f) => '<code class="' + (g.found.includes(f) ? 'have' : '') + '">' + esc(f) + '</code>').join(' ') + ' <span>' + esc(g.note || '') + '</span></p>').join('') + '</div></div>').join('') + '</div></section>';
+    // Each console is a card you can move to with the d-pad (so the page scrolls); consoles that still need a BIOS come first.
+    const rank = (b) => (b.ok ? 2 : b.required ? 0 : 1);
+    const cards = list.slice().sort((a, b) => rank(a) - rank(b)).map((b) => '<button class="pf rBi ' + (b.ok ? 'ok' : b.required ? 'bad' : 'opt') + '" data-a="rbiosadd" data-hint="Add BIOS files"><span class="rDot"></span><div><b>' + esc(b.t) + '</b><small>' + (b.ok ? (b.groups.some((g) => g.found.length) ? 'Found ' + esc(b.groups.flatMap((g) => g.found).join(', ')) : 'Not needed to play') : b.required ? 'Needed to start games' : 'Optional') + '</small>' +
+      b.groups.map((g) => '<p>' + g.files.map((f) => '<code class="' + (g.found.includes(f) ? 'have' : '') + '">' + esc(f) + '</code>').join(' ') + ' <span>' + esc(g.note || '') + '</span></p>').join('') + '</div></button>');
+    const missing = list.filter((b) => !b.ok && b.required).length;
+    h += '<section class="pgSec"><h2 class="rBiosHead">' + (missing ? missing + (missing === 1 ? ' console needs' : ' consoles need') + ' a BIOS to start games' : 'Every console has what it needs') + '</h2><div class="rBios">';
+    for (let i = 0; i < cards.length; i += 2) h += '<div class="prow rBiRow">' + cards.slice(i, i + 2).join('') + '</div>';
+    h += '</div></section>';
     return h;
   }
   function renderRetroSettings(o) {

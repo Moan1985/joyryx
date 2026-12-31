@@ -30,13 +30,40 @@
       face('y', 452, 128) + face('x', 410, 170) + face('b', 494, 170) + face('a', 452, 212) +
       '</svg>';
   }
+  // Real controller photos (Wikimedia Commons: "DualSense Edge Controller" by Sonson2, CC0; "Microsoft-Xbox-One-controller"
+  // by Evan-Amos, public domain). Hotspots are in each photo's own pixels, so the glow lands on the real buttons.
+  const PHOTOS = {
+    ps: { src: 'img/pads/dualsense.jpg', w: 960, h: 631, name: 'PlayStation',
+      spots: { a: [739, 219, 30], b: [798, 161, 30], x: [676, 159, 30], y: [735, 101, 30], view: [279, 72, 22, 'pill'], menu: [669, 72, 22, 'pill'], lb: [222, 34, 70, 'bumper'], rb: [724, 34, 70, 'bumper'] } },
+    xb: { src: 'img/pads/xbox.jpg', w: 960, h: 872, name: 'Xbox',
+      spots: { a: [656, 237, 29], b: [680, 172, 29], x: [580, 195, 29], y: [604, 128, 29], view: [381, 258, 21], menu: [493, 225, 21], lb: [178, 178, 64, 'bumper', -32], rb: [548, 62, 64, 'bumper', -6] } }
+  };
+  function padPhotos() {
+    const first = letter('a') === '✕' ? 'ps' : 'xb', order = first === 'ps' ? ['ps', 'xb'] : ['xb', 'ps'];
+    const BOX = 960 / 720; // the stage is 4:3
+    const layer = (id, i) => {
+      const P = PHOTOS[id], r = P.w / P.h;
+      const size = r >= BOX ? 'width:100%;height:' + (BOX / r * 100).toFixed(2) + '%' : 'height:100%;width:' + (r / BOX * 100).toFixed(2) + '%';
+      const spot = (k) => {
+        const [x, y, rad, shape, rot] = P.spots[k];
+        const body = shape === 'bumper' ? '<rect x="' + (x - rad) + '" y="' + (y - rad * .3) + '" width="' + rad * 2 + '" height="' + rad * .6 + '" rx="' + rad * .3 + '"' + (rot ? ' transform="rotate(' + rot + ' ' + x + ' ' + y + ')"' : '') + '/>'
+          : shape === 'pill' ? '<rect x="' + (x - rad * .7) + '" y="' + (y - rad) + '" width="' + rad * 1.4 + '" height="' + rad * 2 + '" rx="' + rad * .7 + '"/>'
+          : '<circle cx="' + x + '" cy="' + y + '" r="' + rad + '"/>';
+        return '<g class="hs pb-' + k + '">' + body + '</g>';
+      };
+      return '<div class="ppL ppL' + i + '"><div class="ppCard" style="' + size + '"><img src="' + P.src + '" alt="' + P.name + ' controller" draggable="false">' +
+        '<svg viewBox="0 0 ' + P.w + ' ' + P.h + '" aria-hidden="true">' + ['lb', 'rb', 'view', 'menu', 'y', 'x', 'b', 'a'].map(spot).join('') + '</svg>' +
+        '<span class="ppName">' + P.name + '</span></div></div>';
+    };
+    return '<div class="padPhotos">' + order.map(layer).join('') + '</div>';
+  }
   const PAD_ITEMS = [['a', 'Select · Play'], ['b', 'Back'], ['view', 'Open the Guide'], ['menu', 'Quick Tune'], ['lbrb', 'Switch pages'], ['y', 'Favorite'], ['x', 'More actions']];
 
   const SCENES = {
     welcome: () => '<div class="sc scWelcome">' +
       '<div class="orbit">' + tiles(8, 'ot') + '</div>' +
       '<div class="halo"></div><div class="wLock"><img src="' + J.BRAND.logo + '" alt="JOYRYX"></div></div>',
-    controller: () => '<div class="sc scPad"><div class="padWrap">' + padSvg() + '</div><div class="padLegend">' +
+    controller: () => '<div class="sc scPad"><div class="padWrap photo">' + padPhotos() + '</div><div class="padLegend">' +
       PAD_ITEMS.map(([k, t], i) => '<span class="pl pl-' + k + '" style="--i:' + i + '">' + btn(k) + '<b>' + esc(t) + '</b></span>').join('') + '</div></div>',
     home: () => '<div class="sc scHome"><div class="mock">' +
       '<div class="mTop"><span class="mLogo"></span><span class="mPills"><i class="on"></i><i></i><i></i><i></i><i></i></span><span class="mClock"></span></div>' +

@@ -217,7 +217,14 @@
     });
     requestAnimationFrame(() => {
       const on = nav.querySelectorAll('.pill')[S.L], sl = $('pillSlide');
-      if (on) { sl.style.width = on.offsetWidth + 'px'; sl.style.transform = 'translateX(' + (on.offsetLeft - 4) + 'px)'; }
+      if (on) {
+        sl.style.width = on.offsetWidth + 'px'; sl.style.transform = 'translateX(' + (on.offsetLeft - 4) + 'px)';
+        // when there are more launchers than fit, slide the bar so the chosen one is fully in view
+        const pad = 24;
+        if (on.offsetLeft - pad < nav.scrollLeft) nav.scrollLeft = Math.max(0, on.offsetLeft - pad);
+        else if (on.offsetLeft + on.offsetWidth + pad > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = on.offsetLeft + on.offsetWidth + pad - nav.clientWidth;
+        nav.classList.toggle('fadeL', nav.scrollLeft > 2); nav.classList.toggle('fadeR', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2);
+      }
     });
   }
 
@@ -447,7 +454,7 @@
       { id: 'bios', t: 'BIOS check', sub: 'See what each system needs' },
       { id: 'layouts', t: 'Controls & screen', sub: 'Buttons and CRT look per system' },
       { id: 'files', t: 'Game files', sub: 'Copy, move and sort ROMs' },
-      { id: 'ra', t: ra ? 'RetroArch ready' : 'Install RetroArch', sub: ra ? (ra.steam ? 'Installed through Steam' : ra.dir) : (info.steam ? 'Free on Steam · one press' : 'Pick its folder, or get it free on Steam'), warn: !ra }
+      { id: 'ra', t: ra ? (ra.own ? 'RetroArch inside JOYRYX' : 'RetroArch ready') : 'Get RetroArch', sub: ra ? (ra.own ? 'Version ' + (ra.version || '') + ' · get updates in Arcade' : ra.steam ? 'Installed through Steam' : ra.dir) : 'For GameCube, Dreamcast and PSP · JOYRYX gets it for you', warn: !ra }
     ];
   }
   function renderEmuBar() {
@@ -460,7 +467,7 @@
     $('emuEmpty').innerHTML = S.emu.length ? '' : '<div class="emuHelp"><h3>Play your classic games here</h3>' +
       '<p>Put your own game files (ROMs or disc images) in <b>' + esc(info.root || 'Documents\\JOYRYX ROMs') + '</b>, in the folder for their system: <b>snes</b>, <b>nes</b>, <b>gba</b>, <b>psx</b>, <b>n64</b>, <b>genesis</b> and more. Or choose <b>Add a game folder</b> to use a folder you already have.</p>' +
       '<p>Then choose <b>Rescan</b>. Joyryx finds each game, adds its cover art and gets the right emulator the first time you play.</p>' +
-      (info.retroarch ? '' : '<p class="warnTxt">You also need RetroArch, a free emulator app. Choose <b>Install RetroArch</b> above.</p>') + '</div>';
+      (info.retroarch ? '' : '<p class="warnTxt">GameCube, Dreamcast and PSP games use RetroArch. Choose <b>Get RetroArch</b> above and JOYRYX downloads it for you.</p>') + '</div>';
   }
   async function emuBarAct(i) {
     const id = emuBarItems()[i].id;
@@ -2309,7 +2316,7 @@
     const d = o.data;
     let rows = '';
     if (!d) rows = '<div class="fmEmpty">Checking…</div>';
-    else if (d.error) rows = '<div class="fmEmpty">' + (d.error === 'noretroarch' ? 'Install RetroArch first (Emulators › Install RetroArch).' : esc(d.error)) + '</div>';
+    else if (d.error) rows = '<div class="fmEmpty">' + (d.error === 'noretroarch' ? 'Get RetroArch first (Emulators › Get RetroArch).' : esc(d.error)) + '</div>';
     else rows = d.list.map((b, i) => {
       const st = b.ok ? (b.verified ? 'ok' : 'warn') : (b.need === 'Needed' ? 'bad' : 'none');
       const word = b.ok ? (b.verified ? 'Found · matches the known good copy' : 'Found · a different version (may still work)') : 'Missing';

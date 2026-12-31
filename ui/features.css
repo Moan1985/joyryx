@@ -176,10 +176,19 @@ body.view-home #library, body.view-lib #home { display: none; }
 .ltile.on { border-color: var(--accent); transform: translateY(-6px) scale(1.05); opacity: 1; box-shadow: 0 18px 38px rgba(0,0,0,.55), 0 0 30px var(--lc); }
 
 /* ===== Library grid ===== */
-#libHead { position: absolute; top: 11vh; left: 5vw; right: 5vw; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+#libHead { position: absolute; top: 11vh; left: 5vw; right: 5vw; display: flex; justify-content: space-between; align-items: flex-end; gap: 2vw; }
 #libTitle { font-family: Bahnschrift, sans-serif; font-weight: 700; font-size: 38px; line-height: 1; }
 #libSub { margin-top: 6px; font-size: 14px; color: var(--muted); }
-#libFocus { text-align: right; max-width: 45vw; }
+#libFocus { text-align: right; max-width: 24vw; min-width: 0; flex: 0 1 auto; }
+.libHeadL { flex: 0 0 auto; max-width: 30vw; }
+/* the launcher bar (All, Steam, Epic, GOG, Emulators…) lives in the Library's own header row, between the title and the
+   focused game, and scrolls sideways when there are more launchers than fit */
+#libHead > #pills { flex: 0 1 auto; min-width: 0; align-self: center; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-behavior: smooth; }
+#libHead > #pills::-webkit-scrollbar { display: none; }
+#libHead > #pills .pill { flex-shrink: 0; white-space: nowrap; }
+#libHead > #pills.fadeR { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent); }
+#libHead > #pills.fadeL { -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px); mask-image: linear-gradient(90deg, transparent, #000 48px); }
+#libHead > #pills.fadeL.fadeR { -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
 #libFocus b { display: block; font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #libFocus span { font-size: 14px; color: var(--text-2); }
 #gridWrap { position: absolute; top: 21vh; left: 0; right: 0; bottom: 7vh; overflow: hidden; }
@@ -1103,7 +1112,10 @@ body.tab-page.pxHomeOut.view-home #home, body.tab-page.pxHomeOut.view-lib #libra
 .rRow i { grid-row: 1 / 3; width: .6vh; min-width: 4px; height: 100%; border-radius: 4px; background: var(--sc); }
 .rRow span { grid-column: 2 / 4; color: var(--muted); font-size: .9em; }
 .rTips p { margin: 0 0 1.2vh; color: var(--text-2); line-height: 1.55; font-size: clamp(13px, 1.75vh, 24px); }
-.rBios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4vh 2vw; }
+.rBios { display: flex; flex-direction: column; gap: 1.4vh; }
+.rBiRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2vw; }
+.rBiosHead { font: 700 clamp(16px, 2.2vh, 30px) Bahnschrift, sans-serif; margin: 0 0 1.6vh; color: var(--text-2); }
+button.rBi { text-align: left; color: inherit; font: inherit; cursor: pointer; align-items: flex-start; transition: transform .15s, border-color .15s, box-shadow .15s; }
 .rBi { display: flex; gap: 1.2vw; padding: 1.8vh 1.4vw; border-radius: 14px; background: color-mix(in srgb, var(--surface) 75%, transparent); border: 1px solid rgba(255,255,255,.08); }
 .rBi b { font: 700 clamp(15px, 2.1vh, 28px) Bahnschrift, sans-serif; } .rBi small { display: block; color: var(--text-2); margin: .3vh 0 .8vh; }
 .rBi p { margin: .4vh 0; line-height: 1.8; } .rBi p span { color: var(--muted); font-size: .9em; }
@@ -1115,7 +1127,7 @@ body.tab-page.pxHomeOut.view-home #home, body.tab-page.pxHomeOut.view-lib #libra
 .rOpt b { display: block; font: 700 clamp(15px, 2.1vh, 28px) Bahnschrift, sans-serif; } .rOpt small { color: var(--text-2); font-size: clamp(12px, 1.6vh, 22px); }
 .rOpt em { font-style: normal; font: 700 clamp(14px, 2vh, 26px) Bahnschrift, sans-serif; color: var(--accent); white-space: nowrap; }
 .rOpt.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
-@media (max-aspect-ratio: 4/3) { .rSteps, .rTable, .rBios { grid-template-columns: 1fr; } }
+@media (max-aspect-ratio: 4/3) { .rSteps, .rTable, .rBiRow { grid-template-columns: 1fr; } }
 
 .pgKick .kickLogo { height: 1.35em; width: auto; vertical-align: -0.3em; margin-right: .6em; }
 
