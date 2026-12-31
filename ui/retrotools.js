@@ -195,16 +195,15 @@
       const B = (id, t, primary) => { btns.push(id); const i = btns.length - 1; return '<button class="btn ' + (primary ? 'primary' : 'ghost') + (o.i === i ? ' on' : '') + '" data-b="' + i + '">' + esc(t) + '</button>'; };
       let s1 = '';
       if (!st.found) {
-        if (p && !p.error && !p.ready) s1 = '<div class="upBar"><i style="width:' + (p.pct || 0) + '%"></i></div><p class="psSub">Downloading PCSX2 ' + esc(p.version || '') + ' · ' + (p.pct || 0) + '%</p>';
-        else if (p && p.ready) s1 = '<p class="psSub">PCSX2\'s installer is open on your PC. Follow its steps (the default choices are fine), then come back and press <b>Check again</b>.</p><div class="btns">' + B('check', 'Check again', true) + '</div>';
-        else s1 = (p && p.error ? '<p class="psErr">' + esc('The download didn\'t work (' + p.error + '). Try again, or get PCSX2 from pcsx2.net.') + '</p>' : '') +
-          '<div class="btns">' + B('install', 'Install PCSX2 for me', true) + B('locate', 'I have it: find PCSX2') + B('site', 'Open pcsx2.net') + '</div>';
+        if (p && !p.error && !p.done) s1 = '<div class="upBar"><i style="width:' + (p.state === 'checking' ? 3 : p.state === 'setting up' ? 100 : p.pct || 0) + '%"></i></div><p class="psSub">' + busyLine(p) + '</p>';
+        else s1 = (p && p.error ? '<p class="psErr">' + esc('The download didn\'t work (' + p.error + '). Try again in a moment.') + '</p>' : '') +
+          '<div class="btns">' + B('install', 'Get PCSX2 for me', true) + B('locate', 'I already have PCSX2') + '</div>';
       }
       const s2 = st.bios && st.bios.length ? '' : '<div class="btns">' + B('bios', 'Add BIOS files', !!st.found) + B('biosfolder', 'Open BIOS folder') + '</div>';
       const ready = st.found && st.bios && st.bios.length;
       return '<div class="screen psScreen"><div class="psBox"><span class="label live"><i></i>PLAYSTATION 2</span><h2>' + (ready ? 'Ready to play PS2 games' : 'Set up PlayStation 2') + '</h2>' +
         '<p class="psSub">PS2 games play through <b>PCSX2</b>, the free, open-source PS2 emulator. JOYRYX starts it for you full screen and brings you back when you quit.</p>' +
-        step(1, !!st.found, 'Get PCSX2', st.found ? 'Found at ' + esc(st.path) : 'JOYRYX can download the official installer from PCSX2\'s GitHub (about 47 MB).', s1) +
+        step(1, !!st.found, 'Get PCSX2', st.found ? (st.own ? 'Inside JOYRYX, set up for your TV and controller' : 'Found at ' + esc(st.path)) : 'JOYRYX downloads the official PCSX2 from its GitHub (about 50 MB) and keeps it inside JOYRYX. Nothing to install.', s1) +
         step(2, !!(st.bios && st.bios.length), 'Add a PS2 BIOS', st.bios && st.bios.length ? 'Found ' + esc(st.bios.join(', ')) : 'PCSX2 needs a BIOS file copied from your own PS2 (a .bin file of about 4 MB). Point JOYRYX at the folder or USB stick it\'s on and it finds it, whatever it\'s called. JOYRYX can\'t download BIOS files.', s2) +
         (ready ? '<div class="btns">' + B('play', o.g ? 'Play ' + o.g.title : 'Done', true) + '</div>' : '') + '</div></div>';
     },
@@ -227,7 +226,7 @@
     cover: true
   });
   async function refresh(o) { PS.st = await R.pcsx2Status().catch(() => ({})); o.i = 0; if (S.ov === o) ren(); }
-  if (R.onPcsx2Progress) R.onPcsx2Progress((p) => { PS.prog = p; if (S.ov && S.ov.type === 'ps2') ren(); });
+  if (R.onPcsx2Progress) R.onPcsx2Progress((p) => { PS.prog = p; if (p && p.done && S.ov && S.ov.type === 'ps2') { PS.prog = null; return refresh(S.ov); } if (S.ov && S.ov.type === 'ps2') ren(); });
   function ps2Setup(g) { const o = { type: 'ps2', g: g || null, i: 0 }; J.openOv(o); refresh(o); }
 
   // ------------------------------------------------------------------ Add BIOS files from any folder
@@ -244,5 +243,80 @@
     });
   }
 
-  window.JXRT = { openScraper, openArtPick, ps2Setup, addBios };
+  // ------------------------------------------------------------------ JOYRYX's own RetroArch and PCSX2
+  // Downloaded from their makers the first time they're needed and kept inside JOYRYX (nothing to install in Windows).
+  const EM = { st: null, prog: {} };
+  const EMU = {
+    retroarch: { t: 'RetroArch', plays: 'GameCube · Dreamcast · PSP', size: 'about 200 MB', ico: I.chip, from: 'libretro.com' },
+    pcsx2: { t: 'PCSX2', plays: 'PlayStation 2', size: 'about 50 MB', ico: I.disc, from: 'PCSX2\'s GitHub' }
+  };
+  const busyLine = (p) => p.state === 'checking' ? 'Finding the newest version…' : p.state === 'downloading' ? 'Downloading ' + (p.version ? 'version ' + esc(p.version) + ' · ' : '') + (p.pct || 0) + '%' +
+    (p.total ? ' · ' + Math.round((p.got || 0) / 1048576) + ' of ' + Math.round(p.total / 1048576) + ' MB' : '') : p.state === 'unpacking' ? 'Unpacking · ' + (p.pct || 0) + '%' : 'Setting it up for your TV and controller…';
+  J.registerOverlay('emus', {
+    render(o) {
+      const st = EM.st || {}, btns = o.btns = [];
+      const B = (id, t, primary) => { btns.push(id); const i = btns.length - 1; return '<button class="btn ' + (primary ? 'primary' : 'ghost') + (o.i === i ? ' on' : '') + '" data-b="' + i + '">' + esc(t) + '</button>'; };
+      const card = (name) => {
+        const e = EMU[name], s = st[name] || {}, p = EM.prog[name], busy = p && !['done', 'error'].includes(p.state);
+        const mine = s.using && s.using !== 'joyryx';
+        const line = busy ? 'Getting ' + e.t + ' from ' + e.from + ' and putting it inside JOYRYX' : s.installed ? 'Inside JOYRYX · version ' + esc(s.version) + (mine ? ' (but JOYRYX is set to use your own copy)' : '') :
+          mine ? 'Using your own copy at ' + esc(s.using) + '. JOYRYX can keep its own instead.' : 'Not downloaded yet · ' + e.size + ' from ' + e.from;
+        let act = '';
+        if (busy) act = '<div class="upBar"><i style="width:' + (p.state === 'downloading' || p.state === 'unpacking' ? p.pct || 0 : p.state === 'checking' ? 3 : 100) + '%"></i></div><p class="emBusy">' + busyLine(p) + '</p>';
+        else act = (p && p.state === 'error' ? '<p class="psErr">' + esc('That didn\'t work: ' + p.error) + '</p>' : '') + '<div class="btns">' +
+          (s.installed ? B('upd:' + name, 'Check for an update', o.need === name) + B('rm:' + name, 'Remove') : B('get:' + name, (o.need === name && o.g ? 'Get ' + e.t + ' and play' : 'Get ' + e.t), o.need === name || !o.need)) + '</div>';
+        return '<div class="emCard' + (s.installed ? ' have' : '') + (o.need === name ? ' need' : '') + '"><span class="emIco">' + svg(e.ico) + '</span><div><small>' + esc(e.plays) + '</small><b>' + e.t + '</b><p>' + line + '</p>' + act + '</div></div>';
+      };
+      const names = o.need ? [o.need].concat(Object.keys(EMU).filter((n) => n !== o.need)) : Object.keys(EMU);
+      const head = o.g ? esc(o.g.systemName || 'These') + ' games need ' + EMU[o.need].t : 'Emulators inside JOYRYX';
+      return '<div class="screen psScreen emScreen"><div class="psBox"><span class="label live"><i></i>EMULATORS</span><h2>' + head + '</h2>' +
+        '<p class="psSub">JOYRYX downloads the official ' + (o.need ? EMU[o.need].t : 'RetroArch and PCSX2') + ' from ' + (o.need ? EMU[o.need].from : 'their makers') + ' and keeps it inside JOYRYX, set up for your TV and controller. ' +
+        'Nothing is installed in Windows, uninstalling JOYRYX removes it, and your saves stay in Documents\\JOYRYX ROMs\\saves.</p>' +
+        names.map(card).join('') + (o.g ? '' : '<div class="btns">' + B('done', 'Done') + '</div>') + '</div></div>';
+    },
+    after(o, el) { el.querySelectorAll('[data-b]').forEach((b) => b.addEventListener('click', () => { o.i = +b.getAttribute('data-b'); this.press('a'); })); },
+    press(k) {
+      const o = S.ov, n = (o.btns || []).length;
+      if ((k === 'left' || k === 'right' || k === 'up' || k === 'down') && n) { o.i = J.wrap(o.i || 0, k === 'left' || k === 'up' ? -1 : 1, n); sfx('move'); return ren(); }
+      if (k === 'b') { sfx('back'); J.closeOv(); if (o.back) o.back(); return; }
+      if (k !== 'a' || !n) return;
+      const [act, name] = String(o.btns[Math.min(o.i || 0, n - 1)]).split(':'); sfx('ok');
+      if (act === 'done') { J.closeOv(); if (o.back) o.back(); return; }
+      if (act === 'get') return emuGet(o, name);
+      if (act === 'upd') {
+        toast('Checking for a newer ' + EMU[name].t + '…');
+        R.emuhomeLatest(name).then((l) => {
+          const cur = ((EM.st || {})[name] || {}).version;
+          if (!l || l.error) return toast(l && l.error ? l.error : 'Couldn\'t check right now', 6000);
+          if (cur && !newerVer(l.version, cur)) return toast(EMU[name].t + ' ' + cur + ' is the newest version');
+          emuGet(o, name);
+        });
+      }
+      if (act === 'rm') J.confirmBox('Remove JOYRYX\'s ' + EMU[name].t + '?', 'Its program files are removed from JOYRYX. Your saves and memory cards stay in Documents\\JOYRYX ROMs\\saves, and JOYRYX can download it again any time.', 'Remove', () => {
+        R.emuhomeRemove(name).then((r) => { toast(r && r.ok ? EMU[name].t + ' removed' : 'Couldn\'t remove it. Close ' + EMU[name].t + ' and try again.', 6000); emusOpen(o); });
+      });
+    },
+    hints() { return [['◀▶', 'Move'], ['a', 'Choose'], ['b', 'Back']]; },
+    cover: true
+  });
+  const newerVer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+  function emuGet(o, name) {
+    EM.prog[name] = { state: 'checking', pct: 0 }; ren();
+    R.emuhomeInstall(name).then(async (r) => {
+      EM.st = await R.emuhomeStatus().catch(() => EM.st);
+      if (r && r.ok) {
+        EM.prog[name] = { state: 'done' };
+        toast(EMU[name].t + (r.version ? ' ' + r.version : '') + ' is ready inside JOYRYX');
+        if (o.g && o.need === name && S.ov === o) { J.closeOv(); J.tryPlay(o.g); return; }
+      } else EM.prog[name] = { state: 'error', error: (r && r.error) || 'unknown problem' };
+      if (S.ov === o) ren();
+    });
+  }
+  if (R.onEmuhome) R.onEmuhome((p) => { if (!p || !p.name) return; if (p.state !== 'done' && p.state !== 'error') EM.prog[p.name] = p; if (S.ov && S.ov.type === 'emus') ren(); });
+  async function emusOpen(o) { o.i = o.i || 0; if (S.ov !== o) J.openOv(o); EM.st = await R.emuhomeStatus().catch(() => ({})); if (S.ov === o) ren(); }
+  // getEmu('retroarch', game): from a game that needs it (plays the game when ready); openEmus(): the manage screen
+  function getEmu(name, g, back) { emusOpen({ type: 'emus', need: name, g: g || null, back, i: 0 }); }
+  function openEmus(back) { emusOpen({ type: 'emus', need: null, g: null, back, i: 0 }); }
+
+  window.JXRT = { openScraper, openArtPick, ps2Setup, addBios, getEmu, openEmus };
 })();

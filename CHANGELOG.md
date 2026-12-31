@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.4 – RetroArch and PCSX2 inside JOYRYX, console photos fixed
+
+### Added
+- **RetroArch and PCSX2 live inside JOYRYX.** The first time you play a GameCube, Dreamcast, PSP or PlayStation 2 game, JOYRYX downloads the official portable RetroArch (from libretro.com) or PCSX2 (from PCSX2's GitHub), unpacks it into its own emulators folder and starts your game. Nothing is installed in Windows: no setup windows, and no extra entries in Settings › Apps. Uninstalling JOYRYX removes them too.
+- **Ready for the TV and a controller.** JOYRYX's PCSX2 skips its setup wizard, starts full screen, uses your PS2 BIOS automatically and has your controller mapped like a PS2 pad. JOYRYX's RetroArch gets your BIOS files and, the first time you play GameCube or PSP, the support files those emulators need.
+- **Saves stay safe.** Memory cards and saves from these emulators are kept in Documents\JOYRYX ROMs\saves, so removing JOYRYX or updating an emulator never deletes them.
+- **Emulators inside JOYRYX** (Arcade › tools): see which versions you have, check for updates, or remove them. Updates keep your settings and RetroArch's downloaded cores. If you already have RetroArch or PCSX2 installed, JOYRYX keeps using it until you get its own copy.
+
+### Fixed
+- **Console photos didn't show** on the console picker. Wikimedia now refuses non-standard picture sizes from apps, and JOYRYX asked for one. It now asks for a standard size, every console card asks for its own photo, and a console that couldn't get one tries again later.
+
 ## 0.3.3 – N64 games start, the Scraper's list scrolls
 
 ### Fixed

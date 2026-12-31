@@ -99,6 +99,7 @@ function steamLibraries(steamRoot) {
 function findRetroArch(settings, steamRoot) {
   const c = [];
   if (settings.retroarchPath) c.push(settings.retroarchPath);
+  else { const own = require('./emuhome').own('retroarch'); if (own) return { dir: own.dir, exe: own.exe, steam: false, own: true, version: own.version }; } // JOYRYX's own copy
   for (const lib of steamLibraries(steamRoot)) c.push(path.join(lib, 'steamapps', 'common', 'RetroArch'));
   c.push('C:\\RetroArch-Win64', 'C:\\RetroArch', path.join(process.env.ProgramFiles || 'C:\\Program Files', 'RetroArch'),
     path.join(process.env.APPDATA || '', 'RetroArch'), path.join(os.homedir(), 'RetroArch'));

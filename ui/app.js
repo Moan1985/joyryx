@@ -3220,6 +3220,7 @@
   // RetroArch setup choices
   function raOptions() {
     const info = S.emuInfo || {}, o = [];
+    if (window.JXRT && JXRT.getEmu) o.push({ t: 'Get RetroArch inside JOYRYX', d: 'JOYRYX downloads the official RetroArch (about 200 MB) and keeps it inside itself. Nothing to install.', act: 'Get', run: () => { closeOv(); JXRT.getEmu('retroarch', null, () => loadEmu(true)); } });
     if (info.steam) o.push({ t: 'Install RetroArch from Steam', d: 'Free. Steam asks you to confirm, then Joyryx finds it automatically.', act: 'Install', run: () => { closeOv(); R.emuGetRetroArch().then(() => toast('Steam is installing RetroArch. Rescan Emulators when it finishes.', 8000)); } });
     o.push({ t: 'I already have RetroArch', d: 'Pick the folder that has retroarch.exe in it', act: 'Choose', run: () => openFolderPicker((dir) => R.emuSetRetroArch(dir).then((i) => { S.emuInfo = i; toast(i.retroarch ? 'RetroArch found' : 'No retroarch.exe in that folder'); renderAll(); })) });
     o.push({ t: 'Get it from retroarch.com', d: 'Opens the official download page in Joyryx\'s browser', act: 'Open', run: () => openBrowser('https://www.retroarch.com/?page=platforms', 'RetroArch', () => openOv({ type: 'raSetup', row: 0 })) });
@@ -3760,7 +3761,7 @@
         if (r && r.error) {
           S.launching = null; if (S.ov && S.ov.type === 'launch') closeOv();
           if (r.error === 'nopcsx2' || r.error === 'nops2bios') { if (window.JXRT) JXRT.ps2Setup(g, r.error); else toast('PlayStation 2 games need PCSX2', 6000); }
-          else if (r.error === 'noretroarch') { toast('RetroArch is needed to play ' + g.systemName + ' games'); openOv({ type: 'raSetup', row: 0 }); }
+          else if (r.error === 'noretroarch') { if (window.JXRT && JXRT.getEmu) JXRT.getEmu('retroarch', g); else { toast('RetroArch is needed to play ' + g.systemName + ' games'); openOv({ type: 'raSetup', row: 0 }); } }
           else if (r.error === 'nobios') { confirmBox(g.systemName + ' needs its BIOS file', 'Copy ' + (r.files || []).join(' or ') + ' from your own console into your BIOS folder, then try again. JOYRYX can\'t supply BIOS files.\n\nArcade › BIOS files shows what each system needs.', 'Open BIOS files', () => { if (window.JXP) { JXP.go('arcade'); JXP.openRetro && JXP.openRetro('bios'); } }, false); }
           else toast(r.error, 7000);
         }

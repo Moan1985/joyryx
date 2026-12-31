@@ -864,12 +864,21 @@
   };
   const RX = { info: null, states: null, importing: false, ra: null, raLib: null, raAt: 0, ss: {}, carts: {}, cartsAsked: {} };
   // console photos (from Wikipedia, saved on this PC); asked for once per console
+  // A console that got no photo (offline, Wikipedia busy) is asked again after a couple of minutes.
   async function cartsLoad(ids) {
-    const want = ids.filter((id) => !RX.cartsAsked[id]); if (!want.length || !R.retroConsoleArt) return;
-    want.forEach((id) => { RX.cartsAsked[id] = 1; });
+    const now = Date.now();
+    const want = ids.filter((id) => id && !RX.carts[id] && !(RX.cartsAsked[id] > now)); if (!want.length || !R.retroConsoleArt) return;
+    want.forEach((id) => { RX.cartsAsked[id] = now + 120e3; });
     const r = await R.retroConsoleArt(want).catch(() => ({}));
     let any = false; for (const [id, f] of Object.entries(r || {})) if (f) { RX.carts[id] = f; any = true; }
     if (any && S.tab === 'arcade') render();
+  }
+  // every console card asks for its photo when it's drawn (collected into one request per screen)
+  let cartsQ = null;
+  function cartsWant(id) {
+    if (RX.carts[id] || RX.cartsAsked[id] > Date.now()) return;
+    if (!cartsQ) { cartsQ = new Set(); setTimeout(() => { const ids = [...cartsQ]; cartsQ = null; cartsLoad(ids); }, 0); }
+    cartsQ.add(id);
   }
   // RetroAchievements: the person's profile and their progress on every retro game in the library
   async function raLoad(force) {
@@ -894,6 +903,7 @@
   function consoleCard(id, n) {
     const x = rsys(id);
     const ph = RX.carts[id];
+    if (!ph) cartsWant(id);
     return '<button class="pf rsys' + (ph ? ' photo' : '') + '" data-a="rsys" data-sys="' + esc(id) + '" data-hint="Open" style="--sc:' + esc(x.c) + '">' + (ph ? '<span class="rsStage"><img src="' + esc(J.fileUrl(ph)) + '" alt="' + esc(x.full || x.t) + '"></span>' : '<span class="rsDev">' + (RDEV[x.family] || RDEV.cart) + '</span>') +
       '<span class="rsText"><small>' + esc((x.maker || '') + (x.year ? ' · ' + x.year : '')) + '</small><b>' + esc(x.t) + '</b><span>' + n + ' game' + (n === 1 ? '' : 's') + (x.builtin ? '' : x.standalone === 'pcsx2' ? ' · PCSX2' : ' · RetroArch') + '</span></span><span class="rsStripe"></span></button>';
   }
@@ -954,7 +964,7 @@
         tile('time', I.time, 'Time Machine', 'your games by console generation'), tile('files', I.disk, 'Game files', 'copy, move and sort ROMs'),
         tile('rach', I.trophy, 'Achievements', RX.ra && !RX.ra.error ? RX.ra.points.toLocaleString() + ' points on RetroAchievements' : 'connect RetroAchievements, free'),
         tile('rconn', I.link || I.plus, 'Retro previews & more', J.svcConnected && J.svcConnected('ra') ? 'connected services' : 'achievements, videos, art'),
-        tile('rps2', I.pad, 'PlayStation 2', 'set up PCSX2 and your PS2 BIOS'), tile('rbiosadd', I.shield, 'Add BIOS files', 'from a folder or USB stick')
+        tile('rps2', I.pad, 'PlayStation 2', 'set up PCSX2 and your PS2 BIOS'), tile('remus', I.layers, 'Emulators inside JOYRYX', 'RetroArch and PCSX2: get, update or remove'), tile('rbiosadd', I.shield, 'Add BIOS files', 'from a folder or USB stick')
       ], { cols: 4 });
       return h;
     },
@@ -988,6 +998,7 @@
       if (a === 'rconn') { J.closeOv(); return J.openOv({ type: 'settings', sec: 1, row: 0, col: 1 }); }
       if (a === 'rscrape') return window.JXRT && JXRT.openScraper(d.sys || null);
       if (a === 'rps2') return window.JXRT && JXRT.ps2Setup(null);
+      if (a === 'remus') return window.JXRT && JXRT.openEmus(() => retroLoad(true).then(() => render()));
       if (a === 'rbiosadd') return window.JXRT && JXRT.addBios(() => retroLoad(true).then(() => render()));
       if (a === 'rachgame') return J.openDetail(J.byId(d.id), 5);
       if (a === 'scan') { toast('Looking for games…'); return J.loadEmu(true).then(() => retroLoad(true)).then(() => render()); }
@@ -1025,7 +1036,7 @@
       list.length + ' game' + (list.length === 1 ? '' : 's') + (x.builtin ? ' · plays inside JOYRYX' : x.standalone === 'pcsx2' ? ' · plays through PCSX2, full screen' : ' · plays through RetroArch') + '</p><div class="prow pgBtns">' +
       (list.length ? btn('rplay', 'Play ' + (list[0].title.length > 22 ? 'first game' : list[0].title), { primary: true, data: ' data-id="' + esc(list[0].id) + '"' }) : '') +
       btn('ropen', 'Add ' + x.t + ' games', { icon: I.plus, data: ' data-which="' + esc(o.id) + '"' }) + (x.standalone === 'pcsx2' ? btn('rps2', 'PS2 setup', { icon: I.shield }) : btn('rsysset', x.t + ' settings', { icon: I.brush, data: ' data-sys="' + esc(o.id) + '"' })) + btn('rscrape', 'Scrape art', { icon: I.layers, data: ' data-sys="' + esc(o.id) + '"' }) + '</div></div>' +
-      '<div class="rsysArt' + (RX.carts[o.id] ? ' photo' : '') + '">' + (RX.carts[o.id] ? '<span class="rsStage"><img src="' + esc(J.fileUrl(RX.carts[o.id])) + '" alt=""></span>' : (RDEV[x.family] || RDEV.cart)) + '</div><div class="rSpot" id="rSpot"></div></header>';
+      '<div class="rsysArt' + ((RX.carts[o.id] || cartsWant(o.id)) ? ' photo' : '') + '">' + (RX.carts[o.id] ? '<span class="rsStage"><img src="' + esc(J.fileUrl(RX.carts[o.id])) + '" alt=""></span>' : (RDEV[x.family] || RDEV.cart)) + '</div><div class="rSpot" id="rSpot"></div></header>';
     const cols = 6, rows = [];
     for (let i = 0; i < list.length; i += cols) rows.push('<div class="prow pgGridRow rgrid" style="--cols:' + cols + '">' + list.slice(i, i + cols).map(retroCard).join('') + '</div>');
     h += '<section class="pgSec"><h2 class="pgH"><i></i>Games <span>A plays · X details · Y favorite</span></h2>' + (rows.join('') || '<div class="pgEmpty">No ' + esc(x.t) + ' games yet. Choose Add ' + esc(x.t) + ' games, put the files in the folder that opens, then Rescan.</div>') + '</section>';

@@ -1,0 +1,9 @@
+7za.exe is part of 7-Zip, Copyright (C) 1999-2021 Igor Pavlov.
+
+7-Zip is free software distributed under the GNU Lesser General Public License (LGPL), version 2.1 or later.
+7za.exe contains no unRAR code. The full license and the source code are available from the 7-Zip website:
+
+  License:     https://www.7-zip.org/license.txt
+  Source code: https://www.7-zip.org/download.html
+
+The 7zip-bin package that this copy of 7za.exe came from is under the MIT License (see 7zip-bin-LICENSE.txt).

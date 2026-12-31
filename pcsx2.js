@@ -14,6 +14,7 @@ function find(settings) {
   const pf = process.env.ProgramFiles || 'C:\\Program Files', la = process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local');
   const dirs = [];
   if (settings && settings.pcsx2Path) dirs.push(/\.exe$/i.test(settings.pcsx2Path) ? path.dirname(settings.pcsx2Path) : settings.pcsx2Path);
+  else { const own = require('./emuhome').own('pcsx2'); if (own) return own; } // JOYRYX's own copy (see emuhome.js)
   dirs.push(path.join(pf, 'PCSX2'), path.join(la, 'Programs', 'PCSX2'), path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'PCSX2'),
     'C:\\PCSX2', path.join(os.homedir(), 'PCSX2'), path.join(os.homedir(), 'scoop', 'apps', 'pcsx2', 'current'), path.join(os.homedir(), 'Documents', 'PCSX2'));
   for (const d of dirs) for (const e of EXES) { const f = path.join(d, e); if (exists(f)) return { dir: d, exe: f }; }

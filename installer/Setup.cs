@@ -20,14 +20,14 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("JOYRYX")]
 [assembly: AssemblyCompany("Moan1985")]
 [assembly: AssemblyCopyright("JOYRYX contributors, GPL-3.0")]
-[assembly: AssemblyVersion("0.3.3.0")]
-[assembly: AssemblyFileVersion("0.3.3.0")]
+[assembly: AssemblyVersion("0.3.4.0")]
+[assembly: AssemblyFileVersion("0.3.4.0")]
 
 namespace JoyryxSetup
 {
     static class Info
     {
-        public const string Version = "0.3.3";
+        public const string Version = "0.3.4";
         public const string AppExe = "JOYRYX.exe";
         public const string UninstallExe = "Uninstall JOYRYX.exe";
         public const string ListFile = "uninstall.dat";
@@ -163,6 +163,22 @@ namespace JoyryxSetup
                         while (d != null && d.Length > full.Length - 1 && d.StartsWith(full, StringComparison.OrdinalIgnoreCase)) { dirs.Add(d); d = Path.GetDirectoryName(d); }
                     }
                     Interlocked.Increment(ref Bytes);
+                }
+                // JOYRYX's own RetroArch and PCSX2 (downloaded on first use into the emulators folder) go too.
+                // Saves and memory cards are in Documents\JOYRYX ROMs\saves, so they stay.
+                var emu = Path.Combine(Dir, "emulators");
+                if (Directory.Exists(emu))
+                {
+                    Status = "Removing JOYRYX's emulators"; File = "emulators";
+                    for (int i = 0; i < 4; i++)
+                    {
+                        try
+                        {
+                            foreach (var f in Directory.GetFiles(emu, "*", SearchOption.AllDirectories)) { try { System.IO.File.SetAttributes(f, FileAttributes.Normal); } catch { } }
+                            Directory.Delete(emu, true); break;
+                        }
+                        catch { Thread.Sleep(400); }
+                    }
                 }
                 var ordered = new List<string>(dirs); ordered.Sort((a, b) => b.Length.CompareTo(a.Length));
                 foreach (var d in ordered) { try { if (Directory.Exists(d) && Directory.GetFileSystemEntries(d).Length == 0) Directory.Delete(d); } catch { } }

@@ -71,6 +71,7 @@ contextBridge.exposeInMainWorld('rally', {
   emuRemoveFolder: (dir) => ipcRenderer.invoke('emu:removeFolder', dir),
   emuSetRetroArch: (dir) => ipcRenderer.invoke('emu:setRetroArch', dir),
   emuGetRetroArch: () => ipcRenderer.invoke('emu:getRetroArch'),
+  emuhomeStatus: () => ipcRenderer.invoke('emuhome:status'), emuhomeInstall: (name) => ipcRenderer.invoke('emuhome:install', name), emuhomeLatest: (name) => ipcRenderer.invoke('emuhome:latest', name), emuhomeRemove: (name) => ipcRenderer.invoke('emuhome:remove', name), onEmuhome: on('emuhome:progress'),
   emuInstallCore: (sys) => ipcRenderer.invoke('emu:installCore', sys),
   emuLaunch: (game) => ipcRenderer.invoke('emu:launch', game),
   retroInfo: () => ipcRenderer.invoke('retro:info'), retroSetSettings: (patch, sysId) => ipcRenderer.invoke('retro:setSettings', patch, sysId),

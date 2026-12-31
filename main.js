@@ -24,6 +24,7 @@ const addons = require('./addons');
 const brand = require('./brand');
 const retro = require('./retro');
 const pcsx2 = require('./pcsx2');
+const emuhome = require('./emuhome');
 const scraper = require('./scraper');
 const consoleart = require('./consoleart');
 const svc = require('./integrations');
@@ -532,6 +533,7 @@ ipcMain.handle('emu:launch', async (_e, game) => {
     if (!game.file || !fs.existsSync(game.file)) return { error: 'The game file is missing. Rescan your folders.' };
     const bd = retro.info().biosDir, have = pcsx2.shareBios(p, pcsx2.biosIn([bd, path.join(bd, 'ps2')]));
     if (!have.length) return { error: 'nops2bios' };
+    if (p.own) { try { emuhome.prepare('pcsx2', p); emuhome.pcsx2Bios(p, have); } catch (e) {} }
     const firstRun = !pcsx2.setUp(p);
     const g = Object.assign({}, game, { installDir: p.dir, launch: pcsx2.launchSpec(p, game) });
     delete g.resumeSlot;
@@ -546,6 +548,9 @@ ipcMain.handle('emu:launch', async (_e, game) => {
     send('emu:core', { system: sys.t, state: 'downloading' });
     try { await emulators.installCore(ra, sys.core); } catch (e) { return { error: 'Could not get the ' + sys.t + ' emulator: ' + (e.message || e) }; }
     send('emu:core', { system: sys.t, state: 'done' });
+  }
+  if (ra.own) { // JOYRYX's copy: your BIOS files, plus the GameCube/PSP support files those emulators need
+    try { await emuhome.retroarchReady(ra, sys.core, retro.info().biosDir); } catch (e) { if (sys.core === 'dolphin' || sys.core === 'ppsspp') return { error: 'Could not get the ' + sys.t + ' support files: ' + (e.message || e) }; }
   }
   const spec = emulators.launchSpec(ra, game, app.getPath('userData'));
   const ai = spec.args.indexOf('--appendconfig');
@@ -592,20 +597,31 @@ ipcMain.handle('retro:resetSystem', async (_e, sysId) => retro.resetSystem(sysId
 ipcMain.handle('retro:import', async (_e, dir) => retro.importFrom(dir));
 ipcMain.handle('retro:addBios', async (_e, dir) => retro.addBios(String(dir || '')));
 // PCSX2 (PlayStation 2)
-const pcsx2Status = () => { const p = pcsx2.find(settings); const bd = retro.info().biosDir; return { found: !!p, path: p ? p.exe : '', setUp: p ? pcsx2.setUp(p) : false, bios: pcsx2.biosIn([bd, path.join(bd, 'ps2')]).map((f) => path.basename(f)) }; };
+const pcsx2Status = () => { const p = pcsx2.find(settings); const bd = retro.info().biosDir; return { found: !!p, own: !!(p && p.own), path: p ? p.exe : '', setUp: p ? pcsx2.setUp(p) : false, bios: pcsx2.biosIn([bd, path.join(bd, 'ps2')]).map((f) => path.basename(f)) }; };
 ipcMain.handle('pcsx2:status', async () => pcsx2Status());
 ipcMain.handle('pcsx2:setPath', async (_e, dir) => { const p = pcsx2.find({ pcsx2Path: String(dir || '') }); if (p && p.dir === (/\.exe$/i.test(dir) ? path.dirname(dir) : dir)) { settings.pcsx2Path = p.dir; saveSettings(); } return pcsx2Status(); });
-let pcsx2Busy = false;
-ipcMain.handle('pcsx2:install', async () => {
-  if (pcsx2Busy) return { error: 'busy' };
-  pcsx2Busy = true;
+// "Get PCSX2 for me" now puts JOYRYX's own copy in place (no installer to click through)
+ipcMain.handle('pcsx2:install', async () => emuInstall('pcsx2'));
+// ----- JOYRYX's own emulators (emuhome.js) -----
+async function emuInstall(name) {
   try {
-    const r = await pcsx2.downloadInstaller((pr) => send('pcsx2:progress', pr));
-    require('child_process').spawn(r.file, [], { detached: true, stdio: 'ignore' }).unref();
-    send('pcsx2:progress', { pct: 100, ready: true, version: r.version });
-    return { ok: true, version: r.version };
-  } catch (e) { send('pcsx2:progress', { error: String(e.message || e) }); return { error: String(e.message || e) }; } finally { pcsx2Busy = false; }
+    const o = await emuhome.install(name, (pr) => {
+      send('emuhome:progress', pr);
+      if (name === 'pcsx2') send('pcsx2:progress', pr.state === 'error' ? { error: pr.error } : pr.state === 'done' ? { pct: 100, done: true, version: pr.version } : { pct: pr.pct, state: pr.state, version: pr.version });
+    });
+    return { ok: true, version: o && o.version };
+  } catch (e) { return { error: String(e.message || e) }; }
+}
+ipcMain.handle('emuhome:status', async () => {
+  const st = emuhome.status();
+  const ra = emulators.findRetroArch(settings, steamRoot), p = pcsx2.find(settings);
+  st.retroarch.using = ra ? (ra.own ? 'joyryx' : ra.dir) : '';
+  st.pcsx2.using = p ? (p.own ? 'joyryx' : p.dir) : '';
+  return st;
 });
+ipcMain.handle('emuhome:install', async (_e, name) => (emuhome.NAMES[name] ? emuInstall(name) : { error: 'unknown' }));
+ipcMain.handle('emuhome:latest', async (_e, name) => { try { return await emuhome.latest(name); } catch (e) { return { error: String(e.message || e) }; } });
+ipcMain.handle('emuhome:remove', async (_e, name) => ({ ok: emuhome.remove(name) }));
 ipcMain.handle('retro:allStates', async (_e, games) => retro.allStates(games));
 ipcMain.handle('retro:open', async (_e, which) => {
   const i = retro.info();
@@ -808,6 +824,9 @@ app.whenReady().then(() => {
   svc.init({ dataDir: app.getPath('userData'), appDir: __dirname, moreDirs: [path.dirname(process.execPath)], getSettings: () => settings });
   scraper.init({ dataDir: app.getPath('userData'), dbFor: (id) => { const x = emulators.SYSTEMS.find((y) => y.id === id); return x ? x.db : ''; } });
   consoleart.init({ dataDir: app.getPath('userData'), version: app.getVersion() });
+  // JOYRYX's own RetroArch and PCSX2 live in an "emulators" folder next to JOYRYX.exe (removed with JOYRYX)
+  emuhome.init({ dir: app.isPackaged ? path.join(path.dirname(process.execPath), 'emulators') : path.join(app.getPath('userData'), 'emulators'),
+    fallbackDir: path.join(app.getPath('userData'), 'emulators'), sevenZip: path.join(__dirname, 'bin', '7za.exe'), savesRoot: emulators.defaultRoot() });
   retro.ensureFolders();
   hub.init(app.getPath('userData'), (m) => send('hub:gameInfo', m));
   detail.setDir(app.getPath('userData'));
