@@ -1,0 +1,125 @@
+// Turns the JOYRYX website design into a plain static site for GitHub Pages.
+const fs = require('fs'), path = require('path'), cheerio = require('cheerio');
+const ART = '/mnt/user-data/outputs/artifacts/9975a830-d9c3-4157-86e0-7892f7399653';
+const OUT = process.argv[2] || '/tmp/sitebuild/docs';
+const SITE = 'https://moan1985.github.io/joyryx/';
+const src = fs.readFileSync(ART + '/project/Main.dc.html', 'utf8');
+
+const tpl = src.match(/<x-dc>([\s\S]*)<\/x-dc>/)[1];
+const helmet = tpl.match(/<helmet>([\s\S]*?)<\/helmet>/)[1];
+const body = tpl.replace(/<helmet>[\s\S]*?<\/helmet>/, '');
+const script = src.match(/data-dc-script[^>]*>([\s\S]*?)<\/script>/)[1];
+
+class DCLogic { constructor(p) { this.props = p; } setState() {} }
+const Component = new Function('DCLogic', script + '\nreturn Component;')(DCLogic);
+const comp = new Component({ accent: '#FF6542' });
+comp.state.ac = 'var(--ac)';
+const V = comp.renderVals();
+
+const OPTS = { xml: { xmlMode: false, recognizeSelfClosing: true, decodeEntities: false, lowerCaseAttributeNames: false } };
+const VOID = new Set(['img', 'br', 'input', 'meta', 'link', 'hr']);
+const look = (ctx, p) => p.split('.').reduce((o, k) => (o == null ? undefined : o[k]), ctx);
+const holes = (s, ctx) => s.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, p) => { const v = look(ctx, p); return v == null ? '' : String(v); });
+const esc = (s) => String(s).replace(/"/g, '&quot;');
+
+function render(html, ctx) {
+  const $ = cheerio.load(html, OPTS, false);
+  let out = '';
+  for (const n of $.root()[0].children) {
+    if (n.type === 'text') { out += holes(n.data, ctx); continue; }
+    if (n.type === 'comment') continue;
+    if (n.type !== 'tag' && n.type !== 'script' && n.type !== 'style') continue;
+    const inner = $.html(n.children);
+    const tag = n.name;
+    if (tag === 'sc-for') {
+      const m = (n.attribs.list || '').match(/\{\{\s*([\w.]+)\s*\}\}/);
+      const list = (m && look(ctx, m[1])) || [];
+      list.forEach((it, i) => { out += render(inner, Object.assign({}, ctx, { [n.attribs.as || 'item']: it, index: i })); });
+      continue;
+    }
+    if (tag === 'sc-if') {
+      const m = (n.attribs.value || '').match(/\{\{\s*([\w.]+)\s*\}\}/);
+      if (m && look(ctx, m[1])) out += render(inner, ctx);
+      continue;
+    }
+    let name = tag, attrs = [], style = n.attribs.style ? holes(n.attribs.style, ctx) : '', extraStyle = '';
+    const cls = n.attribs.class || '';
+    for (const [k, v0] of Object.entries(n.attribs)) {
+      if (k === 'style' || /^hint-/.test(k)) continue;
+      if (/^on[A-Z]/.test(k)) { if (k === 'onMouseMove') attrs.push('id="tv"'); continue; }
+      const v = holes(v0, ctx);
+      if ((k === 'fill' || k === 'stroke') && v.includes('var(')) { extraStyle += k + ':' + v + ';'; continue; }
+      attrs.push(k + '="' + esc(v) + '"');
+    }
+    // the download buttons become real links to the newest release
+    if (tag === 'button' && /\bdl\b/.test(cls)) { name = 'a'; attrs = attrs.filter((a) => !/^aria-live/.test(a)); attrs.push('href="https://github.com/Moan1985/joyryx/releases/latest"', 'data-dl=""'); }
+    style = style.replace(/--ac:\s*var\(--ac\);?\s*/g, '');
+    if (style || extraStyle) attrs.push('style="' + esc((extraStyle + style).trim()) + '"');
+    out += '<' + name + (attrs.length ? ' ' + attrs.join(' ') : '') + '>';
+    if (!VOID.has(name)) out += render(inner, ctx) + '</' + name + '>';
+  }
+  return out;
+}
+
+let html = render(body, V);
+
+// pictures
+const BLOB = {
+  '262beb263cef654d6ebeae89881c8735': 'joyryx-horizontal-white.svg', '2e09095fc6699e2ab94d2276ea89f883': 'joyryx-symbol-solar-ember.svg',
+  fe731b88cdba1fe3b1fa9146126cd927: 'home.jpg', '5027860931f05705774ad82a9b86d51b': 'discover.jpg', '38d72c2eef9818587231f5a0836a0d07': 'playroom.jpg',
+  d79eef0644ba0e2985d443a9727aea93: 'journey.jpg', b93e169ec119006e8dcd8507b8a6e4a0: 'command.jpg', ed61cea13f430bd12effe970245f85e6: 'workshop.jpg',
+  '62b71ae16f4b51dd12e9d6e13d16b664': 'arcade.jpg', ff120b2142c6cbee3306260453af61d8: 'social.jpg', f8aae139c910bd5f070240ebcbe01259: 'quicktune.jpg',
+  '9ec750739bea78e4885715bffa836530': 'guide.jpg', '1c6c36d232cb68189cd6f0feff91ae84': 'tour.jpg' };
+html = html.replace(/\/_blob\/([0-9a-f]{32})/g, (m, id) => { if (!BLOB[id]) throw new Error('unknown picture ' + id); return 'assets/' + BLOB[id]; });
+if (/\/_blob\//.test(html)) throw new Error('a picture was left out');
+
+// hooks for the interactive parts
+const hook = (a, b) => { if (!html.includes(a)) throw new Error('hook not found: ' + a.slice(0, 60)); html = html.replace(a, b); };
+hook('<rect x="118" y="38"', '<rect id="k-lb1" x="118" y="38"');
+hook('<rect x="352" y="38"', '<rect id="k-lb2" x="352" y="38"');
+hook('<rect x="248" y="140"', '<rect id="k-view" x="248" y="140"');
+hook('<rect x="318" y="140"', '<rect id="k-menu" x="318" y="140"');
+hook('<circle cx="452" cy="128"', '<circle id="k-y" cx="452" cy="128"');
+hook('<circle cx="494" cy="170"', '<circle id="k-b" cx="494" cy="170"');
+hook('<circle cx="452" cy="212"', '<circle id="k-a" cx="452" cy="212"');
+hook('<span style="display: block; font: 700 22px \'Barlow Semi Condensed\', sans-serif">', '<span id="k-title" style="display: block; font: 700 22px \'Barlow Semi Condensed\', sans-serif">');
+hook('<span style="font-size: 14px; color: #A89CA5">Opens what', '<span id="k-desc" style="font-size: 14px; color: #A89CA5">Opens what');
+hook('<span aria-live="polite" style="font-weight: 600;', '<span id="acname" aria-live="polite" style="font-weight: 600;');
+hook('<p style="margin: 0; font-size: 14px; color: #A89CA5">Version', '<p id="ver" style="margin: 0; font-size: 14px; color: #A89CA5">Version');
+hook('Free &amp; open source · Version 0.3.8', 'Free &amp; open source · <span id="badgever">Version 0.3.8</span>');
+
+const K = script.match(/const K = (\[[\s\S]*?\]);\n/)[1];
+const W = script.match(/const W = (\[[\s\S]*?\]);\n/)[1];
+const P = script.match(/const P = (\[[\s\S]*?\]\]);/)[1];
+
+const desc = 'JOYRYX turns your Windows gaming PC into a console: a free, open-source, controller-first dashboard with every launcher, every store and a built-in retro console.';
+const head = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JOYRYX – your gaming PC, now a console</title>
+<meta name="description" content="${desc}">
+<meta name="theme-color" content="#0B070B">
+<link rel="icon" type="image/svg+xml" href="assets/joyryx-symbol-solar-ember.svg">
+<link rel="canonical" href="${SITE}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="JOYRYX – your gaming PC, now a console">
+<meta property="og:description" content="${desc}">
+<meta property="og:url" content="${SITE}">
+<meta property="og:image" content="${SITE}assets/home.jpg">
+<meta name="twitter:card" content="summary_large_image">
+${helmet.replace('<style>', '<style>\n:root{--ac:#FF6542}\nhtml{scroll-behavior:smooth}\n@media (max-width:860px){.jx h2{font-size:40px !important;line-height:1.05 !important}.jx section{padding-left:20px !important;padding-right:20px !important}}\n[id]{scroll-margin-top:84px}')}
+</head>
+<body>
+`;
+const app = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8').replace('/*K*/', K).replace('/*W*/', W).replace('/*P*/', P);
+const page = head + html.trim() + '\n<script>\n' + app + '\n</script>\n</body>\n</html>\n';
+
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT + '/assets', { recursive: true });
+fs.writeFileSync(OUT + '/index.html', page);
+fs.writeFileSync(OUT + '/.nojekyll', '');
+for (const f of new Set(Object.values(BLOB))) fs.copyFileSync(ART + '/assets/' + f, OUT + '/assets/' + f);
+const left = page.match(/\{\{[^}]*\}\}|<sc-|<x-dc|onClick=/g);
+console.log('index.html', page.length, 'bytes; leftovers:', left || 'none');
