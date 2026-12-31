@@ -130,9 +130,15 @@
       if (k === 'y' && n) { const d = D.items[o.i]; sfx('ok'); openStore(d, d.title, () => J.openOv(o)); return; }
       if (k === 'b') { sfx('back'); J.closeOv(); if (o.back) o.back(); }
     },
-    hints() { return [['◀▶▲▼', 'Move'], ['a', 'Every store\'s price'], ['y', 'Go to best deal'], ['LB/RB', 'Lists'], ['b', 'Back']]; }
+    hints() { return [['◀▶▲▼', 'Move'], ['a', 'Game page'], ['y', 'Go to best deal'], ['LB/RB', 'Lists'], ['b', 'Back']]; }
   });
-  function openThis(o) { const d = (o.data[o.set].items || [])[o.i]; if (d) openDeal({ gameID: d.gameID, steam: d.steam, title: d.title, art: d.art }, () => J.openOv(o)); }
+  // a deal opens the game's full page (trailers, every store's price); without a Steam ID, the price list
+  function openThis(o) {
+    const d = (o.data[o.set].items || [])[o.i]; if (!d) return;
+    if (d.steam && window.JXSF) { const id = String(d.steam), A = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/' + id + '/';
+      return window.JXSF.openGame({ ref: 'steam:' + id, store: 'steam', id, title: d.title, cover: A + 'library_600x900_2x.jpg', coverFb: [A + 'header.jpg'], wide: d.art, hero: A + 'library_hero.jpg', logo: A + 'logo.png', price: { final: d.price, base: d.normal, cut: d.cut, cur: 'USD', free: d.price === 0 } }, () => J.openOv(o)); }
+    openDeal({ gameID: d.gameID, steam: d.steam, title: d.title, art: d.art }, () => J.openOv(o));
+  }
 
   // ------------------------------------------------------------ one game's prices
   function openDeal(q, back) {
@@ -209,10 +215,13 @@
   J.registerOverlay('video', {
     cover: true,
     render(o) {
-      return '<div class="screen vpScreen"><video id="vpV" autoplay playsinline src="' + esc(o.url) + '"></video><div class="vpHud' + (o.paused ? ' show' : '') + '" id="vpHud"><b>' + esc(o.title || '') + '</b><div class="vpBar"><i id="vpFill"></i></div><span id="vpTime"></span></div></div>';
+      const hls = /\.m3u8(\?|$)/i.test(o.url || '');
+      return '<div class="screen vpScreen"><video id="vpV" autoplay playsinline' + (hls ? '' : ' src="' + esc(o.url) + '"') + '></video><div class="vpHud' + (o.paused ? ' show' : '') + '" id="vpHud"><b>' + esc(o.title || '') + '</b><div class="vpBar"><i id="vpFill"></i></div><span id="vpTime"></span></div></div>';
     },
     after(o) {
       const v = $('vpV'); if (!v) return;
+      // Steam's trailers stream in pieces (HLS); hls.js plays them
+      if (/\.m3u8(\?|$)/i.test(o.url || '') && window.Hls && window.Hls.isSupported()) { if (o._hls) { try { o._hls.destroy(); } catch (e) {} } o._hls = new window.Hls({ enableWorker: false, capLevelToPlayerSize: true }); o._hls.loadSource(o.url); o._hls.attachMedia(v); v.play().catch(() => {}); }
       const fmt = (s) => (isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00');
       const tick = () => { if (!document.body.contains(v)) return; const f = $('vpFill'), t = $('vpTime'); if (f && v.duration) f.style.width = (v.currentTime / v.duration * 100) + '%'; if (t) t.textContent = fmt(v.currentTime) + ' / ' + fmt(v.duration); requestAnimationFrame(tick); };
       tick();
@@ -225,7 +234,7 @@
       if (k === 'a') { if (v.paused) v.play(); else v.pause(); o.paused = v.paused; }
       if (k === 'left' || k === 'right') v.currentTime = Math.max(0, Math.min((v.duration || 0) - 0.5, v.currentTime + (k === 'left' ? -10 : 10)));
       if (k === 'up' || k === 'down') v.volume = clamp(v.volume + (k === 'up' ? 0.1 : -0.1), 0, 1);
-      if (k === 'b') { sfx('back'); try { v.pause(); } catch (e) {} J.closeOv(); if (o.back) o.back(); return; }
+      if (k === 'b') { sfx('back'); try { v.pause(); } catch (e) {} if (o._hls) { try { o._hls.destroy(); } catch (e) {} o._hls = null; } J.closeOv(); if (o.back) o.back(); return; }
       showHud(o);
     },
     hints() { return [['a', 'Pause'], ['◀▶', '10 seconds'], ['▲▼', 'Volume'], ['b', 'Close']]; }

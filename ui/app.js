@@ -3034,11 +3034,11 @@
   }
   function storeArt(it, ri) {
     // portrait covers for your own games, wide store art for deals
-    if (ri === 0) return { kind: 'fan', list: S.games.filter((g) => g.launcher === it.id && coverOf(g)).sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0)).slice(0, 3).map(coverOf) };
+    if (it.ln) return { kind: 'fan', list: S.games.filter((g) => g.launcher === it.id && coverOf(g)).sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0)).slice(0, 3).map(coverOf) };
     if (it.id === 'downloads') return { kind: 'fan', list: S.dl.map((d) => byId(d.id)).filter((g) => g && coverOf(g)).slice(0, 3).map(coverOf) };
     if (it.id === 'owned') return { kind: 'fan', list: S.owned.filter(coverOf).slice(0, 3).map(coverOf) };
     if (it.id === 'accounts') return { kind: 'fan', list: S.games.filter(coverOf).slice(3, 6).map(coverOf) };
-    const set = it.set || (it.id === 'deals' ? 'top' : it.id === 'free' ? 'cheap' : '');
+    const set = it.set || it.art || (it.id === 'deals' ? 'top' : it.id === 'free' ? 'cheap' : '');
     const d = STORE_ART.deals[set] || [];
     return { kind: 'deal', list: d.slice(0, 2).map((x) => x.art), cut: d[0] && d[0].cut };
   }
@@ -3072,7 +3072,14 @@
   function storeRows() {
     const act = S.dl.filter((d) => d.status !== 'Ready to play');
     return [
-      { t: 'Stores', items: ACCOUNTS.map((a) => ({ t: a.t.replace(' app', '').replace(' Galaxy', '').replace(' Connect', ''), sub: { steam: 'Steam Store', xbox: 'Xbox and PC Game Pass', epic: 'Epic Games Store', gog: 'DRM-free games', ea: 'EA games', bnet: 'Blizzard shop', ubi: 'Ubisoft Store' }[a.id], id: a.id, c: a.c, mono: MONO[a.id], url: a.store, title: a.t })) },
+      // the whole catalog of every store, inside JOYRYX (buying happens in each store itself)
+      { t: 'Shop every store', items: [
+        { id: 'sfall', t: 'Browse every store', sub: 'Steam, Epic, GOG, Xbox, EA, Ubisoft, Battle.net', c: '#FF6542', mono: '★', art: 'top' },
+        { id: 'sfsearch', t: 'Search every store', sub: 'One search, every catalog', c: '#5CF2C4', icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.3-4.3' },
+        { id: 'sfwish', t: 'Your wishlist', sub: 'Every store · sale alerts', c: '#FF6B8A', mono: '♥', art: 'big' },
+        { id: 'sffree', t: 'Free this week', sub: 'Epic\'s free games, and free to play', c: '#D6D9DE', mono: '★', art: 'cheap' }
+      ] },
+      { t: 'Stores', items: ACCOUNTS.map((a) => ({ t: a.t.replace(' app', '').replace(' Galaxy', '').replace(' Connect', ''), sub: { steam: 'Steam Store', xbox: 'Xbox and PC Game Pass', epic: 'Epic Games Store', gog: 'DRM-free games', ea: 'EA games', bnet: 'Blizzard shop', ubi: 'Ubisoft Store' }[a.id], id: a.id, c: a.c, mono: MONO[a.id], sf: a.id, ln: true, web: a.store, title: a.t })) },
       { t: 'Your games', items: [
         { id: 'downloads', t: 'Downloads', sub: act.length ? act.length + ' active · ' + act[0].name + ' ' + act[0].pct + '%' : (S.dl.length ? 'All done' : 'Nothing downloading'), c: '#FF6542', icon: ICONS.downloads, pct: act.length ? act[0].pct : null },
         { id: 'owned', t: 'Install your Steam games', sub: S.owned.length ? S.owned.length + ' owned, not on this PC' : (S.cfg.steamApiKey ? (S.ownedErr ? 'Couldn\'t load: ' + S.ownedErr : 'Loading…') : 'Needs your free Steam key'), c: '#5AA9F0', icon: ICONS.library },
@@ -3092,6 +3099,12 @@
   function storeAct(o) {
     const it = storeRows()[o.row].items[o.col], back = () => openOv({ type: 'store', row: o.row, col: o.col });
     sfx('ok');
+    if (window.JXSF) {
+      if (it.sf) { JXSF.open(it.sf, back); return; }
+      if (it.id === 'sfall') { JXSF.open('all', back); return; }
+      if (it.id === 'sffree') { JXSF.open('epic', back); return; }
+      if (it.id === 'sfwish' || it.id === 'sfsearch') { JXSF.open('all', back); setTimeout(() => { if (S.ov && S.ov.type === 'sf') OVERLAYS.sf.press(it.id === 'sfwish' ? 'x' : 'y'); }, 60); return; }
+    }
     if (it.url) { openBrowser(it.url, it.title, back); return; }
     if (it.set) { if (window.JXS) JXS.openDeals(it.set, back); return; }
     if (it.id === 'downloads') openOv({ type: 'downloads', row: 0, back });
@@ -4554,7 +4567,7 @@
     addQueue, startGuest, exitGuest, isGuest, gameOpt, PROFILES, adLoad, applyTheme, openAddons, openMaker, themeName: () => (themeOn && themeOn.name) || 'Solar Ember',
     renderAll, renderHints, renderShelf, homeRowHidden, reducedMotion, busy, sel, loadEmu, sysTabs, freshUser: FRESH_USER,
     registerOverlay: (type, def) => { OVERLAYS[type] = def; },
-    fileUrl,
+    fileUrl, scan: (quiet) => scan(quiet), ACCOUNTS,
     renderHomeLayout: () => { renderFocus(); }
   };
 

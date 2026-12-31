@@ -25,6 +25,7 @@ const brand = require('./brand');
 const retro = require('./retro');
 const pcsx2 = require('./pcsx2');
 const emuhome = require('./emuhome');
+const storefront = require('./storefront');
 const scraper = require('./scraper');
 const consoleart = require('./consoleart');
 const svc = require('./integrations');
@@ -612,6 +613,15 @@ async function emuInstall(name) {
     return { ok: true, version: o && o.version };
   } catch (e) { return { error: String(e.message || e) }; }
 }
+let storeCountry = 'US';
+const sfSafe = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { return { error: 'offline', detail: String(e.message || e) }; } };
+ipcMain.handle('store:home', sfSafe(async (_e, store, country) => { if (/^[A-Z]{2}$/.test(country || '')) storeCountry = country; return storefront.home(String(store || 'all')); }));
+ipcMain.handle('store:list', sfSafe(async (_e, src, list, page) => storefront.list(String(src || ''), String(list || ''), +page || 0)));
+ipcMain.handle('store:search', sfSafe(async (_e, q, store) => storefront.search(String(q || ''), String(store || 'all'))));
+ipcMain.handle('store:detail', sfSafe(async (_e, ref, hint) => storefront.detail(String(ref || ''), hint && typeof hint === 'object' ? { title: String(hint.title || ''), steamId: String(hint.steamId || ''), cover: String(hint.cover || ''), wide: String(hint.wide || ''), price: hint.price || null } : {})));
+ipcMain.handle('store:wishlist', sfSafe(async () => storefront.wishlist()));
+ipcMain.handle('store:wishToggle', sfSafe(async (_e, item) => storefront.wishToggle(item && typeof item === 'object' ? item : {})));
+ipcMain.handle('store:wishCheck', sfSafe(async () => storefront.wishCheck(true)));
 ipcMain.handle('emuhome:status', async () => {
   const st = emuhome.status();
   const ra = emulators.findRetroArch(settings, steamRoot), p = pcsx2.find(settings);
@@ -826,6 +836,12 @@ app.whenReady().then(() => {
     sysFor: (id) => { const x = require('./retro-systems').SYSTEMS.find((y) => y.id === id); return x ? { t: x.t, c: x.c } : { t: id, c: '' }; },
     sgdbKey: () => settings.steamGridDbKey || '' });
   consoleart.init({ dataDir: app.getPath('userData'), version: app.getVersion() });
+  // the Store: every launcher's catalog inside JOYRYX (buying happens in each store's own app or page)
+  storefront.init({ dataDir: app.getPath('userData'), integrations: svc, country: () => storeCountry });
+  setTimeout(async function wishLoop() {
+    try { const r = await storefront.wishCheck(false); const fresh = r.sales.filter((w) => w.fresh); if (fresh.length) send('store:wishSale', fresh.map((w) => ({ title: w.title, sale: w.sale, ref: w.ref }))); } catch (e) {}
+    setTimeout(wishLoop, 3 * 3600e3).unref();
+  }, 90e3).unref();
   // JOYRYX's own RetroArch and PCSX2 live in an "emulators" folder next to JOYRYX.exe (removed with JOYRYX)
   emuhome.init({ dir: app.isPackaged ? path.join(path.dirname(process.execPath), 'emulators') : path.join(app.getPath('userData'), 'emulators'),
     fallbackDir: path.join(app.getPath('userData'), 'emulators'), sevenZip: path.join(__dirname, 'bin', '7za.exe'), savesRoot: emulators.defaultRoot() });
@@ -874,5 +890,5 @@ app.whenReady().then(() => {
     bringBack();
   });
 });
-app.on('will-quit', () => { try { svc.flush(); } catch (e) {} try { pcctl.stop(); remote.stop(); } catch (e) {} globalShortcut.unregisterAll(); if (stopGuide) stopGuide(); if (winh) winh.stop(); processes.stopAll(); if (dlWatch) dlWatch.stop(); });
+app.on('will-quit', () => { try { svc.flush(); } catch (e) {} try { storefront.flush(); } catch (e) {} try { pcctl.stop(); remote.stop(); } catch (e) {} globalShortcut.unregisterAll(); if (stopGuide) stopGuide(); if (winh) winh.stop(); processes.stopAll(); if (dlWatch) dlWatch.stop(); });
 app.on('window-all-closed', () => app.quit());

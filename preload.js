@@ -71,6 +71,8 @@ contextBridge.exposeInMainWorld('rally', {
   emuRemoveFolder: (dir) => ipcRenderer.invoke('emu:removeFolder', dir),
   emuSetRetroArch: (dir) => ipcRenderer.invoke('emu:setRetroArch', dir),
   emuGetRetroArch: () => ipcRenderer.invoke('emu:getRetroArch'),
+  storeHome: (store, country) => ipcRenderer.invoke('store:home', store, country), storeList: (src, list, page) => ipcRenderer.invoke('store:list', src, list, page), storeSearch: (q, store) => ipcRenderer.invoke('store:search', q, store),
+  storeDetail: (ref, hint) => ipcRenderer.invoke('store:detail', ref, hint), storeWishlist: () => ipcRenderer.invoke('store:wishlist'), storeWishToggle: (item) => ipcRenderer.invoke('store:wishToggle', item), storeWishCheck: () => ipcRenderer.invoke('store:wishCheck'), onStoreWishSale: on('store:wishSale'),
   emuhomeStatus: () => ipcRenderer.invoke('emuhome:status'), emuhomeInstall: (name) => ipcRenderer.invoke('emuhome:install', name), emuhomeLatest: (name) => ipcRenderer.invoke('emuhome:latest', name), emuhomeRemove: (name) => ipcRenderer.invoke('emuhome:remove', name), onEmuhome: on('emuhome:progress'),
   emuInstallCore: (sys) => ipcRenderer.invoke('emu:installCore', sys),
   emuLaunch: (game) => ipcRenderer.invoke('emu:launch', game),

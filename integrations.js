@@ -381,7 +381,8 @@ async function steamMedia(appid) {
   const r = await req('https://store.steampowered.com/api/appdetails?appids=' + appid + '&l=english');
   const d = r.body && r.body[appid] && r.body[appid].success ? r.body[appid].data : null;
   if (!d) return { error: r.status === 0 ? 'offline' : 'notfound' };
-  const vids = (d.movies || []).map((m) => ({ name: m.name, thumb: m.thumbnail, url: (m.mp4 && (m.mp4.max || m.mp4['480'])) || (m.webm && (m.webm.max || m.webm['480'])) || '' })).filter((m) => m.url);
+  // Steam serves new trailers as streams (HLS) rather than MP4 files; the player handles both
+  const vids = (d.movies || []).map((m) => ({ name: m.name, thumb: m.thumbnail, url: (m.mp4 && (m.mp4.max || m.mp4['480'])) || (m.webm && (m.webm.max || m.webm['480'])) || m.hls_h264 || '' })).filter((m) => m.url);
   return cset(ck, { videos: vids.slice(0, 6), shots: (d.screenshots || []).slice(0, 14).map((s) => ({ thumb: s.path_thumbnail, full: s.path_full })), about: d.short_description || '' });
 }
 

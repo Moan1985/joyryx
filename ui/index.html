@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: file:; media-src 'self' file: https://*.steamstatic.com https://steamcdn-a.akamaihd.net; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src rally-plugin:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: data: file:; media-src 'self' file: blob: https://*.steamstatic.com https://steamcdn-a.akamaihd.net https://*.akamaized.net https://*.microsoft.com https://*.s-microsoft.com; connect-src 'self' https://*.steamstatic.com https://*.akamaized.net https://*.microsoft.com https://*.s-microsoft.com; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src rally-plugin:">
 <title>JOYRYX</title>
 <link rel="icon" href="brand/joyryx-32.png">
 <link rel="stylesheet" href="style.css">
@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="services.css">
 <link rel="stylesheet" href="store.css">
 <link rel="stylesheet" href="retrotools.css">
+<link rel="stylesheet" href="storefront.css">
 <link rel="stylesheet" href="tour.css">
 </head>
 <body>
@@ -63,10 +64,11 @@
   <div id="overlay" hidden></div>
   <div id="toast" hidden></div>
 </div>
-<script src="qrcode.js"></script><script src="app.js"></script>
+<script src="vendor/hls.light.min.js"></script><script src="qrcode.js"></script><script src="app.js"></script>
 <script src="pages.js"></script>
 <script src="services.js"></script>
 <script src="retrotools.js"></script>
+<script src="storefront.js"></script>
 <script src="tour.js"></script>
 </body>
 </html>

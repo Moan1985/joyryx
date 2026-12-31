@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.6 – Every store's catalog, inside JOYRYX
+
+### Added
+- **The JOYRYX Store.** Browse Steam, Epic, GOG, Xbox (with PC Game Pass), EA, Ubisoft and Battle.net from one place, made for the TV and a controller. Open it from **Store › Shop every store**, or a store's own tile.
+  - **Store tabs** (LB/RB) and rows like Top sellers, On sale, New, Coming soon, Free to play, PC Game Pass, Epic's free games this week, GOG classics and genres. **See all** opens a whole list, page after page.
+  - **A spotlight** follows whatever you're on: the game's art fills the screen, and after a moment its trailer plays silently behind everything.
+  - **Search every store at once** (Y). The same game from several stores shows once, with all its stores.
+  - **Game pages:** trailers, screenshots, a description, reviews, Metacritic, Game Pass and DRM-free badges, developer, release date, features, system requirements, and **Where to buy**: every store's price side by side, with the lowest price ever.
+  - **Buy** opens the game in the store's own app (Steam, Epic, the Microsoft Store), or the store's official page in JOYRYX's browser. You buy there as usual; JOYRYX never takes or sees a payment. When you come back, JOYRYX checks your library and turns **Buy** into **Install** or **Play**.
+  - **A wishlist for every store** (X). JOYRYX checks prices every few hours and tells you when something on it goes on sale, anywhere. Your wishlist is also the first row in the Store.
+- **Deals** now open the game's full page.
+
+### Fixed
+- **Steam trailers didn't play.** Steam now streams its trailers instead of offering video files; JOYRYX plays the streams (with hls.js) on game pages and in the Store.
+
 ## 0.3.5 – Real controllers in the tour, fan art for every game
 
 ### Added

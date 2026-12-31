@@ -8,7 +8,7 @@
 
 ## Install JOYRYX
 
-1. Open the **[latest release](../../releases/latest)** and download **`JOYRYX-Setup-0.3.5.exe`** (under *Assets*).
+1. Open the **[latest release](../../releases/latest)** and download **`JOYRYX-Setup-0.3.6.exe`** (under *Assets*).
 2. Open the file you downloaded. JOYRYX Setup starts with its intro.
 3. Press **Install** (or **Enter**, or **A** on a controller). Setup copies JOYRYX to your user folder, adds a Desktop and Start menu shortcut, and you're done. No administrator password is needed.
 4. Press **Start** to open JOYRYX. A short welcome tour shows you around.
@@ -21,9 +21,9 @@ JOYRYX is new and isn't code-signed yet, so Windows and your browser don't recog
 
 **1. Your browser, while downloading**
 
-- **Microsoft Edge:** *"JOYRYX-Setup-0.3.5.exe isn't commonly downloaded. Make sure you trust JOYRYX-Setup-0.3.5.exe before you open it."*
+- **Microsoft Edge:** *"JOYRYX-Setup-0.3.6.exe isn't commonly downloaded. Make sure you trust JOYRYX-Setup-0.3.6.exe before you open it."*
   Point at the download, press the **⋯** (More actions) button, then **Keep**. If Edge asks again, press **Show more** › **Keep anyway**.
-- **Google Chrome:** *"JOYRYX-Setup-0.3.5.exe isn't commonly downloaded"* or *"may be dangerous"*.
+- **Google Chrome:** *"JOYRYX-Setup-0.3.6.exe isn't commonly downloaded"* or *"may be dangerous"*.
   Open the downloads list (**Ctrl + J**) and press **Keep** (or **Download suspicious file**).
 - **Firefox** usually downloads it with no warning.
 
@@ -36,7 +36,7 @@ When you open the installer, Windows may show a blue window:
 There's only a **Don't run** button at first. To continue:
 
 1. Press **More info** (the small link under the message).
-2. Check that **App:** says `JOYRYX-Setup-0.3.5.exe`. **Publisher:** says *Unknown publisher* because JOYRYX isn't signed yet.
+2. Check that **App:** says `JOYRYX-Setup-0.3.6.exe`. **Publisher:** says *Unknown publisher* because JOYRYX isn't signed yet.
 3. Press **Run anyway**.
 
 Windows remembers your choice for this file, so you won't see it again for this version.
@@ -62,7 +62,7 @@ Microsoft Defender may scan the installer for a few seconds before it opens. Tha
 Each release lists the installer's **SHA-256** checksum. To compare it, open **PowerShell** in your Downloads folder and run:
 
 ```powershell
-Get-FileHash .\JOYRYX-Setup-0.3.5.exe -Algorithm SHA256
+Get-FileHash .\JOYRYX-Setup-0.3.6.exe -Algorithm SHA256
 ```
 
 The long code it prints should match the one on the release page exactly.
@@ -74,6 +74,8 @@ The long code it prints should match the one on the release page exactly.
 - **Uninstall:** **Windows Settings** › **Apps** › **Installed apps** › **JOYRYX** › **Uninstall**, or run *Uninstall JOYRYX* from the install folder.
 
 ## What's new
+
+**0.3.6:** The JOYRYX Store: every launcher's catalog inside JOYRYX, with game pages, trailers, every store's price and a wishlist. Buying happens in each store's own app or page.
 
 **0.3.5:** Real PlayStation and Xbox controllers in the tour, fan art or a JOYRYX-made cover for every game, a scrollable BIOS page, and a fixed Library launcher bar.
 
@@ -98,6 +100,7 @@ See the [changelog](CHANGELOG.md) for everything in every release.
 
 ## What it does
 - **One library for every launcher:** Steam, Epic, GOG, Xbox, EA, Battle.net, Ubisoft, plus retro games built in.
+- **JOYRYX Store:** every launcher's catalog in one place (Steam, Epic, GOG, Xbox with PC Game Pass, EA, Ubisoft, Battle.net) with game pages, trailers, every store's price and a wishlist with sale alerts. Buy opens the store's own app or page.
 - **JOYRYX Retro:** your own retro games on 29 consoles with emulators built in, GameCube, Dreamcast, PSP and PlayStation 2 through RetroArch and PCSX2 kept inside JOYRYX, a Scraper for box art and screenshots, save states, achievements and console photos.
 - **Controller first:** Home + the bottom button opens the Guide over any game (PS + ✕, Xbox + A, Home + B on Nintendo-style pads). No mouse or keyboard needed.
 - **Pages for everything:** Home, Discover, Playroom, My Journey, Command, Workshop, Arcade and Social Hub.
@@ -122,4 +125,4 @@ npm start
 - Optional: copy `config.example.json` to `config.json` for start-up defaults. `config.json` is never committed.
 
 ## License
-JOYRYX is free software under the GNU General Public License v3 (see `LICENSE`). The built-in emulator is [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) (GPL v3) with libretro cores; see `emulator/SOURCES.md` for each core and its license. Some cores are for non-commercial use only. JOYRYX does not include or download any games or BIOS files. Retro game art comes from the [libretro thumbnails](https://github.com/libretro-thumbnails) collection. Console photos come from Wikipedia's freely licensed images. The controller photos in the tour are from Wikimedia Commons: "DualSense Edge Controller" by Sonson2 (CC0) and "Microsoft-Xbox-One-controller" by Evan-Amos (public domain). Fan art comes from [SteamGridDB](https://www.steamgriddb.com) and stays credited to its artists. [RetroArch](https://www.retroarch.com) and [PCSX2](https://pcsx2.net) are separate free software (GPL v3). JOYRYX doesn't ship them: it downloads the official portable builds, unchanged, from [libretro's build server](https://buildbot.libretro.com/stable/) and [PCSX2's GitHub releases](https://github.com/PCSX2/pcsx2/releases) the first time a game needs them, where their source code is also available. JOYRYX unpacks them with [7-Zip](https://www.7-zip.org)'s `7za.exe` (GNU LGPL), included in `bin/`.
+JOYRYX is free software under the GNU General Public License v3 (see `LICENSE`). The built-in emulator is [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) (GPL v3) with libretro cores; see `emulator/SOURCES.md` for each core and its license. Some cores are for non-commercial use only. JOYRYX does not include or download any games or BIOS files. Retro game art comes from the [libretro thumbnails](https://github.com/libretro-thumbnails) collection. Console photos come from Wikipedia's freely licensed images. The controller photos in the tour are from Wikimedia Commons: "DualSense Edge Controller" by Sonson2 (CC0) and "Microsoft-Xbox-One-controller" by Evan-Amos (public domain). Fan art comes from [SteamGridDB](https://www.steamgriddb.com) and stays credited to its artists. The Store's information comes from each store's public catalog (Steam, GOG, the Microsoft Store and Epic's store data, which isn't an official public interface and can change), [IGDB](https://www.igdb.com) and prices from [IsThereAnyDeal](https://isthereanydeal.com) and [CheapShark](https://www.cheapshark.com). JOYRYX never sells games or handles payments: buying always happens in the store itself. Streaming trailers play with [hls.js](https://github.com/video-dev/hls.js) (Apache-2.0, in `ui/vendor`). [RetroArch](https://www.retroarch.com) and [PCSX2](https://pcsx2.net) are separate free software (GPL v3). JOYRYX doesn't ship them: it downloads the official portable builds, unchanged, from [libretro's build server](https://buildbot.libretro.com/stable/) and [PCSX2's GitHub releases](https://github.com/PCSX2/pcsx2/releases) the first time a game needs them, where their source code is also available. JOYRYX unpacks them with [7-Zip](https://www.7-zip.org)'s `7za.exe` (GNU LGPL), included in `bin/`.
