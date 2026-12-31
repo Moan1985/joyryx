@@ -223,25 +223,37 @@
     if (k) { e.preventDefault(); e.stopPropagation(); nav(k); }
   }, true);
 
-  // controllers: Home, or Select + Start held together, opens the menu; the menu is driven by the D-pad, stick, A and B
-  const prev = {}; let comboSince = 0, comboUsed = false, axisHeld = {};
-  function poll() {
-    const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
-    let combo = false;
+  // controllers: Home, or Select + Start held together, opens the menu; the menu is driven by the D-pad, stick, A and B.
+  // Every connected controller is merged into one: Windows often shows the same pad twice (a PlayStation pad plus
+  // Steam's virtual copy, or the same pad through two drivers), and counting each copy made the menu skip items.
+  // A direction moves one step per press; held, it repeats at a steady pace.
+  let prevB = [], comboSince = 0, comboUsed = false;
+  const held = {}, FIRST = 380, NEXT = 120;
+  function merged() {
+    const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((p) => p && p.connected) : [];
+    const b = [], dir = { up: false, down: false, left: false, right: false };
     for (const p of pads) {
-      const was = prev[p.index] || [], now = p.buttons.map((b) => b.pressed);
-      const hit = (i) => now[i] && !was[i];
-      if (hit(16)) { if (failed) quit(); else openMenu(); }
-      if (now[8] && now[9]) combo = true;
-      if (menuOpen) {
-        if (hit(12)) nav('up'); if (hit(13)) nav('down'); if (hit(14)) nav('left'); if (hit(15)) nav('right');
-        if (hit(0)) nav('a'); if (hit(1)) nav('b'); if (hit(9) && !now[8]) closeMenu();
-        const ax = p.axes || [], dirs = { up: ax[1] < -0.6, down: ax[1] > 0.6, left: ax[0] < -0.6, right: ax[0] > 0.6 };
-        for (const [d, on] of Object.entries(dirs)) { const key = p.index + d; if (on && !axisHeld[key]) nav(d); axisHeld[key] = on; }
-      } else if (failed && (hit(1) || hit(0))) quit();
-      prev[p.index] = now;
+      p.buttons.forEach((x, i) => { if (x && x.pressed) b[i] = true; });
+      const ax = p.axes || [];
+      if (ax[1] < -0.6) dir.up = true; if (ax[1] > 0.6) dir.down = true; if (ax[0] < -0.6) dir.left = true; if (ax[0] > 0.6) dir.right = true;
     }
-    if (combo) { if (!comboSince) comboSince = performance.now(); if (!comboUsed && performance.now() - comboSince > 450) { comboUsed = true; openMenu(); } }
+    if (b[12]) dir.up = true; if (b[13]) dir.down = true; if (b[14]) dir.left = true; if (b[15]) dir.right = true;
+    return { b, dir };
+  }
+  function poll() {
+    const { b, dir } = merged(), t = performance.now();
+    const hit = (i) => b[i] && !prevB[i];
+    if (hit(16)) { if (failed) quit(); else openMenu(); }
+    if (menuOpen) {
+      for (const d of ['up', 'down', 'left', 'right']) {
+        if (!dir[d]) { held[d] = 0; continue; }
+        if (!held[d]) { held[d] = t + FIRST; nav(d); }
+        else if (t >= held[d]) { held[d] = t + NEXT; if (d === 'up' || d === 'down') nav(d); }
+      }
+      if (hit(0)) nav('a'); else if (hit(1)) nav('b'); else if (hit(9) && !b[8]) closeMenu();
+    } else { for (const d in held) held[d] = 0; if (failed && (hit(1) || hit(0))) quit(); }
+    prevB = b;
+    if (b[8] && b[9]) { if (!comboSince) comboSince = t; if (!comboUsed && t - comboSince > 450) { comboUsed = true; openMenu(); } }
     else { comboSince = 0; comboUsed = false; }
     requestAnimationFrame(poll);
   }

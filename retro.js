@@ -7,6 +7,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { BrowserWindow, net, session, screen } = require('electron');
 const RS = require('./retro-systems');
+const PS2 = require('./pcsx2');
 
 const SCHEME = 'joyryx-retro';
 const PARTITION = 'persist:joyryx-retro';
@@ -52,8 +53,9 @@ function biosFiles() {
 }
 function biosStatus() {
   const have = biosFiles();
+  let ps2 = null; const ps2Found = () => (ps2 || (ps2 = require('./pcsx2').biosIn([biosDir(), path.join(biosDir(), 'ps2')]).map((f) => path.basename(f))));
   return RS.SYSTEMS.filter((s) => s.bios).map((s) => {
-    const groups = s.bios.map((b) => { const found = b.files.filter((f) => have[f.toLowerCase()]); return { files: b.files, found, required: b.required, note: b.note }; });
+    const groups = s.bios.map((b) => { const found = b.any === 'ps2' ? ps2Found() : b.files.filter((f) => have[f.toLowerCase()]); return { files: b.files, any: b.any || null, found, required: b.required, note: b.note }; });
     const ok = groups.every((g) => !g.required || g.found.length);
     return { id: s.id, t: s.t, ok, required: groups.some((g) => g.required), groups };
   });
@@ -92,6 +94,7 @@ function handler(appDir) {
       else if (cur && parts[0] === 'disc' && cur.disc[parts[1]]) file = cur.disc[parts[1]];
       else if (cur && parts[0] === 'bios' && cur.bios && parts[1] === path.basename(cur.bios)) file = cur.bios;
       else if (cur && parts[0] === 'state' && /^slot\d\.png$/.test(parts[1] || '')) file = path.join(statesDir(cur.sys.id), safeName(cur.game.title) + '.' + parts[1]);
+      else if (cur && parts[0] === 'cover' && cur.coverFile) file = cur.coverFile; // the scraped cover saved on this PC
       if (!file || !exists(file) || !fs.statSync(file).isFile()) return new Response('Not found', { status: 404 });
       const res = await net.fetch(pathToFileURL(file).toString());
       const h = new Headers(res.headers);
@@ -145,11 +148,18 @@ function allStates(games) {
 
 // ---------- playing ----------
 function canPlay(game) { const s = sysById(game && game.system); return !!(s && s.core && settingsFor(s.id).engine !== 'retroarch'); }
+// A cover saved on this PC (by the scraper) reaches the player through this scheme; web covers are used as they are.
+function coverUrl(g) {
+  const c = (g.art && g.art.cover) || '';
+  if (/^file:/i.test(c)) { try { cur.coverFile = require('url').fileURLToPath(c); return SCHEME + '://app/cover/art.png'; } catch (e) { return ''; } }
+  cur.coverFile = null;
+  return /^https:/i.test(c) ? c : '';
+}
 function ctxForPlayer() {
   if (!cur) return null;
   const g = cur.game, s = cur.sys, base = SCHEME + '://app/';
   return {
-    game: { id: g.id, title: g.title, cover: (g.art && g.art.cover) || '', file: path.basename(cur.file) },
+    game: { id: g.id, title: g.title, cover: coverUrl(g), file: path.basename(cur.file) },
     sys: { id: s.id, t: s.t, full: s.full, maker: s.maker, year: s.year, family: s.family, c: s.c, core: s.core, aspect: s.aspect },
     urls: { game: base + 'game/' + encodeURIComponent(path.basename(cur.file)), bios: cur.bios ? base + 'bios/' + encodeURIComponent(path.basename(cur.bios)) : '',
       disc: Object.fromEntries(Object.keys(cur.disc).map((n) => ['/' + n, base + 'disc/' + encodeURIComponent(n)])) },
@@ -209,7 +219,7 @@ async function importFrom(dir) {
       const full = path.join(d, e.name);
       if (e.isDirectory()) { if (!/^(saves|states|\$)/i.test(e.name)) await walk(full, depth + 1, systemForFolder(e.name) || sys); continue; }
       const low = e.name.toLowerCase(), ext = path.extname(low).slice(1);
-      if (biosNames.has(low)) { if (await copyTo(full, path.join(R, 'bios'))) res.bios++; continue; }
+      if (biosNames.has(low) || (/\.bin$/i.test(low) && PS2.isPs2Bios(full))) { if (await copyTo(full, path.join(R, 'bios'))) res.bios++; continue; }
       let s = sys && (sys.ext.includes(ext) || RS.SHARED_EXT.includes(ext)) ? sys : null;
       if (!s) s = RS.SYSTEMS.find((x) => x.ext.includes(ext)) || null;
       if (!s) { if (RS.SHARED_EXT.includes(ext) && res.unknown.length < 40) res.unknown.push(e.name); continue; }
@@ -222,6 +232,32 @@ async function importFrom(dir) {
   return res;
 }
 
+// Adds BIOS files from any folder (a USB stick, Downloads): every file JOYRYX recognises is copied into the BIOS
+// folder: known names for each console, and PS2 BIOS files by their contents (their names vary).
+async function addBios(dir) {
+  if (!dir || !exists(dir)) return { error: 'That folder is gone' };
+  const known = new Map();
+  for (const s of RS.SYSTEMS) for (const b of (s.bios || [])) for (const f of b.files) known.set(f.toLowerCase(), s.t);
+  const res = { added: [], already: [], checked: 0 };
+  const walk = async (d, depth) => {
+    if (depth > 3 || res.checked > 5000) return;
+    let ents = []; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    for (const e of ents) {
+      const full = path.join(d, e.name);
+      if (e.isDirectory()) { if (!e.name.startsWith('$') && !e.name.startsWith('.')) await walk(full, depth + 1); continue; }
+      res.checked++;
+      const low = e.name.toLowerCase(), sysName = known.get(low) || (/\.(bin|rom)$/i.test(low) && PS2.isPs2Bios(full) ? 'PlayStation 2' : null);
+      if (!sysName) continue;
+      fs.mkdirSync(biosDir(), { recursive: true });
+      const dest = path.join(biosDir(), e.name);
+      if (exists(dest)) { res.already.push({ file: e.name, sys: sysName }); continue; }
+      await fs.promises.copyFile(full, dest); res.added.push({ file: e.name, sys: sysName });
+    }
+  };
+  await walk(dir, 0);
+  return res;
+}
+
 function ensureFolders() {
   const R = root();
   try {
@@ -230,7 +266,7 @@ function ensureFolders() {
     const readme = path.join(R, 'READ ME.txt');
     const txt = 'JOYRYX Retro\r\n\r\nPut your own game files in the folder for their system, for example snes for Super Nintendo games.\r\n' +
       'Put BIOS files (only some systems need them) straight into the bios folder.\r\nThen open the Arcade page in JOYRYX and choose Rescan.\r\n\r\n' +
-      'Folders:\r\n' + RS.SYSTEMS.map((s) => '  ' + s.id + ' = ' + s.full + (s.core ? '' : ' (needs RetroArch)')).join('\r\n') + '\r\n\r\nSave states are kept in the saves folder.\r\n';
+      'Folders:\r\n' + RS.SYSTEMS.map((s) => '  ' + s.id + ' = ' + s.full + (s.core ? '' : s.standalone === 'pcsx2' ? ' (plays through PCSX2, free)' : ' (needs RetroArch)')).join('\r\n') + '\r\n\r\nSave states are kept in the saves folder.\r\n';
     fs.writeFileSync(readme, txt);
   } catch (e) {}
   return R;
@@ -239,10 +275,10 @@ function ensureFolders() {
 function info() {
   return {
     root: root(), biosDir: biosDir(), defaults: Object.assign({}, DEFAULTS, opts.getSettings().retro || {}), perSystem: opts.getSettings().retroSys || {},
-    systems: RS.SYSTEMS.map((s) => ({ id: s.id, t: s.t, full: s.full, maker: s.maker, year: s.year, family: s.family, c: s.c, builtin: !!s.core, ext: s.ext, bios: !!s.bios, folder: path.join(root(), s.id), settings: settingsFor(s.id) })),
+    systems: RS.SYSTEMS.map((s) => ({ id: s.id, t: s.t, full: s.full, maker: s.maker, year: s.year, family: s.family, c: s.c, builtin: !!s.core, standalone: s.standalone || null, ext: s.ext, bios: !!s.bios, folder: path.join(root(), s.id), settings: settingsFor(s.id) })),
     bios: biosStatus()
   };
 }
 
 module.exports = { SCHEME, init, registerPrivileges, registerHandler, launch, canPlay, isSender, isOpen, focus, openMenu, close, closeNow, runningId, ctxForPlayer,
-  saveState, loadState, listStates, allStates, setSettings, resetSystem, settingsFor, importFrom, ensureFolders, info, biosStatus, sysById };
+  saveState, loadState, listStates, allStates, setSettings, resetSystem, settingsFor, importFrom, addBios, ensureFolders, info, biosStatus, sysById };

@@ -25,6 +25,9 @@ const SYSTEMS = [
   { id: 'dreamcast', t: 'Dreamcast', full: 'Dreamcast', maker: 'Sega', year: 1998, family: 'disc', c: '#F08A24', core: null, aspect: 4 / 3, ext: ['gdi', 'cdi'], ra: 'flycast' },
   { id: 'psx', t: 'PlayStation', full: 'PlayStation', maker: 'Sony', year: 1994, family: 'disc', c: '#8E9AAF', core: 'pcsx_rearmed', aspect: 4 / 3, ext: ['cue', 'chd', 'pbp', 'm3u'], ra: 'swanstation',
     bios: [{ files: ['scph5501.bin', 'scph5500.bin', 'scph5502.bin', 'scph1001.bin', 'scph7001.bin'], required: false, note: 'recommended: most games run without it, some need it' }] },
+  // PlayStation 2 plays through PCSX2, the free PS2 emulator (JOYRYX can install it). Any PS2 BIOS file works: JOYRYX recognises it by its contents.
+  { id: 'ps2', t: 'PlayStation 2', full: 'PlayStation 2', maker: 'Sony', year: 2000, family: 'disc', c: '#2E5BBA', core: null, standalone: 'pcsx2', aspect: 4 / 3, ext: [],
+    bios: [{ files: [], any: 'ps2', required: true, note: 'any PS2 BIOS file (.bin, about 4 MB) copied from your own console' }] },
   { id: 'psp', t: 'PSP', full: 'PlayStation Portable', maker: 'Sony', year: 2004, family: 'handheld', c: '#2B3A55', core: null, aspect: 16 / 9, ext: ['cso'], ra: 'ppsspp' },
   { id: 'pce', t: 'TurboGrafx-16', full: 'TurboGrafx-16 / PC Engine', maker: 'NEC', year: 1987, family: 'cart', c: '#F2C94C', core: 'mednafen_pce', aspect: 4 / 3, ext: ['pce'], ra: 'mednafen_pce_fast',
     bios: [{ files: ['syscard3.pce'], required: false, note: 'only for CD games' }] },
@@ -44,9 +47,9 @@ const SYSTEMS = [
 // The cores bundled in ./emulator (see scripts/vendor-emulator.js).
 const CORES = [...new Set(SYSTEMS.map((s) => s.core).filter(Boolean))];
 // File types used by several systems: they only count inside that system's own folder.
-const SHARED_EXT = ['zip', '7z', 'iso', 'bin', 'chd', 'cue', 'img', 'rvz', 'm3u', 'ccd', 'pbp'];
+const SHARED_EXT = ['zip', '7z', 'iso', 'bin', 'chd', 'cue', 'img', 'rvz', 'm3u', 'ccd', 'pbp', 'cso'];
 const ALIASES = { famicom: 'nes', 'super nintendo': 'snes', superfamicom: 'snes', sfc: 'snes', megadrive: 'genesis', 'mega drive': 'genesis', md: 'genesis',
-  sms: 'mastersystem', 'master system': 'mastersystem', gg: 'gamegear', 'game gear': 'gamegear', ps1: 'psx', playstation: 'psx', 'playstation 1': 'psx',
+  sms: 'mastersystem', 'master system': 'mastersystem', gg: 'gamegear', 'game gear': 'gamegear', ps1: 'psx', playstation: 'psx', 'playstation 1': 'psx', ps2: 'ps2', playstation2: 'ps2', 'playstation 2': 'ps2', 'sony playstation 2': 'ps2', 'sony - playstation 2': 'ps2', pcsx2: 'ps2', psone: 'psx', 'sony playstation': 'psx',
   ds: 'nds', gc: 'gamecube', ngc: 'gamecube', turbografx: 'pce', 'pc engine': 'pce', tg16: 'pce', mame: 'arcade', fbneo: 'arcade', fba: 'arcade', '2600': 'atari2600',
   '5200': 'atari5200', '7800': 'atari7800', dc: 'dreamcast', megacd: 'segacd', 'mega cd': 'segacd', 'sega cd': 'segacd', '32x': 'sega32x', vb: 'virtualboy',
   'virtual boy': 'virtualboy', neogeopocket: 'ngp', ngpc: 'ngp', wonderswan: 'wswan', ws: 'wswan', '3do': '3do', ss: 'saturn' };

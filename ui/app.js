@@ -1431,6 +1431,7 @@
     const g = custTarget();
     return [
       { t: 'Artwork for ' + (g ? g.title : 'this game'), opts: [
+        ...(g && g.launcher === 'emu' && window.JXRT ? [{ t: 'Retro art · find the right box', run: () => { S.sheet = false; S.custId = null; renderSheet(); renderHints(); JXRT.openArtPick(g); } }] : []),
         { t: 'Covers · SteamGridDB', run: () => openArt(g, 'cover') }, { t: 'Banners · SteamGridDB', run: () => openArt(g, 'hero') },
         { t: 'Logos · SteamGridDB', run: () => openArt(g, 'logo') }, { t: 'Cover from your PC', run: () => pickArt(g, 'cover') },
         { t: 'Background from your PC', run: () => pickArt(g, 'hero') }, { t: 'Reset to original', run: () => { if (g) { delete P.art[g.id]; saveP(); shelfKey = ''; bgKey = ''; renderAll(); toast('Original artwork restored for ' + g.title); } } }] },
@@ -3755,9 +3756,11 @@
     if (g.launcher === 'emu') {
       const played = load('rally.played', {}); played[g.id] = Date.now(); save('rally.played', played); g.lastPlayed = played[g.id];
       R.emuLaunch(Object.assign({}, g, { rally: { profile: gameOpt(g.id).profile, fps: gameOpt(g.id).fps, cap: gameOpt(g.id).cap, volume: gameOpt(g.id).volume } })).then((r) => {
+        if (r && r.ok && r.firstRun) confirmBox('PCSX2 is setting up', 'This is PCSX2\'s first start, so it asks a few quick questions. Your PS2 BIOS is already in its list: pick it, keep the other choices, and finish. From then on PS2 games start straight away, full screen.', 'Got it', null, false);
         if (r && r.error) {
           S.launching = null; if (S.ov && S.ov.type === 'launch') closeOv();
-          if (r.error === 'noretroarch') { toast('RetroArch is needed to play ' + g.systemName + ' games'); openOv({ type: 'raSetup', row: 0 }); }
+          if (r.error === 'nopcsx2' || r.error === 'nops2bios') { if (window.JXRT) JXRT.ps2Setup(g, r.error); else toast('PlayStation 2 games need PCSX2', 6000); }
+          else if (r.error === 'noretroarch') { toast('RetroArch is needed to play ' + g.systemName + ' games'); openOv({ type: 'raSetup', row: 0 }); }
           else if (r.error === 'nobios') { confirmBox(g.systemName + ' needs its BIOS file', 'Copy ' + (r.files || []).join(' or ') + ' from your own console into your BIOS folder, then try again. JOYRYX can\'t supply BIOS files.\n\nArcade › BIOS files shows what each system needs.', 'Open BIOS files', () => { if (window.JXP) { JXP.go('arcade'); JXP.openRetro && JXP.openRetro('bios'); } }, false); }
           else toast(r.error, 7000);
         }
@@ -4543,6 +4546,7 @@
     addQueue, startGuest, exitGuest, isGuest, gameOpt, PROFILES, adLoad, applyTheme, openAddons, openMaker, themeName: () => (themeOn && themeOn.name) || 'Solar Ember',
     renderAll, renderHints, renderShelf, homeRowHidden, reducedMotion, busy, sel, loadEmu, sysTabs, freshUser: FRESH_USER,
     registerOverlay: (type, def) => { OVERLAYS[type] = def; },
+    fileUrl,
     renderHomeLayout: () => { renderFocus(); }
   };
 

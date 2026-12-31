@@ -10,10 +10,12 @@ const { execFile } = require('child_process');
 // The systems come from retro-systems.js (shared with JOYRYX Retro, the built-in player). Here "core" is the
 // RetroArch core used when a system is set to play through RetroArch, and "db" names libretro's cover art folder.
 const RS = require('./retro-systems');
+const discid = require('./discid');
+const DISC_EXT = ['iso', 'bin', 'img', 'cue'];
 const DB = { nes: 'Nintendo - Nintendo Entertainment System', snes: 'Nintendo - Super Nintendo Entertainment System', n64: 'Nintendo - Nintendo 64', gb: 'Nintendo - Game Boy',
   gbc: 'Nintendo - Game Boy Color', gba: 'Nintendo - Game Boy Advance', nds: 'Nintendo - Nintendo DS', virtualboy: 'Nintendo - Virtual Boy', gamecube: 'Nintendo - GameCube',
   mastersystem: 'Sega - Master System - Mark III', genesis: 'Sega - Mega Drive - Genesis', gamegear: 'Sega - Game Gear', segacd: 'Sega - Mega-CD - Sega CD', sega32x: 'Sega - 32X',
-  saturn: 'Sega - Saturn', dreamcast: 'Sega - Dreamcast', psx: 'Sony - PlayStation', psp: 'Sony - PlayStation Portable', pce: 'NEC - PC Engine - TurboGrafx 16',
+  saturn: 'Sega - Saturn', dreamcast: 'Sega - Dreamcast', psx: 'Sony - PlayStation', ps2: 'Sony - PlayStation 2', psp: 'Sony - PlayStation Portable', pce: 'NEC - PC Engine - TurboGrafx 16',
   atari2600: 'Atari - 2600', atari5200: 'Atari - 5200', atari7800: 'Atari - 7800', lynx: 'Atari - Lynx', jaguar: 'Atari - Jaguar', ngp: 'SNK - Neo Geo Pocket Color',
   wswan: 'Bandai - WonderSwan Color', '3do': 'The 3DO Company - 3DO', arcade: 'FBNeo - Arcade Games' };
 const SYSTEMS = RS.SYSTEMS.map((x) => ({ id: x.id, t: x.t, db: DB[x.id] || x.full, ext: x.ext, core: x.ra || '', builtin: x.core || '', c: x.c }));
@@ -68,8 +70,10 @@ function scan(folders) {
       let s = sys;
       if (s && !(s.ext.includes(ext) || SHARED_EXT.includes(ext))) s = null;
       if (!s) s = SYSTEMS.find((x) => x.ext.includes(ext)) || null;
-      if (!s) continue;
       if (ext === 'bin' && [...names].some((n) => n.endsWith('.cue'))) continue; // the .cue file starts the game
+      // disc images: the disc itself says which console it is for (a PS2 game in the wrong folder, or loose)
+      if (DISC_EXT.includes(ext)) { const id = discid.sniff(full); if (id) s = SYSTEMS.find((x) => x.id === id) || s; else if (!s || ext === 'bin') continue; }
+      if (!s) continue;
       if ((ext === 'cue' || ext === 'chd') && [...names].some((n) => n.endsWith('.m3u'))) continue; // multi-disc list wins
       const id = 'emu-' + Buffer.from(require('./brand').stableRomPath(full).toLowerCase()).toString('base64').replace(/[^a-z0-9]/gi, '').slice(-40);
       if (seen.has(id)) continue;

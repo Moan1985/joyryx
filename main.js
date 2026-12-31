@@ -23,6 +23,9 @@ const discordMod = require('./discord');
 const addons = require('./addons');
 const brand = require('./brand');
 const retro = require('./retro');
+const pcsx2 = require('./pcsx2');
+const scraper = require('./scraper');
+const consoleart = require('./consoleart');
 const svc = require('./integrations');
 // Plugins load from rally-plugin://<id>/ in a sandbox; the scheme must be registered before Joyryx starts.
 protocol.registerSchemesAsPrivileged([{ scheme: 'rally-plugin', privileges: { standard: true, secure: true, supportFetchAPI: true } }, require('./retro').registerPrivileges()]);
@@ -482,7 +485,15 @@ function emuInfo() {
   return { root: emulators.defaultRoot(), folders: emuFolders(), extra: settings.emuFolders || [], retroarch: ra, cores: emulators.coreStatus(ra), systems: emulators.systemsInfo(), steam: !!steamRoot };
 }
 ipcMain.handle('emu:info', async () => emuInfo());
-ipcMain.handle('emu:scan', async () => emulators.scan(emuFolders()));
+ipcMain.handle('emu:scan', async () => scraper.apply(emulators.scan(emuFolders())));
+// Scraper (art for retro games) and console pictures
+ipcMain.handle('scrape:start', async (_e, games, opts) => scraper.start(Array.isArray(games) ? games.map((g) => ({ id: String(g.id), title: String(g.title || ''), system: String(g.system || ''), file: String(g.file || '') })) : [], opts || {}, send));
+ipcMain.handle('scrape:stop', async () => scraper.stop());
+ipcMain.handle('scrape:candidates', async (_e, g, q) => { try { return await scraper.candidates(g, q ? String(q).slice(0, 80) : ''); } catch (e) { return { error: e.message === 'ratelimit' ? 'ratelimit' : 'offline' }; } });
+ipcMain.handle('scrape:pick', async (_e, g, name) => { try { return await scraper.pick(g, String(name || '')); } catch (e) { return { error: e.message === 'ratelimit' ? 'ratelimit' : 'offline' }; } });
+ipcMain.handle('scrape:clear', async (_e, g) => scraper.clear(g));
+ipcMain.handle('scrape:stats', async (_e, games) => scraper.stats(Array.isArray(games) ? games : []));
+ipcMain.handle('retro:consoleArt', async (_e, ids) => consoleart.many((Array.isArray(ids) ? ids : []).map(String).slice(0, 40)));
 ipcMain.handle('emu:list', async (_e, dir) => emulators.listDir(dir));
 ipcMain.handle('emu:addFolder', async (_e, dir) => {
   if (!dir || !fs.existsSync(dir)) return emuInfo();
@@ -513,6 +524,19 @@ ipcMain.handle('emu:launch', async (_e, game) => {
     const r = retro.launch(game, { resume: game.resumeSlot, display: win ? screen.getDisplayMatching(win.getBounds()) : null });
     if (r.error) retroGame = null;
     return r;
+  }
+  // PlayStation 2: through PCSX2
+  if (game.system === 'ps2') {
+    const p = pcsx2.find(settings);
+    if (!p) return { error: 'nopcsx2' };
+    if (!game.file || !fs.existsSync(game.file)) return { error: 'The game file is missing. Rescan your folders.' };
+    const bd = retro.info().biosDir, have = pcsx2.shareBios(p, pcsx2.biosIn([bd, path.join(bd, 'ps2')]));
+    if (!have.length) return { error: 'nops2bios' };
+    const firstRun = !pcsx2.setUp(p);
+    const g = Object.assign({}, game, { installDir: p.dir, launch: pcsx2.launchSpec(p, game) });
+    delete g.resumeSlot;
+    runGame(g);
+    return { ok: true, firstRun };
   }
   const ra = emulators.findRetroArch(settings, steamRoot);
   if (!ra) return { error: 'noretroarch' };
@@ -566,6 +590,22 @@ ipcMain.handle('retro:info', async () => retro.info());
 ipcMain.handle('retro:setSettings', async (_e, patch, sysId) => retro.setSettings(patch, sysId));
 ipcMain.handle('retro:resetSystem', async (_e, sysId) => retro.resetSystem(sysId));
 ipcMain.handle('retro:import', async (_e, dir) => retro.importFrom(dir));
+ipcMain.handle('retro:addBios', async (_e, dir) => retro.addBios(String(dir || '')));
+// PCSX2 (PlayStation 2)
+const pcsx2Status = () => { const p = pcsx2.find(settings); const bd = retro.info().biosDir; return { found: !!p, path: p ? p.exe : '', setUp: p ? pcsx2.setUp(p) : false, bios: pcsx2.biosIn([bd, path.join(bd, 'ps2')]).map((f) => path.basename(f)) }; };
+ipcMain.handle('pcsx2:status', async () => pcsx2Status());
+ipcMain.handle('pcsx2:setPath', async (_e, dir) => { const p = pcsx2.find({ pcsx2Path: String(dir || '') }); if (p && p.dir === (/\.exe$/i.test(dir) ? path.dirname(dir) : dir)) { settings.pcsx2Path = p.dir; saveSettings(); } return pcsx2Status(); });
+let pcsx2Busy = false;
+ipcMain.handle('pcsx2:install', async () => {
+  if (pcsx2Busy) return { error: 'busy' };
+  pcsx2Busy = true;
+  try {
+    const r = await pcsx2.downloadInstaller((pr) => send('pcsx2:progress', pr));
+    require('child_process').spawn(r.file, [], { detached: true, stdio: 'ignore' }).unref();
+    send('pcsx2:progress', { pct: 100, ready: true, version: r.version });
+    return { ok: true, version: r.version };
+  } catch (e) { send('pcsx2:progress', { error: String(e.message || e) }); return { error: String(e.message || e) }; } finally { pcsx2Busy = false; }
+});
 ipcMain.handle('retro:allStates', async (_e, games) => retro.allStates(games));
 ipcMain.handle('retro:open', async (_e, which) => {
   const i = retro.info();
@@ -766,6 +806,8 @@ app.whenReady().then(() => {
   retro.init({ appDir: __dirname, icon: brand.ICON, romsRoot: () => emulators.defaultRoot(), getSettings: () => settings, saveSettings: () => saveSettings(), onState: retroState });
   retro.registerHandler(__dirname);
   svc.init({ dataDir: app.getPath('userData'), appDir: __dirname, moreDirs: [path.dirname(process.execPath)], getSettings: () => settings });
+  scraper.init({ dataDir: app.getPath('userData'), dbFor: (id) => { const x = emulators.SYSTEMS.find((y) => y.id === id); return x ? x.db : ''; } });
+  consoleart.init({ dataDir: app.getPath('userData'), version: app.getVersion() });
   retro.ensureFolders();
   hub.init(app.getPath('userData'), (m) => send('hub:gameInfo', m));
   detail.setDir(app.getPath('userData'));

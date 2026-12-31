@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.2 – PlayStation 2, the Scraper and console photos
+
+### Added
+- **PlayStation 2.** PS2 games play through PCSX2, the free PS2 emulator, started full screen from JOYRYX. JOYRYX can download PCSX2's official installer for you, and walks you through it on the TV (Arcade › PlayStation 2).
+- **Smart disc detection.** JOYRYX reads each disc image to tell which console it's for (PS2, PlayStation, PSP, Saturn, Sega CD, Dreamcast, GameCube), so a PS2 game is found wherever it is in your games folder, even loose or in the wrong console's folder.
+- **Add BIOS files the easy way.** Pick a folder or USB stick and JOYRYX copies every BIOS it recognises, including PS2 BIOS files by their contents, whatever they're called.
+- **The Scraper**, like Batocera's. Box art, screenshots, title screens and game logos for your retro games from libretro's free art collection, matched the smart way (by cleaned-up title and region, not just the exact file name). Choose what to get, missing art only or everything, one console or all. A scanner screen shows the art as it arrives, and it can keep going in the background. Everything is saved on your PC.
+- **Pick art yourself.** For any game the Scraper couldn't match, see the closest boxes and pick one, or search by name (also in a game's Customize › Retro art).
+- **Console photos** on the console picker and console pages, from Wikipedia's freely licensed pictures, saved on your PC.
+
+### Fixed
+- **The pause menu skipped items** when a controller showed up twice (for example a PlayStation controller plus Steam's copy of it). Every press now moves exactly one item, holding a direction scrolls steadily, and every item, Quit to JOYRYX included, is easy to reach.
+- **Game covers are never cut off.** The whole box shows over a soft blur of itself, and a game with no art shows a cartridge-style label with its name.
+
 ## 0.3.1 – Pictures that always show
 
 ### Fixed

@@ -8,7 +8,7 @@
 
 ## Install JOYRYX
 
-1. Open the **[latest release](../../releases/latest)** and download **`JOYRYX-Setup-0.3.1.exe`** (under *Assets*).
+1. Open the **[latest release](../../releases/latest)** and download **`JOYRYX-Setup-0.3.2.exe`** (under *Assets*).
 2. Open the file you downloaded. JOYRYX Setup starts with its intro.
 3. Press **Install** (or **Enter**, or **A** on a controller). Setup copies JOYRYX to your user folder, adds a Desktop and Start menu shortcut, and you're done. No administrator password is needed.
 4. Press **Start** to open JOYRYX. A short welcome tour shows you around.
@@ -21,9 +21,9 @@ JOYRYX is new and isn't code-signed yet, so Windows and your browser don't recog
 
 **1. Your browser, while downloading**
 
-- **Microsoft Edge:** *"JOYRYX-Setup-0.3.1.exe isn't commonly downloaded. Make sure you trust JOYRYX-Setup-0.3.1.exe before you open it."*
+- **Microsoft Edge:** *"JOYRYX-Setup-0.3.2.exe isn't commonly downloaded. Make sure you trust JOYRYX-Setup-0.3.2.exe before you open it."*
   Point at the download, press the **⋯** (More actions) button, then **Keep**. If Edge asks again, press **Show more** › **Keep anyway**.
-- **Google Chrome:** *"JOYRYX-Setup-0.3.1.exe isn't commonly downloaded"* or *"may be dangerous"*.
+- **Google Chrome:** *"JOYRYX-Setup-0.3.2.exe isn't commonly downloaded"* or *"may be dangerous"*.
   Open the downloads list (**Ctrl + J**) and press **Keep** (or **Download suspicious file**).
 - **Firefox** usually downloads it with no warning.
 
@@ -36,7 +36,7 @@ When you open the installer, Windows may show a blue window:
 There's only a **Don't run** button at first. To continue:
 
 1. Press **More info** (the small link under the message).
-2. Check that **App:** says `JOYRYX-Setup-0.3.1.exe`. **Publisher:** says *Unknown publisher* because JOYRYX isn't signed yet.
+2. Check that **App:** says `JOYRYX-Setup-0.3.2.exe`. **Publisher:** says *Unknown publisher* because JOYRYX isn't signed yet.
 3. Press **Run anyway**.
 
 Windows remembers your choice for this file, so you won't see it again for this version.
@@ -62,7 +62,7 @@ Microsoft Defender may scan the installer for a few seconds before it opens. Tha
 Each release lists the installer's **SHA-256** checksum. To compare it, open **PowerShell** in your Downloads folder and run:
 
 ```powershell
-Get-FileHash .\JOYRYX-Setup-0.3.1.exe -Algorithm SHA256
+Get-FileHash .\JOYRYX-Setup-0.3.2.exe -Algorithm SHA256
 ```
 
 The long code it prints should match the one on the release page exactly.
@@ -74,6 +74,8 @@ The long code it prints should match the one on the release page exactly.
 - **Uninstall:** **Windows Settings** › **Apps** › **Installed apps** › **JOYRYX** › **Uninstall**, or run *Uninstall JOYRYX* from the install folder.
 
 ## What's new
+
+**0.3.2:** PlayStation 2 through PCSX2, smart disc detection, easy BIOS adding, a Batocera-style Scraper (box art, screenshots, title screens, logos), console photos, and a fixed pause menu.
 
 **0.3.1:** pictures always show. Discover's Top pick no longer shows a broken picture, and no broken-picture icons appear anywhere.
 
@@ -90,6 +92,7 @@ See the [changelog](CHANGELOG.md) for everything in every release.
 
 ## What it does
 - **One library for every launcher:** Steam, Epic, GOG, Xbox, EA, Battle.net, Ubisoft, plus retro games built in.
+- **JOYRYX Retro:** your own retro games on 29 consoles with emulators built in, PlayStation 2 through PCSX2, a Scraper for box art and screenshots, save states, achievements and console photos.
 - **Controller first:** Home + the bottom button opens the Guide over any game (PS + ✕, Xbox + A, Home + B on Nintendo-style pads). No mouse or keyboard needed.
 - **Pages for everything:** Home, Discover, Playroom, My Journey, Command, Workshop, Arcade and Social Hub.
 - **PC controls from the couch:** displays, sound, Wi-Fi, Bluetooth, power, and Quick Tune (with a restore point).
@@ -113,4 +116,4 @@ npm start
 - Optional: copy `config.example.json` to `config.json` for start-up defaults. `config.json` is never committed.
 
 ## License
-JOYRYX is free software under the GNU General Public License v3 (see `LICENSE`). The built-in emulator is [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) (GPL v3) with libretro cores; see `emulator/SOURCES.md` for each core and its license. Some cores are for non-commercial use only. JOYRYX does not include or download any games or BIOS files.
+JOYRYX is free software under the GNU General Public License v3 (see `LICENSE`). The built-in emulator is [EmulatorJS](https://github.com/EmulatorJS/EmulatorJS) (GPL v3) with libretro cores; see `emulator/SOURCES.md` for each core and its license. Some cores are for non-commercial use only. JOYRYX does not include or download any games or BIOS files. Retro game art comes from the [libretro thumbnails](https://github.com/libretro-thumbnails) collection. Console photos come from Wikipedia's freely licensed images. PCSX2 is separate free software (GPL v3) that JOYRYX downloads from [PCSX2's official releases](https://github.com/PCSX2/pcsx2/releases) only when you ask.
