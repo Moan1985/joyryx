@@ -66,6 +66,7 @@ i.cut { font-style: normal; font-weight: 800; background: #5BD98A; color: #06210
 .sfImg { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: 1.4vh; overflow: hidden; background: linear-gradient(160deg, #2a1d28, #120c12); box-shadow: 0 1.2vh 2.6vh -1.2vh rgba(0,0,0,.8); }
 .sfImg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
 .sfImg img.imgDead { display: none; }
+.sfImg.got img { animation: sfGot .5s ease both; } @keyframes sfGot { from { opacity: 0; transform: scale(1.04); } }
 .sfNoArt { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: 1.4vh; font: 800 clamp(12px, 1.9vh, 30px) Bahnschrift, sans-serif; font-style: normal; line-height: 1.1; color: #fff; background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 40%, #1a1018), #0d0910); }
 .sfStores { position: absolute; top: .9vh; left: .9vh; z-index: 2; display: flex; gap: .4vh; flex-wrap: wrap; max-width: 90%; }
 .sfStores i { font: 800 clamp(8px, 1vh, 16px) Bahnschrift, sans-serif; letter-spacing: .1em; font-style: normal; padding: .25vh .7vh; border-radius: .5vh; background: rgba(10,7,12,.78); color: color-mix(in srgb, var(--sc) 55%, #fff); border-left: .35vh solid var(--sc); backdrop-filter: blur(6px); }

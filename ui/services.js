@@ -95,10 +95,10 @@
       const tabs = '<div class="dlTabs">' + DEAL_TABS.map(([k, t]) => '<button class="dlTab' + (k === o.set ? ' on' : '') + '" data-k="' + k + '">' + esc(t) + '</button>').join('') + '</div>';
       let body;
       if (D.loading) body = '<div class="dlEmpty"><div class="spinner"></div><p>Finding deals…</p></div>';
-      else if (D.error) body = '<div class="dlEmpty"><p>' + esc({ nosteam: 'Your wishlist needs a signed-in Steam account on this PC.', offline: 'Couldn\'t reach the deals service. Check your internet connection.' }[D.error] || 'Couldn\'t load deals right now.') + '</p></div>';
+      else if (D.error) body = '<div class="dlEmpty"><p>' + esc({ nosteam: 'Your wishlist needs a signed-in Steam account on this PC.', offline: 'Couldn\'t reach the deals service. Check your internet connection.', busy: 'CheapShark, the deals service, is busy right now. JOYRYX will try again in a few minutes, or press LB or RB to look at another list.' }[D.error] || 'Couldn\'t load deals right now.') + '</p></div>';
       else if (!items.length) body = '<div class="dlEmpty"><p>' + (o.set === 'wish' ? (D.wishlist ? 'Nothing on your wishlist is on sale right now. JOYRYX checks again later.' : 'Your Steam wishlist is empty, or private. In Steam, set Profile › Privacy › Game details to Public.') : 'No deals here right now.') + '</p></div>';
       else body = '<div class="dlGrid">' + items.map((d, i) => dealCard(d, i === o.i, i)).join('') + '</div>';
-      return '<div class="screen dlScreen"><div class="dlHead"><div><span class="label live"><i></i>DEALS</span><h2>Deals across every store</h2><p>Prices from CheapShark' + (J.svcConnected('itad') ? ', with IsThereAnyDeal for your country' : '') + '. A shows every store\'s price. You buy on the store\'s own page.</p></div></div>' + tabs + body + '</div>';
+      return '<div class="screen dlScreen"><div class="dlHead"><div><span class="label live"><i></i>DEALS</span><h2>Deals across every store</h2><p>' + (D.source === 'Steam' ? 'CheapShark is busy, so these are Steam\'s own sales for now' : D.stale ? 'Prices from CheapShark (from earlier: it\'s busy right now)' : 'Prices from CheapShark' + (J.svcConnected('itad') ? ', with IsThereAnyDeal for your country' : '')) + '. A shows every store\'s price. You buy on the store\'s own page.</p></div></div>' + tabs + body + '</div>';
     },
     after(o, el) {
       el.querySelectorAll('.dlTab').forEach((b) => b.addEventListener('click', () => { o.set = b.getAttribute('data-k'); o.i = 0; loadDeals(o); }));

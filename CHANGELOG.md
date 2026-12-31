@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.7
+
+- **Deals show again.** JOYRYX was asking the deals service (CheapShark) for too many prices while you browsed the Store, so it told JOYRYX to slow down and Deals came back empty. Now:
+  - the Store only looks up every store's price on a game's own page, not while you move around;
+  - JOYRYX spaces out its requests to CheapShark, remembers the answers, and waits when CheapShark says it's busy;
+  - while CheapShark is busy, Deals show the last prices JOYRYX got, or Steam's own sales, and say so.
+- **Wishlist on sale** now uses Steam's own prices for your Steam wishlist, in one request.
+- **Every Store game has art.** JOYRYX now asks Steam for each game's exact pictures, so new games (EA SPORTS FC, Madden, Battlefield and others) show their covers. When a store has no picture, JOYRYX tries SteamGridDB fan art, then IGDB, then makes a JOYRYX cover from the title. This works on every store tab.
+
 ## 0.3.6 – Every store's catalog, inside JOYRYX
 
 ### Added

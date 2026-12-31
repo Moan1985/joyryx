@@ -83,6 +83,39 @@ function storeOfShop(name) {
 // ---------------------------------------------------------------- Steam
 const SA = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/';
 const steamArt = (id) => ({ cover: SA + id + '/library_600x900_2x.jpg', coverFb: [SA + id + '/library_600x900.jpg', SA + id + '/header.jpg'], wide: SA + id + '/header.jpg', hero: SA + id + '/library_hero.jpg', logo: SA + id + '/logo.png' });
+const STA = 'https://shared.akamai.steamstatic.com/store_item_assets/';
+async function steamItems(ids) {
+  ids = [...new Set(ids.map(String).filter((x) => /^\d+$/.test(x)))];
+  const want = ids.filter((id) => cget('gi:' + cc() + ':' + id, 12 * HOUR) === undefined);
+  for (let i = 0; i < want.length; i += 50) {
+    const chunk = want.slice(i, i + 50);
+    const input = { ids: chunk.map((appid) => ({ appid: +appid })), context: { language: 'english', country_code: cc() }, data_request: { include_assets: true } };
+    const r = await get('https://api.steampowered.com/IStoreBrowseService/GetItems/v1?input_json=' + enc(JSON.stringify(input)));
+    const list = r.body && r.body.response && r.body.response.store_items; if (!list) continue;
+    for (const it of list) {
+      const id = String(it.appid || it.id); if (!id) continue;
+      const A = it.assets || {}, f = A.asset_url_format || '', u = (file) => (file && f ? STA + f.replace('${FILENAME}', file) : '');
+      const b = it.best_purchase_option || {};
+      const fin = b.final_price_in_cents != null ? +b.final_price_in_cents / 100 : null, base = b.original_price_in_cents != null ? +b.original_price_in_cents / 100 : fin;
+      cset('gi:' + cc() + ':' + id, { name: it.name || '', cover: u(A.library_capsule_2x) || u(A.library_capsule), coverSmall: u(A.library_capsule), hero: u(A.library_hero_2x) || u(A.library_hero), wide: u(A.header_2x) || u(A.header) || u(A.main_capsule), capsule: u(A.main_capsule), small: u(A.small_capsule), bg: u(A.raw_page_background) || u(A.page_background),
+        price: fin != null ? money(fin, base, (b.formatted_final_price || '').includes('€') ? 'EUR' : 'USD', fin === 0) : (it.is_free ? money(0, 0, 'USD', true) : null) });
+    }
+  }
+  const out = {}; for (const id of ids) { const x = cget('gi:' + cc() + ':' + id, 7 * DAY); if (x) out[id] = x; } return out;
+}
+// put Steam's real art on Steam items (and Steam-sold items from other tabs); the guessed paths stay as backups
+async function steamArtOn(items) {
+  const ids = items.map((x) => (x.store === 'steam' ? x.id : x.steamId)).filter(Boolean);
+  if (!ids.length) return items;
+  const info = await steamItems(ids).catch(() => ({}));
+  for (const x of items) {
+    const g = info[x.store === 'steam' ? x.id : x.steamId]; if (!g) continue;
+    const old = [x.cover].concat(x.coverFb || []);
+    if (g.cover) { x.cover = g.cover; x.coverFb = [g.coverSmall].concat(old).filter((u, i, a) => u && a.indexOf(u) === i && u !== g.cover); }
+    if (g.hero) x.hero = g.hero; if (g.wide) x.wide = g.wide;
+  }
+  return items;
+}
 function steamItem(id, title, price, extra) {
   return Object.assign({ ref: 'steam:' + id, store: 'steam', id: String(id), title, ...steamArt(id), price: price || null }, extra || {});
 }
@@ -117,7 +150,7 @@ async function steamList(list, page) {
     const seen = new Set(), rows = [];
     for (const it of r.body.items) { const m = String(it.logo || '').match(/\/apps\/(\d+)\//); if (m && !seen.has(m[1])) { seen.add(m[1]); rows.push([m[1], it.name]); } }
     const prices = await steamPrices(rows.map((x) => x[0]));
-    return { items: rows.map(([id, t]) => steamItem(id, t, prices[id])), more: r.body.items.length >= 45 };
+    return { items: await steamArtOn(rows.map(([id, t]) => steamItem(id, t, prices[id]))), more: r.body.items.length >= 45 };
   });
 }
 async function steamFeatured() {
@@ -126,14 +159,16 @@ async function steamFeatured() {
     if (!r.body) return { error: 'offline' };
     const conv = (x) => steamItem(x.id, x.name, money(cents(x.final_price), cents(x.original_price), x.currency, !x.final_price && !x.original_price), { wideBig: x.large_capsule_image });
     const pick = (k) => ((r.body[k] && r.body[k].items) || []).filter((x) => x.type === 0 && x.id).map(conv);
-    return { top: pick('top_sellers'), sale: pick('specials'), new: pick('new_releases'), soon: pick('coming_soon') };
+    const out = { top: pick('top_sellers'), sale: pick('specials'), new: pick('new_releases'), soon: pick('coming_soon') };
+    await steamArtOn([].concat(out.top, out.sale, out.new, out.soon));
+    return out;
   });
 }
 async function steamSearch(q) {
   return cached('ss:' + cc() + ':' + norm(q), 6 * HOUR, async () => {
     const r = await get('https://store.steampowered.com/api/storesearch/?term=' + enc(q) + '&cc=' + cc() + '&l=english');
     if (!r.body) return { error: 'offline' };
-    return { items: (r.body.items || []).filter((x) => x.type === 'app').map((x) => steamItem(x.id, x.name, x.price ? money(cents(x.price.final), cents(x.price.initial), x.price.currency) : money(0, 0, 'USD', true))) };
+    return { items: await steamArtOn((r.body.items || []).filter((x) => x.type === 'app').map((x) => steamItem(x.id, x.name, x.price ? money(cents(x.price.final), cents(x.price.initial), x.price.currency) : money(0, 0, 'USD', true)))) };
   });
 }
 async function steamDetail(id) {
@@ -143,11 +178,13 @@ async function steamDetail(id) {
     if (!d) return { error: r.status === 0 ? 'offline' : 'notfound' };
     const rv = await get('https://store.steampowered.com/appreviews/' + id + '?json=1&language=all&purchase_type=all&num_per_page=0');
     const qs = rv.body && rv.body.query_summary;
-    const p = d.price_overview, art = steamArt(id);
+    const p = d.price_overview, art = steamArt(id), gi = (await steamItems([id]).catch(() => ({})))[id] || {};
+    if (gi.cover) { art.coverFb = [gi.coverSmall, art.cover].concat(art.coverFb); art.cover = gi.cover; }
+    if (gi.hero) art.hero = gi.hero;
     const req = (h) => stripHtml(h).split('\n').map((l) => l.replace(/^[•\s]+/, '').trim()).filter((l) => l && !/^(minimum|recommended):?$/i.test(l));
     return {
       ref: 'steam:' + id, store: 'steam', title: d.name, ids: { steam: String(id) },
-      cover: art.cover, coverFb: art.coverFb, hero: art.hero, heroFb: [d.background_raw || d.background, d.header_image], logo: art.logo, wide: d.header_image,
+      cover: art.cover, coverFb: art.coverFb, hero: art.hero, heroFb: [gi.bg, d.background_raw || d.background, d.header_image].filter(Boolean), logo: art.logo, wide: d.header_image,
       about: stripHtml(d.short_description), description: stripHtml(d.about_the_game || d.detailed_description).slice(0, 6000),
       shots: (d.screenshots || []).map((s) => ({ thumb: s.path_thumbnail, full: s.path_full })),
       videos: (d.movies || []).map((m) => ({ name: m.name, thumb: m.thumbnail, hls: m.hls_h264 || '', mp4: (m.mp4 && (m.mp4.max || m.mp4['480'])) || '', webm: (m.webm && (m.webm.max || m.webm['480'])) || '' })).filter((m) => m.hls || m.mp4 || m.webm),
@@ -339,13 +376,60 @@ const BNET = [['Diablo IV', 2344520], ['Overwatch', 2357570], ['Call of Duty', 2
   ['Warcraft III: Reforged', 0], ['Diablo III', 0], ['Call of Duty: Modern Warfare III', 2519060], ['Crash Bandicoot 4: It\'s About Time', 1378990], ['Tony Hawk\'s Pro Skater 1 + 2', 2395210], ['StarCraft: Remastered', 0], ['Warcraft Rumble', 0]];
 async function bnetList() {
   const ids = BNET.filter((x) => x[1]).map((x) => String(x[1])), prices = await steamPrices(ids);
-  return { items: BNET.map(([t, sid]) => (sid ? Object.assign(steamItem(sid, t, prices[sid]), { ref: 'bnet:' + enc(t), store: 'bnet', steamId: String(sid) }) : { ref: 'bnet:' + enc(t), store: 'bnet', id: t, title: t, cover: '', wide: '', price: null, needArt: true })) };
+  const items = BNET.map(([t, sid]) => (sid ? Object.assign(steamItem(sid, t, prices[sid]), { ref: 'bnet:' + enc(t), store: 'bnet', steamId: String(sid) }) : { ref: 'bnet:' + enc(t), store: 'bnet', id: t, title: t, cover: '', wide: '', price: null, needArt: true }));
+  await steamArtOn(items);
+  return { items };
 }
 
 // ---------------------------------------------------------------- IGDB: any game, any store
 async function igdbFill(title, steam) {
   if (!O.integrations || !O.integrations.igdbGame) return null;
   try { const g = await O.integrations.igdbGame({ title, steam }); return g && !g.error ? g : null; } catch (e) { return null; }
+}
+
+// ---------------------------------------------------------------- art when a store has none
+async function sgdb(url) {
+  const key = O.sgdbKey && O.sgdbKey(); if (!key) return null;
+  const r = await get('https://www.steamgriddb.com/api/v2/' + url, { headers: { Authorization: 'Bearer ' + key } });
+  return r.body && r.body.success ? r.body.data : null;
+}
+const best = (list) => (list || []).filter((x) => /\.(png|jpe?g|webp)$/i.test(x.url)).sort((a, b) => ((b.upvotes || 0) - (b.downvotes || 0)) - ((a.upvotes || 0) - (a.downvotes || 0)))[0];
+async function art(q) {
+  q = q || {}; const title = String(q.title || '').slice(0, 120), steamId = String(q.steamId || '').replace(/\D/g, '');
+  const k = 'art:' + (q.ref || title);
+  return cached(k, 7 * DAY, async () => {
+    // 1. Steam's own art (for anything Steam sells)
+    if (steamId) { const g = (await steamItems([steamId]).catch(() => ({})))[steamId]; if (g && g.cover) return { cover: g.cover, hero: g.hero || '', wide: g.wide || '', from: 'steam' }; }
+    // 2. SteamGridDB: community art for any game (needs the free key JOYRYX already uses)
+    try {
+      let gid = null;
+      if (steamId) { const g = await sgdb('games/steam/' + steamId); gid = g && g.id; }
+      if (!gid && title) { const s = await sgdb('search/autocomplete/' + enc(title)); const want = norm(title); gid = s && s.length ? (s.find((x) => norm(x.name) === want) || s[0]).id : null; }
+      if (gid) {
+        const grid = best(await sgdb('grids/game/' + gid + '?dimensions=600x900,342x482,660x930&types=static&nsfw=false'));
+        if (grid) { const hero = best(await sgdb('heroes/game/' + gid + '?types=static&nsfw=false')); return { cover: grid.url, hero: hero ? hero.url : '', from: 'steamgriddb' }; }
+      }
+    } catch (e) {}
+    // 3. IGDB's cover and artwork (free Twitch key)
+    const ig = await igdbFill(title, steamId);
+    if (ig && ig.cover) return { cover: ig.cover.replace('t_cover_big', 't_cover_big_2x'), hero: ig.art || (ig.shots && ig.shots[0] && ig.shots[0].full) || '', from: 'igdb' };
+    // 4. a cover JOYRYX makes from the title and the store's colours
+    try {
+      const sc = require('./scraper');
+      const st = STORES[q.store] || { t: 'PC', c: '#FF6542' };
+      return { cover: 'data:image/svg+xml;base64,' + Buffer.from(sc.coverSvg({ title, file: title, system: q.store || 'pc' }, { t: st.t, c: st.c })).toString('base64'), hero: '', from: 'made' };
+    } catch (e) { return { error: 'none' }; }
+  });
+}
+// deals when CheapShark is busy: Steam's own sale list, and Steam's prices for the Steam wishlist
+async function steamSale(set) {
+  const pages = await Promise.all([steamList('sale', 0), steamList('sale', 1)]);
+  const seen = new Set();
+  let items = [].concat(...pages.map((p) => (p && p.items) || [])).filter((x) => x.price && x.price.cut > 0 && !seen.has(x.id) && seen.add(x.id));
+  if (set === 'cheap') items = items.filter((x) => x.price.final <= 5);
+  if (set === 'big') items.sort((a, b) => b.price.cut - a.price.cut);
+  if (set === 'aaa') items = items.filter((x) => x.price.base >= 39.99);
+  return { items: items.slice(0, 40).map((x) => ({ title: x.title, price: x.price.final, normal: x.price.base, cut: x.price.cut, store: 'Steam', storeIcon: '', steam: x.id, art: x.wide, thumb: x.cover, url: 'https://store.steampowered.com/app/' + x.id + '/' })), currency: (items[0] && items[0].price.cur) || 'USD', source: 'Steam' };
 }
 
 // ---------------------------------------------------------------- public: home, lists, search
@@ -414,6 +498,8 @@ async function detail(ref, hint) {
     else if (store === 'bnet' && hint.steamId) { d = await steamDetail(hint.steamId); if (d && !d.error) d = Object.assign({}, d, { ref, store: 'bnet' }); }
   } catch (e) { d = { error: 'offline' }; }
   const title = (d && d.title) || hint.title || decodeURIComponent(a || '');
+  // the spotlight only needs the store's own page: no IGDB, no price lookups (those wait for the game's page)
+  if (hint.lite) return d && !d.error ? Object.assign({}, d, { lite: true }) : { error: (d && d.error) || 'notfound', title };
   // IGDB fills whatever the store's own page didn't give (or the whole page, if the store couldn't be reached)
   const ig = await igdbFill(title, (d && d.ids && d.ids.steam) || hint.steamId);
   if (!d || d.error) {
@@ -496,4 +582,4 @@ async function wishCheck(force) {
   return { sales };
 }
 
-module.exports = { init, flush, home, list, search, detail, wishlist, wishToggle, wishCheck, STORES };
+module.exports = { init, flush, home, list, search, detail, art, steamItems, steamSale, wishlist, wishToggle, wishCheck, STORES };

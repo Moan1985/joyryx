@@ -25,7 +25,7 @@
   const calm = () => !!(J.reducedMotion && J.reducedMotion());
 
   // ---------------------------------------------------------------- data (kept for the whole session)
-  const D = { home: {}, rows: {}, detail: {}, wish: null };
+  const D = { home: {}, rows: {}, detail: {}, lite: {}, wish: null, items: {}, art: {} };
   const rowKey = (r) => r.src + ':' + r.list;
   async function loadHome(store) {
     if (D.home[store]) return D.home[store];
@@ -47,13 +47,36 @@
     }).catch(() => { cur.loading = false; cur.error = 'offline'; cur.more = false; return cur; });
   }
   async function loadWish() { const r = await R.storeWishlist().catch(() => null); D.wish = (r && r.items) || []; return D.wish; }
-  function getDetail(it) {
-    const k = it.ref;
-    if (D.detail[k] && !D.detail[k].error) return Promise.resolve(D.detail[k]);
-    if (D.detail[k] && D.detail[k].then) return D.detail[k];
-    const p = R.storeDetail(k, { title: it.title, steamId: it.steamId || (it.store === 'steam' ? it.id : ''), cover: it.cover, wide: it.wide, price: it.price })
-      .then((d) => { D.detail[k] = d || { error: 'offline' }; return D.detail[k]; }).catch(() => { D.detail[k] = { error: 'offline' }; return D.detail[k]; });
-    D.detail[k] = p; return p;
+  // lite: just the store's own page (for the spotlight while you move around); the full page adds every store's price
+  function getDetail(it, lite) {
+    const k = it.ref, C = lite ? D.lite : D.detail;
+    if (lite && D.detail[k] && !D.detail[k].then && !D.detail[k].error) return Promise.resolve(D.detail[k]);
+    if (C[k] && !C[k].error) return C[k].then ? C[k] : Promise.resolve(C[k]);
+    const p = R.storeDetail(k, { title: it.title, steamId: it.steamId || (it.store === 'steam' ? it.id : ''), cover: it.cover, wide: it.wide, price: it.price, lite: !!lite })
+      .then((d) => { C[k] = d || { error: 'offline' }; return C[k]; }).catch(() => { C[k] = { error: 'offline' }; return C[k]; });
+    C[k] = p; return p;
+  }
+  // a card whose art is missing everywhere asks for some: Steam, then SteamGridDB fan art, then IGDB, then a JOYRYX cover
+  let artBusy = 0; const artQueue = [];
+  function needArt(it, done) {
+    if (!it || !it.ref) return;
+    if (D.art[it.ref]) { if (!D.art[it.ref].then) done(D.art[it.ref]); else D.art[it.ref].then(done); return; }
+    D.art[it.ref] = new Promise((res) => { artQueue.push([it, res]); pumpArt(); }).then((a) => { D.art[it.ref] = a || {}; return D.art[it.ref]; });
+    D.art[it.ref].then(done);
+  }
+  function pumpArt() {
+    while (artBusy < 3 && artQueue.length) {
+      const [it, res] = artQueue.shift(); artBusy++;
+      R.storeArt({ ref: it.ref, title: it.title, steamId: it.steamId || (it.store === 'steam' ? it.id : ''), store: it.store }).then((a) => res(a && !a.error ? a : {})).catch(() => res({})).finally(() => { artBusy--; pumpArt(); });
+    }
+  }
+  function useArt(img, it) {
+    needArt(it, (a) => {
+      if (!a || !a.cover || !document.body.contains(img)) return;
+      it.cover = a.cover; if (a.hero && !it.hero) it.hero = a.hero;
+      img.classList.remove('imgDead'); img.removeAttribute('data-fb'); img.src = a.cover;
+      img.closest('.sfImg') && img.closest('.sfImg').classList.add('got');
+    });
   }
 
   // ---------------------------------------------------------------- what you already have
@@ -96,7 +119,22 @@
     press(k) { const o = S.ov; if (!o || !o.el || !document.body.contains(o.el)) return; const v = top(o); VIEWS[v.v].press(o, v, k); },
     hints() { const o = S.ov; if (!o || !o.stack) return []; const v = top(o); return VIEWS[v.v].hints(o, v); }
   });
+  function watchArt(o) {
+    if (o.el._art) return; o.el._art = true;
+    o.el.addEventListener('error', (e) => {
+      const img = e.target; if (!img || img.tagName !== 'IMG') return;
+      setTimeout(() => { // the page-wide handler tries the backups first; once it gives up, find art elsewhere
+        if (!img.classList.contains('imgDead')) return;
+        const card = img.closest('.sfCard'); if (card) useArt(img, D.items[card.getAttribute('data-ref')]);
+      }, 0);
+    }, true);
+    new MutationObserver(() => fillMissingArt(o)).observe(o.el.querySelector('.sfView'), { childList: true, subtree: true });
+  }
+  function fillMissingArt(o) {
+    o.el.querySelectorAll('.sfCard img.imgDead:not([data-asked])').forEach((img) => { img.setAttribute('data-asked', '1'); const card = img.closest('.sfCard'); useArt(img, D.items[card.getAttribute('data-ref')]); });
+  }
   function mount(o, first) {
+    watchArt(o);
     const v = top(o), box = o.el.querySelector('.sfView');
     stopVideo(o);
     box.classList.remove('sfIn'); void box.offsetWidth;
@@ -121,7 +159,12 @@
     const src = url || alt || '';
     if (showing && showing.getAttribute('src') === src) return;
     next.onload = () => { next.classList.add('on'); if (showing) showing.classList.remove('on'); };
-    next.onerror = () => { if (alt && next.getAttribute('src') !== alt) next.src = alt; else { next.classList.remove('on'); } };
+    next.onerror = () => {
+      if (alt && next.getAttribute('src') !== alt) { next.src = alt; return; }
+      next.classList.remove('on');
+      const cur = VIEWS[top(o).v].current && VIEWS[top(o).v].current(o, top(o));
+      if (cur && !next._fan) { next._fan = 1; needArt(cur, (a) => { next._fan = 0; const u = a && (a.hero || (a.from !== 'made' && a.cover)); if (u) { next.onerror = () => next.classList.remove('on'); next.src = u; } }); }
+    };
     if (src) next.src = src; else { a.classList.remove('on'); b.classList.remove('on'); }
   }
   let hlsInst = null;
@@ -145,7 +188,7 @@
     clearTimeout(o.dwell);
     if (calm() || !it || !it.ref) return;
     o.dwell = setTimeout(async () => {
-      const d = await getDetail(it); if (!o.el || S.ov !== o) return;
+      const d = await getDetail(it, true); if (!o.el || S.ov !== o) return;
       const cur = VIEWS[top(o).v].current && VIEWS[top(o).v].current(o, top(o));
       if (!cur || cur.ref !== it.ref || !d || d.error) return;
       const vid = (d.videos || []).find((x) => x.hls || x.mp4 || x.webm); if (!vid) return;
@@ -159,8 +202,9 @@
   function card(it, i, r, extra) {
     const p = it.price, sale = p && p.cut > 0;
     const also = (it.also || [it.store]).filter(Boolean);
-    return '<button class="sfCard" data-r="' + r + '" data-c="' + i + '">' +
-      '<span class="sfImg">' + (it.cover || it.wide ? '<img src="' + esc(it.cover || it.wide) + '" data-fb="' + esc(fb(it)) + '" alt="" loading="lazy" decoding="async">' : '') + '<em class="sfNoArt">' + esc(it.title) + '</em></span>' +
+    D.items[it.ref] = it;
+    return '<button class="sfCard" data-r="' + r + '" data-c="' + i + '" data-ref="' + esc(it.ref) + '">' +
+      '<span class="sfImg"><img src="' + esc(it.cover || it.wide || '') + '" data-fb="' + esc(fb(it)) + '" alt="" loading="lazy" decoding="async"' + (it.cover || it.wide ? '' : ' class="imgDead"') + '><em class="sfNoArt">' + esc(it.title) + '</em></span>' +
       '<span class="sfStores">' + also.slice(0, 3).map((s) => '<i style="--sc:' + (SCOL[s] || '#888') + '">' + esc(SHORT[s] || s) + '</i>').join('') + '</span>' +
       (it.badge ? '<span class="sfBadge' + (/GAME PASS/.test(it.badge) ? ' gp' : '') + '">' + esc(it.badge) + '</span>' : '') +
       (extra || '') +
@@ -188,7 +232,7 @@
       '<div class="sfSpotPrice">' + (p ? (p.cut ? '<i class="cut">−' + p.cut + '%</i>' : '') + '<strong>' + esc(priceText(p)) + '</strong>' + (p.cut ? '<s>' + esc(fmt(p.base, p.cur)) + '</s>' : '') : '') + '<span class="sfOwn"></span></div></div>';
     setBg(o, it.hero || it.wide, it.wide);
     // details (about, ownership) fill in once they arrive
-    getDetail(it).then((d) => {
+    getDetail(it, true).then((d) => {
       const cur = box.querySelector('.sfSpotIn'); if (!cur || cur.getAttribute('data-ref') !== it.ref || !d || d.error) return;
       const ab = cur.querySelector('.sfAbout'); if (ab) ab.textContent = (d.about || d.description || '').slice(0, 220);
       const own = ownedState(d), ow = cur.querySelector('.sfOwn');

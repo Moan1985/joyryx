@@ -618,7 +618,8 @@ const sfSafe = (fn) => async (...a) => { try { return await fn(...a); } catch (e
 ipcMain.handle('store:home', sfSafe(async (_e, store, country) => { if (/^[A-Z]{2}$/.test(country || '')) storeCountry = country; return storefront.home(String(store || 'all')); }));
 ipcMain.handle('store:list', sfSafe(async (_e, src, list, page) => storefront.list(String(src || ''), String(list || ''), +page || 0)));
 ipcMain.handle('store:search', sfSafe(async (_e, q, store) => storefront.search(String(q || ''), String(store || 'all'))));
-ipcMain.handle('store:detail', sfSafe(async (_e, ref, hint) => storefront.detail(String(ref || ''), hint && typeof hint === 'object' ? { title: String(hint.title || ''), steamId: String(hint.steamId || ''), cover: String(hint.cover || ''), wide: String(hint.wide || ''), price: hint.price || null } : {})));
+ipcMain.handle('store:detail', sfSafe(async (_e, ref, hint) => storefront.detail(String(ref || ''), hint && typeof hint === 'object' ? { title: String(hint.title || ''), steamId: String(hint.steamId || ''), cover: String(hint.cover || ''), wide: String(hint.wide || ''), price: hint.price || null, lite: !!hint.lite } : {})));
+ipcMain.handle('store:art', sfSafe(async (_e, q) => storefront.art(q && typeof q === 'object' ? { ref: String(q.ref || ''), title: String(q.title || ''), steamId: String(q.steamId || ''), store: String(q.store || '') } : {})));
 ipcMain.handle('store:wishlist', sfSafe(async () => storefront.wishlist()));
 ipcMain.handle('store:wishToggle', sfSafe(async (_e, item) => storefront.wishToggle(item && typeof item === 'object' ? item : {})));
 ipcMain.handle('store:wishCheck', sfSafe(async () => storefront.wishCheck(true)));
@@ -837,7 +838,9 @@ app.whenReady().then(() => {
     sgdbKey: () => settings.steamGridDbKey || '' });
   consoleart.init({ dataDir: app.getPath('userData'), version: app.getVersion() });
   // the Store: every launcher's catalog inside JOYRYX (buying happens in each store's own app or page)
-  storefront.init({ dataDir: app.getPath('userData'), integrations: svc, country: () => storeCountry });
+  storefront.init({ dataDir: app.getPath('userData'), integrations: svc, country: () => storeCountry, sgdbKey: () => settings.steamGridDbKey || '' });
+  // deals: Steam's own sale list when CheapShark is busy, and Steam's prices for the Steam wishlist
+  svc.setDealsFallback({ sale: (set) => storefront.steamSale(set), items: (ids) => storefront.steamItems(ids) });
   setTimeout(async function wishLoop() {
     try { const r = await storefront.wishCheck(false); const fresh = r.sales.filter((w) => w.fresh); if (fresh.length) send('store:wishSale', fresh.map((w) => ({ title: w.title, sale: w.sale, ref: w.ref }))); } catch (e) {}
     setTimeout(wishLoop, 3 * 3600e3).unref();

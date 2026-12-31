@@ -9,6 +9,8 @@ const zlib = require('zlib');
 let dataDir = '', getSettings = () => ({}), appDir = '';
 let cache = {}, cacheDirty = false, devCreds = null;
 const cacheFile = () => path.join(dataDir, 'services-cache.json');
+let steamSaleFallback = null;
+function setDealsFallback(fn) { steamSaleFallback = fn; }
 function init(opts) {
   dataDir = opts.dataDir; appDir = opts.appDir; getSettings = opts.getSettings;
   try { cache = JSON.parse(fs.readFileSync(cacheFile(), 'utf8')) || {}; } catch (e) { cache = {}; }
@@ -231,9 +233,25 @@ async function ssMediaNow(game) {
 
 // ---------------------------------------------------------------- Deals: CheapShark (free), IsThereAnyDeal (with a key)
 const CS = 'https://www.cheapshark.com/api/1.0/';
+// CheapShark limits how often one PC may ask. JOYRYX asks one thing at a time, a moment apart, and when CheapShark says
+// "too many requests" (429) it waits a few minutes before asking again.
+let csQueue = Promise.resolve(), csLast = 0, csPausedUntil = 0;
+function csReq(url) {
+  const job = csQueue.then(async () => {
+    if (Date.now() < csPausedUntil) return { status: 429, body: null };
+    const wait = csLast + 1100 - Date.now(); if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    csLast = Date.now();
+    const r = await req(url);
+    if (r.status === 429) csPausedUntil = Date.now() + 4 * 60e3;
+    return r;
+  });
+  csQueue = job.catch(() => {});
+  return job;
+}
+const csBusy = () => Date.now() < csPausedUntil;
 async function csStores() {
   const hit = cget('cs:stores', DAY); if (hit) return hit;
-  const r = await req(CS + 'stores'); if (!Array.isArray(r.body)) return {};
+  const r = await csReq(CS + 'stores'); if (!Array.isArray(r.body)) return cget('cs:stores', 30 * DAY) || {};
   const m = {}; r.body.forEach((s) => { m[s.storeID] = { name: s.storeName, icon: 'https://www.cheapshark.com' + ((s.images && s.images.icon) || ''), active: !!s.isActive }; });
   return cset('cs:stores', m);
 }
@@ -248,29 +266,57 @@ const DEAL_SETS = {
 async function deals(set) {
   const p = DEAL_SETS[set] || DEAL_SETS.top, key = 'cs:deals:' + set;
   const hit = cget(key, 30 * 60e3); if (hit) return hit;
-  const [r, stores] = await Promise.all([req(CS + 'deals?onSale=1&' + Object.entries(p).map(([k, v]) => k + '=' + enc(v)).join('&')), csStores()]);
-  if (!Array.isArray(r.body)) return { error: r.status === 0 ? 'offline' : 'error' };
+  const stores = await csStores();
+  const r = await csReq(CS + 'deals?onSale=1&' + Object.entries(p).map(([k, v]) => k + '=' + enc(v)).join('&'));
+  if (!Array.isArray(r.body)) {
+    // CheapShark busy or down: yesterday's list if there is one, else Steam's own sale list
+    const old = cget(key, 7 * DAY); if (old) return Object.assign({}, old, { stale: true });
+    const alt = steamSaleFallback && steamSaleFallback.sale ? await steamSaleFallback.sale(set).catch(() => null) : null;
+    if (alt && alt.items && alt.items.length) return alt;
+    return { error: r.status === 429 ? 'busy' : r.status === 0 ? 'offline' : 'error' };
+  }
   const seen = new Set(), items = [];
   for (const d of r.body) {
     if (seen.has(d.gameID)) continue; seen.add(d.gameID);
     items.push({ gameID: d.gameID, dealID: d.dealID, title: d.title, price: +d.salePrice, normal: +d.normalPrice, cut: Math.round(+d.savings), store: (stores[d.storeID] || {}).name || 'Store', storeIcon: (stores[d.storeID] || {}).icon || '',
       steam: d.steamAppID || null, art: steamHeader(d.steamAppID) || d.thumb, thumb: d.thumb || '', rating: d.steamRatingPercent ? +d.steamRatingPercent : null, metacritic: d.metacriticScore ? +d.metacriticScore : null, url: 'https://www.cheapshark.com/redirect?dealID=' + enc(d.dealID) });
   }
+  // Steam's real art for Steam games (newer games keep theirs at addresses that can't be guessed)
+  try {
+    const ids = items.map((x) => x.steam).filter(Boolean);
+    const info = ids.length && steamSaleFallback && steamSaleFallback.items ? await steamSaleFallback.items(ids) : {};
+    for (const x of items) { const g = x.steam && info[x.steam]; if (g && (g.wide || g.capsule)) { x.thumb = x.art; x.art = g.capsule || g.wide; } }
+  } catch (e) {}
   return cset(key, { items, currency: 'USD' });
 }
 async function csGameBySteam(appid) {
   const key = 'cs:steam:' + appid, hit = cget(key, 6 * HOUR); if (hit !== undefined) return hit;
-  const r = await req(CS + 'games?steamAppID=' + enc(appid));
-  return cset(key, Array.isArray(r.body) && r.body[0] ? r.body[0] : null);
+  const r = await csReq(CS + 'games?steamAppID=' + enc(appid));
+  if (!Array.isArray(r.body)) return null; // busy or offline: ask again next time
+  return cset(key, r.body[0] || null);
 }
 async function dealGame(q) {
+  // the whole answer is kept for an hour, so opening the same game again doesn't ask the deal sites again
+  const ck = 'dg:' + (q.gameID || q.steam || norm(q.title || '')) + ':' + (q.country || ''), hit = cget(ck, HOUR);
+  if (hit) return hit;
+  const out = await dealGameNow(q);
+  if (out && !out.error) cset(ck, out);
+  return out;
+}
+async function dealGameNow(q) {
   // q: { gameID } from a deal, or { steam } for a game with a Steam ID, or { title }
   let id = q.gameID;
   if (!id && q.steam) { const g = await csGameBySteam(q.steam); id = g && g.gameID; }
-  if (!id && q.title) { const r = await req(CS + 'games?limit=5&title=' + enc(q.title)); const g = Array.isArray(r.body) ? bestTitle(r.body, q.title, (x) => x.external) || r.body[0] : null; id = g && g.gameID; }
-  if (!id) return { error: 'notfound' };
-  const [r, stores] = await Promise.all([req(CS + 'games?id=' + enc(id)), csStores()]);
-  const b = r.body; if (!b || !b.info) return { error: r.status === 0 ? 'offline' : 'notfound' };
+  if (!id && q.title && !csBusy()) { const r = await csReq(CS + 'games?limit=5&title=' + enc(q.title)); const g = Array.isArray(r.body) ? bestTitle(r.body, q.title, (x) => x.external) || r.body[0] : null; id = g && g.gameID; }
+  if (!id) {
+    // no CheapShark answer: IsThereAnyDeal alone (with a key) still gives every store's price
+    const itad = await itadPrices(q.steam, q.title, q.country);
+    if (itad && itad.offers && itad.offers.length) return Object.assign({ title: q.title || '', steam: q.steam || null, art: steamHeader(q.steam), source: 'IsThereAnyDeal' }, itad);
+    return { error: csBusy() ? 'busy' : 'notfound' };
+  }
+  const stores = await csStores();
+  const r = await csReq(CS + 'games?id=' + enc(id));
+  const b = r.body; if (!b || !b.info) return { error: r.status === 429 ? 'busy' : r.status === 0 ? 'offline' : 'notfound' };
   const out = { title: b.info.title, steam: b.info.steamAppID || q.steam || null, art: steamHeader(b.info.steamAppID) || b.info.thumb, currency: 'USD', source: 'CheapShark',
     lowest: b.cheapestPriceEver ? { price: +b.cheapestPriceEver.price, date: b.cheapestPriceEver.date * 1000 } : null,
     offers: (b.deals || []).map((d) => ({ store: (stores[d.storeID] || {}).name || 'Store', icon: (stores[d.storeID] || {}).icon || '', price: +d.price, normal: +d.retailPrice, cut: Math.round(+d.savings), url: 'https://www.cheapshark.com/redirect?dealID=' + enc(d.dealID) })).sort((a, b2) => a.price - b2.price) };
@@ -302,20 +348,14 @@ async function wishlistDeals(steamId) {
   const r = await req('https://api.steampowered.com/IWishlistService/GetWishlist/v1/?steamid=' + enc(steamId));
   const list = (r.body && r.body.response && r.body.response.items) || [];
   if (!list.length) return { items: [], wishlist: 0 };
-  const out = [], ids = list.sort((a, b) => (a.priority || 99) - (b.priority || 99)).slice(0, 60).map((x) => String(x.appid));
-  for (let i = 0; i < ids.length; i += 4) {
-    const part = await Promise.all(ids.slice(i, i + 4).map((id) => csGameBySteam(id).then((g) => ({ id, g }))));
-    part.forEach(({ id, g }) => { if (g && g.cheapest) out.push({ steam: id, gameID: g.gameID, title: g.external, price: +g.cheapest, dealID: g.cheapestDealID, art: steamHeader(id) }); });
-  }
-  // Only what's actually on sale: compare with each game's usual price
+  const ids = list.sort((a, b) => (a.priority || 99) - (b.priority || 99)).slice(0, 200).map((x) => String(x.appid));
+  const info = steamSaleFallback && steamSaleFallback.items ? await steamSaleFallback.items(ids).catch(() => ({})) : {};
   const onSale = [];
-  for (const it of out.slice(0, 30)) {
-    const d = await req(CS + 'deals?id=' + enc(it.dealID));
-    const gi = d.body && d.body.gameInfo; if (!gi) continue;
-    const normal = +gi.retailPrice, cut = normal ? Math.round((1 - it.price / normal) * 100) : 0;
-    if (cut >= 10) onSale.push(Object.assign(it, { normal, cut, store: gi.storeID ? ((await csStores())[gi.storeID] || {}).name : 'Store', url: 'https://www.cheapshark.com/redirect?dealID=' + enc(it.dealID) }));
+  for (const id of ids) {
+    const x = info[id]; if (!x || !x.price || !x.price.cut) continue;
+    onSale.push({ steam: id, title: x.name, price: x.price.final, normal: x.price.base, cut: x.price.cut, store: 'Steam', art: x.wide || steamHeader(id), thumb: x.small || '', url: 'https://store.steampowered.com/app/' + id + '/' });
   }
-  return cset(ck, { items: onSale.sort((a, b) => b.cut - a.cut), wishlist: list.length, currency: 'USD' });
+  return cset(ck, { items: onSale.sort((a, b) => b.cut - a.cut), wishlist: list.length, currency: (onSale[0] && info[onSale[0].steam].price.cur) || 'USD' });
 }
 
 // ---------------------------------------------------------------- IGDB + Twitch (one Twitch developer app powers both)
@@ -358,7 +398,8 @@ async function igdbGame(q) {
     genres: (row.genres || []).map((x) => x.name).slice(0, 4), modes: (row.game_modes || []).map((x) => x.name), developer: (comp.find((c) => c.developer) || {}).company ? comp.find((c) => c.developer).company.name : '',
     publisher: (comp.find((c) => c.publisher) || {}).company ? comp.find((c) => c.publisher).company.name : '',
     shots: (row.screenshots || []).slice(0, 12).map((s) => ({ thumb: igdbImg(s.image_id, 'screenshot_med'), full: igdbImg(s.image_id, '1080p') })).concat((row.artworks || []).slice(0, 4).map((s) => ({ thumb: igdbImg(s.image_id, 'screenshot_med'), full: igdbImg(s.image_id, '1080p') }))),
-    videos: (row.videos || []).slice(0, 4).map((x) => ({ name: x.name || 'Trailer', youtube: x.video_id, thumb: 'https://i.ytimg.com/vi/' + x.video_id + '/hqdefault.jpg' })) };
+    videos: (row.videos || []).slice(0, 4).map((x) => ({ name: x.name || 'Trailer', youtube: x.video_id, thumb: 'https://i.ytimg.com/vi/' + x.video_id + '/hqdefault.jpg' })),
+    cover: row.cover && row.cover.image_id ? igdbImg(row.cover.image_id, 'cover_big') : '', art: (row.artworks || [])[0] ? igdbImg(row.artworks[0].image_id, '1080p') : '' };
   return cset(ck, v);
 }
 async function streams(q) {
@@ -437,4 +478,4 @@ function status() {
   return { ra: !!(s.raUser && s.raKey), igdb: !!(s.igdbId && s.igdbSecret), itad: !!s.itadKey, ss: ssReady(), ssUser: !!s.ssUser, deals: true, steamMedia: true };
 }
 
-module.exports = { init, flush, status, test, resolveLink, raProfile, raGame, raLibrary, raRecent, raMatch, raHash, ssMedia, ssReady, deals, dealGame, wishlistDeals, igdbGame, streams, steamMedia, norm, bestTitle, firstFromZip };
+module.exports = { setDealsFallback, init, flush, status, test, resolveLink, raProfile, raGame, raLibrary, raRecent, raMatch, raHash, ssMedia, ssReady, deals, dealGame, wishlistDeals, igdbGame, streams, steamMedia, norm, bestTitle, firstFromZip };
