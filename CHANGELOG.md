@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 – N64 games start, the Scraper's list scrolls
+
+### Fixed
+- **Nintendo 64 games failed with "Error loading EmulatorJS runtime".** EmulatorJS misread the N64 core's details when they came from JOYRYX, asked for a version of the core that doesn't exist, and tried to run the "not found" reply as the emulator. It now reads them correctly and loads the right core. The same fix applies to PlayStation and Nintendo DS games, which use the same kind of core. If a PC's graphics can't run these cores, JOYRYX now says so in place of a confusing error.
+- **The Scraper's results list didn't scroll.** Moving down the "Not found" list with the d-pad took the highlight off the screen. The list now follows the highlight both ways, wraps from the bottom to the top, fades at the edges to show there's more, and lists every game it couldn't match (not just the first 40). The Pick art grid scrolls the same way.
+
 ## 0.3.2 – PlayStation 2, the Scraper and console photos
 
 ### Added

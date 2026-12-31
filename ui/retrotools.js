@@ -38,7 +38,11 @@
         '<div class="scRows">' + rows.map((r, i) => r.go ? '<button class="scGo' + (o.i === i ? ' on' : '') + '" data-i="' + i + '">' + svg(I.scan) + 'Start scraping</button>' :
           '<button class="scRow' + (o.i === i ? ' on' : '') + (r.dis ? ' dis' : '') + '" data-i="' + i + '">' + svg(r.ico) + '<span><b>' + esc(r.t) + '</b><small>' + esc(r.d) + '</small></span><em>' + (r.id.startsWith('k:') ? '<i class="tg' + (r.v === 'On' ? ' on' : '') + '"></i>' : '‹ ' + esc(r.v) + ' ›') + '</em></button>').join('') + '</div></div>';
     },
-    after(o, el) { el.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { o.i = +b.getAttribute('data-i'); this.press('a'); })); el.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { o.m = +b.getAttribute('data-m'); this.press('a'); })); },
+    after(o, el) {
+      el.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { o.i = +b.getAttribute('data-i'); this.press('a'); }));
+      el.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { o.m = +b.getAttribute('data-m'); this.press('a'); }));
+      keepInView(el.querySelector('.scRows'), o, o.view || 'setup');
+    },
     press(k) {
       const o = S.ov, p = SC.prog;
       if (p && p.state === 'running') {
@@ -47,7 +51,7 @@
         return;
       }
       if (o.view === 'done') {
-        const list = (SC.result && SC.result.missedList) || [], n = Math.min(list.length, 40) + 1;
+        const list = (SC.result && SC.result.missedList) || [], n = Math.min(list.length, 500) + 1;
         if (k === 'up' || k === 'down') { o.m = J.wrap(o.m || 0, k === 'up' ? -1 : 1, n); sfx('move'); return ren(); }
         if (k === 'a') { if (!o.m || o.m >= n) { J.closeOv(); return; } const it = list[o.m - 1], g = J.byId(it.id); if (g) openArtPick(g, () => J.openOv(o)); return; }
         if (k === 'b') { sfx('back'); J.closeOv(); }
@@ -83,6 +87,25 @@
       '<div class="scBar"><i style="width:' + pct + '%"></i></div><div class="scNums"><span><b>' + p.done + '</b> of ' + p.total + '</span><span class="ok"><b>' + p.found + '</b> found</span><span class="no"><b>' + p.missed + '</b> not found</span></div>' +
       '<small>Y stops · B keeps it going in the background</small></div></div>';
   }
+  // The overlay is redrawn on every move, so the list would jump back to the top. Put it back where it was, then scroll
+  // just enough that the highlighted item (and the label above it) is fully on screen. Works for wrap-around too.
+  function keepInView(box, o, key) {
+    if (!box) return;
+    o.scroll = o.scroll || {};
+    box.scrollTop = o.scroll[key] || 0;
+    const on = box.querySelector('.on');
+    if (on) {
+      const pad = Math.round(innerHeight * 0.055), b = box.getBoundingClientRect(), r = on.getBoundingClientRect();
+      const prev = on.previousElementSibling, top = prev && !prev.matches('button') ? prev.getBoundingClientRect().top : r.top;
+      if (!prev || box.querySelector('button') === on) box.scrollTop = 0;
+      else if (r.bottom > b.bottom - pad) box.scrollTop += r.bottom - b.bottom + pad;
+      else if (top < b.top + pad) box.scrollTop -= b.top + pad - top;
+    }
+    o.scroll[key] = box.scrollTop;
+    box.classList.toggle('more', box.scrollTop + box.clientHeight < box.scrollHeight - 2);
+    box.classList.toggle('less', box.scrollTop > 2);
+    box.addEventListener('scroll', () => { o.scroll[key] = box.scrollTop; box.classList.toggle('more', box.scrollTop + box.clientHeight < box.scrollHeight - 2); box.classList.toggle('less', box.scrollTop > 2); }, { passive: true });
+  }
   function doneView(o) {
     const r = SC.result, list = r.missedList || [];
     const head = r.state === 'error' ? 'Paused: GitHub\'s limit' : r.state === 'stopped' ? 'Stopped' : 'All done';
@@ -92,7 +115,7 @@
       '<div class="scStats"><span><b>' + r.found + '</b>found</span><span><b>' + r.missed + '</b>not found</span></div>' +
       '<div class="scDeco">' + SC.recent.slice(0, 6).map((u, i) => '<i style="--k:' + i + ';background-image:url(\'' + esc(fu(u)) + '\')"></i>').join('') + '</div></div>' +
       '<div class="scRows">' + '<button class="scGo' + (!o.m ? ' on' : '') + '" data-m="0">' + svg(I.check) + 'Done</button>' +
-      (list.length ? '<div class="scLbl">Not found · A picks the art</div>' : '') + list.slice(0, 40).map((it, i) => '<button class="scRow miss' + (o.m === i + 1 ? ' on' : '') + '" data-m="' + (i + 1) + '">' + svg(I.box) + '<span><b>' + esc(it.title) + '</b><small>' + esc(sysName(it.system)) + '</small></span><em>Pick art ›</em></button>').join('') + '</div></div>';
+      (list.length ? '<div class="scLbl">Not found · A picks the art</div>' : '') + list.slice(0, 500).map((it, i) => '<button class="scRow miss' + (o.m === i + 1 ? ' on' : '') + '" data-m="' + (i + 1) + '">' + svg(I.box) + '<span><b>' + esc(it.title) + '</b><small>' + esc(sysName(it.system)) + '</small></span><em>Pick art ›</em></button>').join('') + '</div></div>';
   }
   async function begin() {
     const kinds = Object.keys(SC.kinds).filter((k) => SC.kinds[k]);
@@ -134,7 +157,7 @@
     },
     after(o, el) {
       el.querySelectorAll('.apCard').forEach((b) => b.addEventListener('click', () => { o.i = +b.getAttribute('data-i'); this.press('a'); }));
-      const on = el.querySelector('.apCard.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+      keepInView(el.querySelector('.apGrid'), o, 'grid');
     },
     press(k) {
       const o = S.ov, n = o.r && o.r.items ? o.r.items.length : 0, C = 4;

@@ -79,7 +79,8 @@
     if (started || failed) { clearInterval(watch); return; }
     const t = document.querySelector('.ejs_loading_text, .ejs_error_text');
     const txt = t ? t.textContent.trim() : '';
-    if (/error|failed|outdated|not found/i.test(txt)) { fail(txt); clearInterval(watch); }
+    if (/outdated graphics/i.test(txt)) { fail('This PC\'s graphics can\'t run the ' + SY.t + ' emulator (it needs WebGL 2). Updating your graphics driver from NVIDIA, AMD or Intel usually fixes this.'); clearInterval(watch); }
+    else if (/error|failed|outdated|not found/i.test(txt)) { fail(txt); clearInterval(watch); }
     else if (txt) $('ldSub').textContent = txt.replace(/^Download Game Core/i, 'Getting the ' + SY.t + ' emulator ready').replace(/^Download Game Data/i, 'Loading the game').replace(/^Decompress Game Data/i, 'Unpacking the game');
   }, 250);
   setTimeout(() => { if (!started && !failed) fail('The game didn\'t start. The file may be damaged, or in a format this emulator can\'t read (for disc games try .chd or .cue/.bin).'); }, 90000);

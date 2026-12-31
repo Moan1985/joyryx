@@ -116,8 +116,12 @@ class EmulatorJS {
                     return;
                 }
                 try {
-                    let res = await fetch(path)
-                    if ((opts.type && opts.type.toLowerCase() === "arraybuffer") || !opts.type) {
+                    // JOYRYX: files come from the joyryx-retro: scheme. Treat a missing file as missing (not as data),
+                    // and honour responseType like the http branch does, so core reports are read as JSON.
+                    let res = await fetch(path);
+                    if (!res.ok) { cb(-1); return; }
+                    const want = (opts.type || opts.responseType || "arraybuffer").toLowerCase();
+                    if (want === "arraybuffer") {
                         res = await res.arrayBuffer();
                     } else {
                         res = await res.text();
