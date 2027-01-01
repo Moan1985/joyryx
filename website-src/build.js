@@ -91,7 +91,8 @@ hook('<span style="display: block; font: 700 22px \'Barlow Semi Condensed\', san
 hook('<span style="font-size: 14px; color: #A89CA5">Opens what', '<span id="k-desc" style="font-size: 14px; color: #A89CA5">Opens what');
 hook('<span aria-live="polite" style="font-weight: 600;', '<span id="acname" aria-live="polite" style="font-weight: 600;');
 hook('<p style="margin: 0; font-size: 14px; color: #A89CA5">Version', '<p id="ver" style="margin: 0; font-size: 14px; color: #A89CA5">Version');
-hook('Free &amp; open source · Version 0.3.8', 'Free &amp; open source · <span id="badgever">Version 0.3.8</span>');
+if (!/Free &amp; open source · Version [\d.]+/.test(html)) throw new Error('hook not found: version badge');
+html = html.replace(/Free &amp; open source · (Version [\d.]+)/, 'Free &amp; open source · <span id="badgever">$1</span>');
 
 const K = script.match(/const K = (\[[\s\S]*?\]);\n/)[1];
 const W = script.match(/const W = (\[[\s\S]*?\]);\n/)[1];
