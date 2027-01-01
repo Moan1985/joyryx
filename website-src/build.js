@@ -65,6 +65,7 @@ let html = render(body, V);
 
 // pictures
 const BLOB = {
+  '93b0ee90150beedaaf0e95fe6128d284': 'quicktune.jpg', '6cd18ad5f2b7952b7ecc9cfb1c5795ad': 'tour.jpg',
   '55070d266a1c55a85138e4a2eb29c115': 'controller.webp',
   '44b3c7a0107c7b810f90ce2ed807a060': 'home.jpg', c69807212afa5e2b94d4d9620ec76d7d: 'discover.jpg', '70f917be2e32227aff4d929dd261b39b': 'playroom.jpg',
   '7e5b4e8c6fd303fb7372d2ae8453e329': 'journey.jpg', '986ebc85f1dd1165dcd3e60333cf8959': 'command.jpg', b7b9668eba10ec8cc678e8eee57e6341: 'workshop.jpg',
