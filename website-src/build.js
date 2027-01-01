@@ -65,6 +65,7 @@ let html = render(body, V);
 
 // pictures
 const BLOB = {
+  '55070d266a1c55a85138e4a2eb29c115': 'controller.webp',
   '44b3c7a0107c7b810f90ce2ed807a060': 'home.jpg', c69807212afa5e2b94d4d9620ec76d7d: 'discover.jpg', '70f917be2e32227aff4d929dd261b39b': 'playroom.jpg',
   '7e5b4e8c6fd303fb7372d2ae8453e329': 'journey.jpg', '986ebc85f1dd1165dcd3e60333cf8959': 'command.jpg', b7b9668eba10ec8cc678e8eee57e6341: 'workshop.jpg',
   eed4175f580bb2ccad36b97464b3f51c: 'arcade.jpg', '8d1ced89c985a49b191f8ef37fccb769': 'social.jpg', '603938d172b420f4ea561628a7cf764a': 'library.jpg',
@@ -79,13 +80,6 @@ if (/\/_blob\//.test(html)) throw new Error('a picture was left out');
 
 // hooks for the interactive parts
 const hook = (a, b) => { if (!html.includes(a)) throw new Error('hook not found: ' + a.slice(0, 60)); html = html.replace(a, b); };
-hook('<rect x="118" y="38"', '<rect id="k-lb1" x="118" y="38"');
-hook('<rect x="352" y="38"', '<rect id="k-lb2" x="352" y="38"');
-hook('<rect x="248" y="140"', '<rect id="k-view" x="248" y="140"');
-hook('<rect x="318" y="140"', '<rect id="k-menu" x="318" y="140"');
-hook('<circle cx="452" cy="128"', '<circle id="k-y" cx="452" cy="128"');
-hook('<circle cx="494" cy="170"', '<circle id="k-b" cx="494" cy="170"');
-hook('<circle cx="452" cy="212"', '<circle id="k-a" cx="452" cy="212"');
 hook('<span style="display: block; font: 700 22px \'Barlow Semi Condensed\', sans-serif">', '<span id="k-title" style="display: block; font: 700 22px \'Barlow Semi Condensed\', sans-serif">');
 hook('<span style="font-size: 14px; color: #A89CA5">Opens what', '<span id="k-desc" style="font-size: 14px; color: #A89CA5">Opens what');
 hook('<span aria-live="polite" style="font-weight: 600;', '<span id="acname" aria-live="polite" style="font-weight: 600;');

@@ -39,6 +39,9 @@ a{color:#FFF5ED;text-decoration:none}a:hover{color:#FFCB70}
 .faq summary{list-style:none;cursor:pointer}.faq summary::-webkit-details-marker{display:none}
 @media (max-width:860px){.two{grid-template-columns:1fr !important}.hide-s{display:none !important}.h1x{font-size:52px !important}}
 @media (prefers-reduced-motion: reduce){.jx *{animation:none !important;transition:none !important}}
+.hs{animation:hsPulse 1.8s ease-in-out infinite}
+@keyframes hsPulse{50%{box-shadow:0 0 34px var(--ac,#FF6542)}}
+@media (prefers-reduced-motion: reduce){.hs{animation:none}}
 </style>
 
 </head>
@@ -237,27 +240,16 @@ a{color:#FFF5ED;text-decoration:none}a:hover{color:#FFCB70}
 </div>
 </div>
 <div class="rv" style="position: relative">
-<svg viewBox="0 0 600 380" role="img" aria-label="Game controller with its buttons labelled" style="width: 100%; overflow: visible; filter: drop-shadow(0 40px 50px rgba(0,0,0,.6))">
-<rect id="k-lb1" x="118" y="38" width="130" height="30" rx="15" fill="#2A2028" stroke="rgba(255,255,255,.2)" stroke-width="2"></rect>
-<rect id="k-lb2" x="352" y="38" width="130" height="30" rx="15" fill="#2A2028" stroke="rgba(255,255,255,.2)" stroke-width="2"></rect>
-<text x="183" y="59" fill="#FFF5ED" font-size="14" font-weight="700" text-anchor="middle" font-family="Inter">LB</text>
-<text x="417" y="59" fill="#FFF5ED" font-size="14" font-weight="700" text-anchor="middle" font-family="Inter">RB</text>
-<path d="M150 70H450C520 70 560 110 575 180L595 290C605 340 570 372 530 357C500 346 480 312 455 287H145C120 312 100 346 70 357C30 372-5 340 5 290L25 180C40 110 80 70 150 70Z" fill="#1E161D" stroke="rgba(255,255,255,.14)" stroke-width="2"></path>
-<circle cx="172" cy="168" r="36" fill="#0C080C"></circle><circle cx="172" cy="168" r="22" fill="#2E2430"></circle>
-<circle cx="372" cy="250" r="32" fill="#0C080C"></circle><circle cx="372" cy="250" r="19" fill="#2E2430"></circle>
-<path d="M218 222h28v-28h24v28h28v24h-28v28h-24v-28h-28z" fill="#0C080C"></path>
-<rect id="k-view" x="248" y="140" width="34" height="18" rx="9" fill="#3A2E38"></rect>
-<rect id="k-menu" x="318" y="140" width="34" height="18" rx="9" fill="#3A2E38"></rect>
-<circle cx="300" cy="200" r="15" style="fill:var(--ac);"></circle>
-<circle id="k-y" cx="452" cy="128" r="21" fill="#E3B341" stroke="#fff" stroke-width="0"></circle>
-<circle cx="410" cy="170" r="21" fill="#4C8DFF" stroke="#fff" stroke-width="0"></circle>
-<circle id="k-b" cx="494" cy="170" r="21" fill="#F85149" stroke="#fff" stroke-width="0"></circle>
-<circle id="k-a" cx="452" cy="212" r="21" fill="#3FB950" stroke="#fff" stroke-width="5"></circle>
-<text x="452" y="135" fill="#120C10" font-size="20" font-weight="800" text-anchor="middle" font-family="Inter">Y</text>
-<text x="410" y="177" fill="#120C10" font-size="20" font-weight="800" text-anchor="middle" font-family="Inter">X</text>
-<text x="494" y="177" fill="#120C10" font-size="20" font-weight="800" text-anchor="middle" font-family="Inter">B</text>
-<text x="452" y="219" fill="#120C10" font-size="20" font-weight="800" text-anchor="middle" font-family="Inter">A</text>
-</svg>
+<div style="position: relative; width: 100%; filter: drop-shadow(0 40px 50px rgba(0,0,0,.65)) drop-shadow(0 0 60px color-mix(in srgb, var(--ac) 18%, transparent))">
+<img src="assets/controller.webp" alt="A white 8BitDo controller with glowing orange rings around both sticks" style="display: block; width: 100%; height: auto">
+<span class="hs" data-hs="lb" aria-hidden="true" style="position: absolute; left: 23.2%; top: 3.4%; width: 15%; height: 3.2%; border-radius: 999px; border: 3px solid var(--ac); box-shadow: 0 0 22px var(--ac), inset 0 0 14px color-mix(in srgb, var(--ac) 60%, transparent); opacity: 0; transform: translate(-50%, -50%); transition: opacity .25s ease; pointer-events: none"></span>
+<span class="hs" data-hs="lb" aria-hidden="true" style="position: absolute; left: 76.4%; top: 3.4%; width: 15%; height: 3.2%; border-radius: 999px; border: 3px solid var(--ac); box-shadow: 0 0 22px var(--ac), inset 0 0 14px color-mix(in srgb, var(--ac) 60%, transparent); opacity: 0; transform: translate(-50%, -50%); transition: opacity .25s ease; pointer-events: none"></span>
+<span class="hs" data-hs="view" aria-hidden="true" style="position: absolute; left: 49.7%; top: 12.6%; width: 7.4%; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--ac); box-shadow: 0 0 22px var(--ac), inset 0 0 14px color-mix(in srgb, var(--ac) 60%, transparent); opacity: 0; transform: translate(-50%, -50%); transition: opacity .25s ease; pointer-events: none"></span>
+<span class="hs" data-hs="menu" aria-hidden="true" style="position: absolute; left: 63.2%; top: 12.6%; width: 6%; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--ac); box-shadow: 0 0 22px var(--ac), inset 0 0 14px color-mix(in srgb, var(--ac) 60%, transparent); opacity: 0; transform: translate(-50%, -50%); transition: opacity .25s ease; pointer-events: none"></span>
+<span class="hs" data-hs="y" aria-hidden="true" style="position: absolute; left: 79.5%; top: 14.9%; width: 8.6%; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--ac); box-shadow: 0 0 22px var(--ac), inset 0 0 14px color-mix(in srgb, var(--ac) 60%, transparent); opacity: 0; transform: translate(-50%, -50%); transition: opacity .25s ease; pointer-events: none"></span>
+<span class="hs" data-hs="b" aria-hidden="true" style="position: absolute; left: 86.9%; top: 24.9%; width: 8.6%; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--ac); box-shadow: 0 0 22px var(--ac), inset 0 0 14px color-mix(in srgb, var(--ac) 60%, transparent); opacity: 0; transform: translate(-50%, -50%); transition: opacity .25s ease; pointer-events: none"></span>
+<span class="hs" data-hs="a" aria-hidden="true" style="position: absolute; left: 79.5%; top: 35.0%; width: 8.6%; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--ac); box-shadow: 0 0 22px var(--ac), inset 0 0 14px color-mix(in srgb, var(--ac) 60%, transparent); opacity: 1; transform: translate(-50%, -50%); transition: opacity .25s ease; pointer-events: none"></span>
+</div>
 <div aria-live="polite" style="margin: 18px auto 0; max-width: 460px; text-align: center; padding: 16px 20px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1)">
 <span id="k-title" style="display: block; font: 700 22px 'Barlow Semi Condensed', sans-serif">Select</span>
 <span id="k-desc" style="font-size: 14px; color: #A89CA5">Opens what is highlighted, or plays the game.</span>
@@ -816,6 +808,7 @@ a{color:#FFF5ED;text-decoration:none}a:hover{color:#FFCB70}
   var chips = $$('.chipb'), key = 'a';
   function paintKeys() {
     chips.forEach(function (b, i) { var on = K[i][0] === key; b.style.background = on ? 'color-mix(in srgb, ' + AC + ' 16%, #140E14)' : '#140E14'; b.style.borderColor = on ? AC : 'rgba(255,255,255,.08)'; });
+    $$('[data-hs]').forEach(function (el) { var id = el.getAttribute('data-hs'); el.style.opacity = (id === key || (id === 'a' && key === 'view')) ? '1' : '0'; });
     var fill = function (id, on, off) { var el = document.getElementById(id); if (el) el.style.fill = on ? AC : off; };
     fill('k-lb1', key === 'lb', '#2A2028'); fill('k-lb2', key === 'lb', '#2A2028');
     fill('k-view', key === 'view', '#3A2E38'); fill('k-menu', key === 'menu', '#3A2E38');

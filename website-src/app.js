@@ -56,6 +56,7 @@
   var chips = $$('.chipb'), key = 'a';
   function paintKeys() {
     chips.forEach(function (b, i) { var on = K[i][0] === key; b.style.background = on ? 'color-mix(in srgb, ' + AC + ' 16%, #140E14)' : '#140E14'; b.style.borderColor = on ? AC : 'rgba(255,255,255,.08)'; });
+    $$('[data-hs]').forEach(function (el) { var id = el.getAttribute('data-hs'); el.style.opacity = (id === key || (id === 'a' && key === 'view')) ? '1' : '0'; });
     var fill = function (id, on, off) { var el = document.getElementById(id); if (el) el.style.fill = on ? AC : off; };
     fill('k-lb1', key === 'lb', '#2A2028'); fill('k-lb2', key === 'lb', '#2A2028');
     fill('k-view', key === 'view', '#3A2E38'); fill('k-menu', key === 'menu', '#3A2E38');
