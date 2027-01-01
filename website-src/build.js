@@ -65,6 +65,10 @@ let html = render(body, V);
 
 // pictures
 const BLOB = {
+  '44b3c7a0107c7b810f90ce2ed807a060': 'home.jpg', c69807212afa5e2b94d4d9620ec76d7d: 'discover.jpg', '70f917be2e32227aff4d929dd261b39b': 'playroom.jpg',
+  '7e5b4e8c6fd303fb7372d2ae8453e329': 'journey.jpg', '986ebc85f1dd1165dcd3e60333cf8959': 'command.jpg', b7b9668eba10ec8cc678e8eee57e6341: 'workshop.jpg',
+  eed4175f580bb2ccad36b97464b3f51c: 'arcade.jpg', '8d1ced89c985a49b191f8ef37fccb769': 'social.jpg', '603938d172b420f4ea561628a7cf764a': 'library.jpg',
+  '252e9cfb542f481963c57d6744d55607': 'store.jpg', '1b6395db3e9bf0ad056ff52133dec85e': 'guide.jpg',
   '262beb263cef654d6ebeae89881c8735': 'joyryx-horizontal-solar-ember.svg', '65eaf1fa2a199314f55754b496549e59': 'joyryx-horizontal-solar-ember.svg', '2e09095fc6699e2ab94d2276ea89f883': 'joyryx-symbol-solar-ember.svg',
   fe731b88cdba1fe3b1fa9146126cd927: 'home.jpg', '5027860931f05705774ad82a9b86d51b': 'discover.jpg', '38d72c2eef9818587231f5a0836a0d07': 'playroom.jpg',
   d79eef0644ba0e2985d443a9727aea93: 'journey.jpg', b93e169ec119006e8dcd8507b8a6e4a0: 'command.jpg', ed61cea13f430bd12effe970245f85e6: 'workshop.jpg',
@@ -120,6 +124,7 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT + '/assets', { recursive: true });
 fs.writeFileSync(OUT + '/index.html', page);
 fs.writeFileSync(OUT + '/.nojekyll', '');
-for (const f of new Set(Object.values(BLOB))) fs.copyFileSync(ART + '/assets/' + f, OUT + '/assets/' + f);
+const used = new Set((page.match(/assets\/[\w.-]+/g) || []).map((x) => x.slice(7)));
+for (const f of used) fs.copyFileSync(ART + '/assets/' + f, OUT + '/assets/' + f);
 const left = page.match(/\{\{[^}]*\}\}|<sc-|<x-dc|onClick=/g);
 console.log('index.html', page.length, 'bytes; leftovers:', left || 'none');
