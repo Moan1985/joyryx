@@ -65,7 +65,7 @@ let html = render(body, V);
 
 // pictures
 const BLOB = {
-  '262beb263cef654d6ebeae89881c8735': 'joyryx-horizontal-white.svg', '2e09095fc6699e2ab94d2276ea89f883': 'joyryx-symbol-solar-ember.svg',
+  '262beb263cef654d6ebeae89881c8735': 'joyryx-horizontal-solar-ember.svg', '65eaf1fa2a199314f55754b496549e59': 'joyryx-horizontal-solar-ember.svg', '2e09095fc6699e2ab94d2276ea89f883': 'joyryx-symbol-solar-ember.svg',
   fe731b88cdba1fe3b1fa9146126cd927: 'home.jpg', '5027860931f05705774ad82a9b86d51b': 'discover.jpg', '38d72c2eef9818587231f5a0836a0d07': 'playroom.jpg',
   d79eef0644ba0e2985d443a9727aea93: 'journey.jpg', b93e169ec119006e8dcd8507b8a6e4a0: 'command.jpg', ed61cea13f430bd12effe970245f85e6: 'workshop.jpg',
   '62b71ae16f4b51dd12e9d6e13d16b664': 'arcade.jpg', ff120b2142c6cbee3306260453af61d8: 'social.jpg', f8aae139c910bd5f070240ebcbe01259: 'quicktune.jpg',
