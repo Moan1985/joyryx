@@ -10,6 +10,19 @@
   const G = ctx.game, SY = ctx.sys;
   let SET = Object.assign({}, ctx.settings), states = ctx.states || [], aspect = SY.aspect || 4 / 3, started = false, menuOpen = false;
   document.documentElement.style.setProperty('--c', SY.c);
+  JXPads.setProfiles(ctx.pads || {});
+  // ---------- button layout: which controller button (standard layout) presses each of the console's buttons ----------
+  // "By position" matches the original controller's shape (the bottom button is the bottom button: B on a SNES, A on an
+  // N64, Cross on a PlayStation). "By letter" matches the letters printed on an Xbox controller instead.
+  const BY_POS = { 0: 0, 8: 1, 1: 2, 9: 3, 10: 4, 11: 5, 12: 6, 13: 7, 2: 8, 3: 9, 14: 10, 15: 11, 4: 12, 5: 13, 6: 14, 7: 15 };
+  const BY_LETTER = Object.assign({}, BY_POS, { 8: 0, 0: 1, 9: 2, 1: 3 });
+  const SCHEME = (window.JX_SCHEMES || {})[SY.id] || [[0, 'B'], [8, 'A'], [1, 'Y'], [9, 'X'], [10, 'L'], [11, 'R'], [12, 'L2'], [13, 'R2'], [2, 'Select'], [3, 'Start'], [4, 'Up'], [5, 'Down'], [6, 'Left'], [7, 'Right']];
+  // only the console's own buttons are pressed in the game (and the D-pad, for the left stick)
+  const SCHEME_IDS = [...new Set(SCHEME.map((x) => x[0]).concat([4, 5, 6, 7]))];
+  const layoutOf = () => Object.assign({ style: 'position', map: {} }, SET.layout || {});
+  function srcFor(r) { const L = layoutOf(); if (L.map && L.map[r] != null) return L.map[r]; return (L.style === 'letter' ? BY_LETTER : BY_POS)[r]; }
+  const stickMode = () => SET.stick || (SY.id === 'n64' ? 'analog' : 'dpad');
+  const PADNAME = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Select', 'Start', 'Left stick click', 'Right stick click', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right', 'Home'];
   document.title = G.title + ' · JOYRYX';
 
   // ---------- console art ----------
@@ -87,6 +100,8 @@
 
   async function onStart() {
     started = true; body.classList.remove('booting'); JXR.ready();
+    const pads = JXPads.readAll();
+    if (pads.length) toast(pads.length === 1 ? JXPads.nameOf(pads[0].id) + ' ready' : pads.length + ' controllers ready');
     applySettings();
     if (ctx.resume === 'auto' || typeof ctx.resume === 'number') {
       const slot = ctx.resume === 'auto' ? 0 : ctx.resume;
@@ -143,12 +158,30 @@
   if (JXR.ach) JXR.ach().then((r) => { if (r && !r.error && r.total) ACH = r; }).catch(() => {});
   const views = {
     main: () => [['resume', 'Resume'], ['save', 'Save state', states.filter((s) => s.slot).length + ' saved'], ['load', 'Load state'], ['screen', 'Screen & art'], ['controls', 'Controls']].concat(ACH && ACH.total ? [['ach', 'Achievements', ACH.done + ' of ' + ACH.total]] : []).concat([['restart', 'Restart game'], ['quit', 'Quit to JOYRYX', SET.autosave ? 'progress is saved' : '']]),
-    screen: () => [['bezel', 'Bars beside the game'], ['look', 'Picture'], ['size', 'Shape'], ['scope', 'Remember for'], ['back', 'Done']]
+    screen: () => [['bezel', 'Bars beside the game'], ['look', 'Picture'], ['size', 'Shape'], ['scope', 'Remember for'], ['back', 'Done']],
+    controls: () => [['layout', 'Button layout', 'change what each button does'], ['style', 'Layout style'], ['stick', 'Left stick'], ['teach', 'Set up my controller', 'if buttons are mixed up'], ['back', 'Done']],
+    layout: () => SCHEME.map(([r, t]) => ['btn' + r, t]).concat([['reset', 'Reset to default'], ['back', 'Done']])
   };
-  function label(k) { if (k === 'scope') return scope === 'system' ? SY.t + ' games' : 'All systems'; const o = OPT[k].find((x) => x[0] === SET[k]); return o ? o[1] : ''; }
+  let listen = null, teach = null;
+  function label(k) {
+    if (k === 'scope') return scope === 'system' ? SY.t + ' games' : 'All systems';
+    if (k === 'style') return layoutOf().style === 'letter' ? 'By letter (like Xbox)' : 'By position (like the original)';
+    if (k === 'stick') return stickMode() === 'analog' ? 'Analog stick' : 'Moves the D-pad';
+    if (/^btn\d+$/.test(k)) { const r = +k.slice(3); if (listen && listen.r === r) return 'Press a button…'; const src = srcFor(r); return src == null || src < 0 ? 'Not set' : PADNAME[src]; }
+    const o = OPT[k].find((x) => x[0] === SET[k]); return o ? o[1] : '';
+  }
+  const hasVal = (id) => OPT[id] || id === 'scope' || id === 'style' || id === 'stick' || /^btn\d+$/.test(id);
+  function whoPlays() {
+    const pads = JXPads.readAll(); if (!pads.length) return 'No controller found yet. Press a button on it, or check that it\'s on and paired.';
+    const pl = JXPads.players, seen = {};
+    return pads.map((x) => { const n = pl[x.key]; const name = JXPads.nameOf(x.id); if (seen[name + n]) return ''; seen[name + n] = 1; return (n == null ? 'Press a button to join' : 'Player ' + (n + 1)) + ': ' + name + (x.known ? '' : ' (unusual layout)'); }).filter(Boolean).join(' · ');
+  }
   function renderMenu() {
     const m = $('menu');
-    const side = '<div class="mSide"><span class="k">PAUSED · ' + esc(SY.t.toUpperCase()) + '</span><h1>' + esc(G.title) + '</h1><p>' + esc(view === 'screen' ? 'Left and right change a setting. It shows straight away.' : view === 'save' ? 'Pick a slot to save in. Saving over a slot replaces it.' : view === 'load' ? 'Pick a save to go back to.' : view === 'controls' ? 'Your controller works like the console\'s own.' : 'Your game is paused.') + '</p></div>';
+    const sideTxt = view === 'screen' ? 'Left and right change a setting. It shows straight away.' : view === 'save' ? 'Pick a slot to save in. Saving over a slot replaces it.' : view === 'load' ? 'Pick a save to go back to.'
+      : view === 'controls' ? whoPlays() : view === 'layout' ? (listen ? 'Press the button you want for ' + SCHEME.find((x) => x[0] === listen.r)[1] + '. Nothing for a few seconds keeps it as it is.' : 'Pick a ' + SY.t + ' button, press A, then press the button you want for it. Saved for ' + SY.t + ' games.')
+      : view === 'teach' ? 'Teaching JOYRYX your controller. Press each button as it\'s shown. Nothing for a few seconds skips one; Esc stops.' : 'Your game is paused.';
+    const side = '<div class="mSide"><span class="k">PAUSED · ' + esc(SY.t.toUpperCase()) + '</span><h1>' + esc(view === 'layout' ? 'Button layout' : view === 'teach' ? 'Set up my controller' : view === 'controls' ? 'Controls' : G.title) + '</h1><p>' + esc(sideTxt) + '</p></div>';
     let list = '';
     if (view === 'save' || view === 'load') {
       const slots = view === 'save' ? [1, 2, 3] : [0, 1, 2, 3];
@@ -159,16 +192,19 @@
       list = '<div class="achHead"><b>' + ACH.done + ' of ' + ACH.total + ' unlocked</b><span>' + ACH.points + ' of ' + ACH.max + ' points · RetroAchievements</span><i><i style="width:' + Math.round(ACH.done / ACH.total * 100) + '%"></i></i></div>' +
         '<div class="achList">' + it.slice(start, start + 6).map((a, j) => '<div class="achIt' + (a.done ? ' got' : '') + (start + j === sel ? ' on' : '') + '"><img src="' + esc(a.done ? a.badge : a.badgeLocked) + '" alt=""><span><b>' + esc(a.title) + '</b><small>' + esc(a.desc) + '</small></span><em>' + a.points + '</em></div>').join('') + '</div>' +
         '<div class="mHint"><kbd>▲ ▼</kbd> scroll · <kbd>B</kbd> back · unlocking works when playing through RetroArch</div>';
-    } else if (view === 'controls') {
-      list = '<div class="ctl"><b>Pause</b><span>Home, or hold Select + Start</span><b>Move</b><span>D-pad or left stick</span><b>Buttons</b><span>A, B, X, Y and the shoulder buttons match the console\'s</span><b>Start / Select</b><span>Menu / View on Xbox-style controllers</span><b>Keyboard</b><span>Arrows, X, Z, A, S, Enter, Shift · Esc pauses</span></div><button class="mi on" data-i="0" style="margin-top:3vh">Back</button>';
+    } else if (view === 'teach') {
+      const stp = TEACH[teach.step] || TEACH[TEACH.length - 1], left = Math.max(0, Math.ceil((teach.until - performance.now()) / 1000));
+      list = '<div class="teach"><div class="tProg"><i style="width:' + Math.round(teach.step / TEACH.length * 100) + '%"></i></div><span class="tStep">' + (teach.step + 1) + ' of ' + TEACH.length + '</span><b class="tAsk">Press ' + esc(stp[1]) + '</b>' +
+        '<span class="tPad">' + esc(teach.key ? JXPads.nameOf(teach.id) : 'on the controller you want to set up') + '</span><span class="tSkip">' + (left <= 4 ? 'Skipping in ' + left + '…' : '') + '</span></div><div class="mHint"><kbd>Esc</kbd> stop · nothing pressed skips a button</div>';
     } else {
       const items = views[view]();
-      list = items.map(([id, t, sub], i) => '<button class="mi' + (i === sel ? ' on' : '') + (id === 'quit' ? ' danger' : '') + '" data-i="' + i + '">' + esc(t) + (OPT[id] || id === 'scope' ? '<span class="val">' + esc(label(id)) + '</span>' : sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>').join('') +
-        '<div class="mHint"><kbd>A</kbd> choose · <kbd>B</kbd> ' + (view === 'main' ? 'resume' : 'back') + (view === 'screen' ? ' · <kbd>◀ ▶</kbd> change' : '') + '</div>';
+      const start = view === 'layout' ? Math.max(0, Math.min(sel - 3, items.length - 8)) : 0, shown = view === 'layout' ? items.slice(start, start + 8) : items;
+      list = shown.map(([id, t, sub], j) => { const i = start + j; return '<button class="mi' + (i === sel ? ' on' : '') + (listen && id === 'btn' + listen.r ? ' listening' : '') + (id === 'quit' ? ' danger' : '') + '" data-i="' + i + '">' + esc(t) + (hasVal(id) ? '<span class="val' + (/^btn/.test(id) ? ' plain' : '') + '">' + esc(label(id)) + '</span>' : sub ? '<small>' + esc(sub) + '</small>' : '') + '</button>'; }).join('') +
+        '<div class="mHint"><kbd>A</kbd> ' + (view === 'layout' ? 'change' : 'choose') + ' · <kbd>B</kbd> ' + (view === 'main' ? 'resume' : 'back') + (view === 'screen' || view === 'controls' ? ' · <kbd>◀ ▶</kbd> change' : '') + '</div>';
     }
     m.innerHTML = side + '<div class="mList">' + list + '</div>';
   }
-  function count() { return view === 'save' ? 3 : view === 'load' ? 4 : view === 'controls' ? 1 : view === 'ach' ? ACH.items.length : views[view]().length; }
+  function count() { return view === 'save' ? 3 : view === 'load' ? 4 : view === 'teach' ? 1 : view === 'ach' ? ACH.items.length : views[view]().length; }
   async function openMenu() {
     if (!started) { if (failed) quit(); return; }
     if (menuOpen) return closeMenu();
@@ -178,7 +214,7 @@
     states = await JXR.states();
     $('menu').hidden = false; renderMenu();
   }
-  function closeMenu() { menuOpen = false; $('menu').hidden = true; try { EJS_emulator.play(); } catch (e) {} }
+  function closeMenu() { if (teach) return; listen = null; menuOpen = false; $('menu').hidden = true; try { EJS_emulator.play(); } catch (e) {} }
   function change(k, d) {
     if (k === 'scope') { scope = scope === 'system' ? 'all' : 'system'; renderMenu(); return; }
     const o = OPT[k], i = o.findIndex((x) => x[0] === SET[k]);
@@ -186,10 +222,27 @@
     applySettings(); renderMenu();
     JXR.setSettings({ [k]: SET[k] }, scope === 'system');
   }
+  function saveLayout(L) { SET.layout = L; JXR.setSettings({ layout: L }, true); }
+  function setStyle(d) { const L = layoutOf(); saveLayout({ style: L.style === 'letter' ? 'position' : 'letter', map: {} }); renderMenu(); toast(layoutOf().style === 'letter' ? 'Buttons match the letters on an Xbox controller' : 'Buttons match the original controller\'s shape'); }
+  function setStick() { SET.stick = stickMode() === 'analog' ? 'dpad' : 'analog'; JXR.setSettings({ stick: SET.stick }, true); renderMenu(); }
   async function choose() {
+    if (view === 'teach') return;
+    if (view === 'controls') {
+      const id = views.controls()[sel][0];
+      if (id === 'back') { view = 'main'; sel = 4; return renderMenu(); }
+      if (id === 'layout') { view = 'layout'; sel = 0; return renderMenu(); }
+      if (id === 'style') return setStyle(1);
+      if (id === 'stick') return setStick();
+      if (id === 'teach') return startTeach();
+    }
+    if (view === 'layout') {
+      const id = views.layout()[sel][0];
+      if (id === 'back') { view = 'controls'; sel = 0; return renderMenu(); }
+      if (id === 'reset') { saveLayout({ style: layoutOf().style, map: {} }); toast('Layout reset'); return renderMenu(); }
+      listen = { r: +id.slice(3), ready: false, until: performance.now() + 6000 }; return renderMenu();
+    }
     if (view === 'save') { const n = [1, 2, 3][sel]; await saveTo(n); view = 'main'; sel = 1; return renderMenu(); }
     if (view === 'load') { const n = [0, 1, 2, 3][sel]; if (await loadFrom(n)) return closeMenu(); return; }
-    if (view === 'controls') { view = 'main'; sel = 4; return renderMenu(); }
     if (view === 'ach') return;
     const id = views[view]()[sel][0];
     if (view === 'screen') { if (id === 'back') { view = 'main'; sel = 3; return renderMenu(); } return change(id, 1); }
@@ -202,57 +255,131 @@
     if (id === 'restart') { try { EJS_emulator.gameManager.restart(); } catch (e) {} toast('Restarted'); return closeMenu(); }
     if (id === 'quit') { $('menu').innerHTML = '<div class="mSide"><span class="k">SAVING</span><h1>See you soon</h1><p>Going back to JOYRYX…</p></div>'; return quit(); }
   }
-  function back() { if (view === 'main') return closeMenu(); const was = view; view = 'main'; sel = { save: 1, load: 2, screen: 3, controls: 4, ach: 5 }[was] || 0; renderMenu(); }
+  function back() {
+    if (teach) return stopTeach('Controller setup stopped');
+    if (listen) { listen = null; return renderMenu(); }
+    if (view === 'main') return closeMenu();
+    const was = view;
+    if (was === 'layout') { view = 'controls'; sel = 0; return renderMenu(); }
+    view = 'main'; sel = { save: 1, load: 2, screen: 3, controls: 4, ach: 5 }[was] || 0; renderMenu();
+  }
   function nav(k) {
     if (!menuOpen) return;
     const grid = view === 'save' || view === 'load', n = count();
     if (k === 'up') sel = grid ? Math.max(0, sel - 2) : (sel - 1 + n) % n;
     else if (k === 'down') sel = grid ? Math.min(n - 1, sel + 2) : (sel + 1) % n;
-    else if (k === 'left' || k === 'right') { if (grid) sel = Math.max(0, Math.min(n - 1, sel + (k === 'left' ? -1 : 1))); else if (view === 'screen') { const id = views.screen()[sel][0]; if (id !== 'back') return change(id, k === 'left' ? -1 : 1); } else return; }
+    else if (k === 'left' || k === 'right') {
+      if (grid) sel = Math.max(0, Math.min(n - 1, sel + (k === 'left' ? -1 : 1)));
+      else if (view === 'screen') { const id = views.screen()[sel][0]; if (id !== 'back') return change(id, k === 'left' ? -1 : 1); }
+      else if (view === 'controls') { const id = views.controls()[sel][0]; if (id === 'style') return setStyle(); if (id === 'stick') return setStick(); return; }
+      else return;
+    }
     else if (k === 'a') return choose();
     else if (k === 'b') return back();
     renderMenu();
+  }
+  const TEACH = [[12, 'D-pad up'], [13, 'D-pad down'], [14, 'D-pad left'], [15, 'D-pad right'], [0, 'A (the bottom face button)'], [1, 'B (the right face button)'], [2, 'X (the left face button)'], [3, 'Y (the top face button)'],
+    [4, 'the left bumper (LB, L1 or L)'], [5, 'the right bumper (RB, R1 or R)'], [6, 'the left trigger (LT, L2 or ZL)'], [7, 'the right trigger (RT, R2 or ZR)'], [8, 'Select (View, Share, Create or −)'], [9, 'Start (Menu, Options or +)'],
+    [10, 'the left stick, pushed in'], [11, 'the right stick, pushed in'], [16, 'Home (the Xbox, PS or Home button)']];
+  function startTeach() { teach = { step: 0, key: null, id: null, map: {}, learners: {}, until: performance.now() + 7000 }; view = 'teach'; sel = 0; renderMenu(); }
+  function stopTeach(msg) { teach = null; view = 'controls'; sel = 3; renderMenu(); if (msg) toast(msg); }
+  function teachTick() {
+    const t = performance.now(), pads = JXPads.list();
+    if (t > teach.until) { teach.step++; teach.until = t + 7000; if (teach.step >= TEACH.length) return finishTeach(); renderMenu(); return; }
+    for (const p of pads) {
+      const k = p.index + '|' + p.id; if (teach.key && teach.key !== k) continue;
+      const L = teach.learners[k] || (teach.learners[k] = JXPads.learner());
+      const bd = L(p); if (!bd) continue;
+      teach.key = k; teach.id = p.id;
+      teach.map[TEACH[teach.step][0]] = bd; teach.step++; teach.until = t + 7000;
+      if (teach.step >= TEACH.length) return finishTeach();
+      renderMenu(); return;
+    }
+    if (Math.floor((teach.until - t) / 1000) !== teach.shown) { teach.shown = Math.floor((teach.until - t) / 1000); renderMenu(); }
+  }
+  function finishTeach() {
+    const id = teach.id, map = teach.map;
+    if (!id || !Object.keys(map).length) return stopTeach('Nothing was pressed, so nothing changed');
+    const prof = { b: map, n: JXPads.nameOf(id) }, all = Object.assign({}, JXPads.profiles(), { [id]: prof });
+    JXPads.setProfiles(all); JXR.setSettings({ pads: { [id]: prof } }, false);
+    teach = null; view = 'controls'; sel = 0; renderMenu(); toast(prof.n + ' is set up. Every button now does what it says.');
   }
   $('menu').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (!b) return; sel = Number(b.dataset.i); choose(); });
   JXR.onMenu(openMenu);
 
   // keyboard: Esc or F1 pauses; in the menu, arrows / Enter / Backspace
   addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' || e.key === 'F1') { e.preventDefault(); e.stopPropagation(); if (failed) return quit(); if (menuOpen && view !== 'main') return back(); return openMenu(); }
+    if (e.key === 'Escape' || e.key === 'F1') { e.preventDefault(); e.stopPropagation(); if (failed) return quit(); if (menuOpen && (view !== 'main' || listen || teach)) return back(); return openMenu(); }
     if (!menuOpen) return;
     const k = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'a', ' ': 'a', Backspace: 'b' }[e.key];
     if (k) { e.preventDefault(); e.stopPropagation(); nav(k); }
   }, true);
 
-  // controllers: Home, or Select + Start held together, opens the menu; the menu is driven by the D-pad, stick, A and B.
-  // Every connected controller is merged into one: Windows often shows the same pad twice (a PlayStation pad plus
-  // Steam's virtual copy, or the same pad through two drivers), and counting each copy made the menu skip items.
-  // A direction moves one step per press; held, it repeats at a steady pace.
-  let prevB = [], comboSince = 0, comboUsed = false;
+  // controllers: Home, or Select + Start held together, opens the menu; the menu is driven by the D-pad, stick, A and B
+  // of any controller. In the game, each player's controller (see pads.js) presses that console's buttons through the
+  // layout above. A direction moves one step per press in menus; held, it repeats at a steady pace.
+  let prevB = [], comboSince = 0, comboUsed = false, padCount = -1;
   const held = {}, FIRST = 380, NEXT = 120;
-  function merged() {
-    const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((p) => p && p.connected) : [];
-    const b = [], dir = { up: false, down: false, left: false, right: false };
-    for (const p of pads) {
-      p.buttons.forEach((x, i) => { if (x && x.pressed) b[i] = true; });
-      const ax = p.axes || [];
-      if (ax[1] < -0.6) dir.up = true; if (ax[1] > 0.6) dir.down = true; if (ax[0] < -0.6) dir.left = true; if (ax[0] > 0.6) dir.right = true;
+  const sent = [{}, {}, {}, {}];
+  function gm() { try { return EJS_emulator && EJS_emulator.gameManager; } catch (e) { return null; } }
+  function sendVal(pl, r, val) { if ((sent[pl][r] || 0) === val) return; sent[pl][r] = val; const g = gm(); if (g) { try { g.simulateInput(pl, r, val); } catch (e) {} } }
+  function releaseAll() { for (let pl = 0; pl < 4; pl++) for (const r of Object.keys(sent[pl])) if (sent[pl][r]) sendVal(pl, +r, 0); }
+  function feed(pads) {
+    const pl = JXPads.assign(pads), A = 0x7fff, stick = stickMode();
+    for (let n = 0; n < 4; n++) {
+      const mine = pads.filter((x) => pl[x.key] === n);
+      if (!mine.length) { for (const r of Object.keys(sent[n])) if (sent[n][r]) sendVal(n, +r, 0); continue; }
+      const c = JXPads.merged(mine); let rx = 0, ry = 0;
+      for (const x of mine) { if (Math.abs(x.rx) > Math.abs(rx)) rx = x.rx; if (Math.abs(x.ry) > Math.abs(ry)) ry = x.ry; }
+      const out = {};
+      for (const r of SCHEME_IDS) { const src = srcFor(r); out[r] = src != null && src >= 0 && c.v[src] > 0.5 ? 1 : 0; }
+      if (stick === 'dpad') { if (c.ly < -0.5) out[4] = 1; if (c.ly > 0.5) out[5] = 1; if (c.lx < -0.5) out[6] = 1; if (c.lx > 0.5) out[7] = 1; }
+      const lx = stick === 'analog' ? c.lx : 0, ly = stick === 'analog' ? c.ly : 0;
+      out[16] = lx > 0 ? Math.round(lx * A) : 0; out[17] = lx < 0 ? Math.round(-lx * A) : 0; out[18] = ly > 0 ? Math.round(ly * A) : 0; out[19] = ly < 0 ? Math.round(-ly * A) : 0;
+      out[20] = rx > 0 ? Math.round(rx * A) : 0; out[21] = rx < 0 ? Math.round(-rx * A) : 0; out[22] = ry > 0 ? Math.round(ry * A) : 0; out[23] = ry < 0 ? Math.round(-ry * A) : 0;
+      for (const r in out) sendVal(n, +r, out[r]);
     }
-    if (b[12]) dir.up = true; if (b[13]) dir.down = true; if (b[14]) dir.left = true; if (b[15]) dir.right = true;
-    return { b, dir };
   }
   function poll() {
-    const { b, dir } = merged(), t = performance.now();
+    const pads = JXPads.readAll(), m = JXPads.merged(pads), b = m.b, t = performance.now();
+    JXPads.assign(pads);
+    if (pads.length !== padCount) {
+      if (padCount >= 0 && started) {
+        if (pads.length > padCount) { const nw = pads[pads.length - 1]; toast(JXPads.nameOf(nw.id) + ' connected' + (nw.known ? '' : ' · buttons mixed up? Pause › Controls › Set up my controller')); }
+        else toast('A controller disconnected');
+      }
+      padCount = pads.length; if (menuOpen && view === 'controls') renderMenu();
+    }
+    const dir = { up: b[12] || m.ly < -0.6, down: b[13] || m.ly > 0.6, left: b[14] || m.lx < -0.6, right: b[15] || m.lx > 0.6 };
     const hit = (i) => b[i] && !prevB[i];
+    if (teach) { teachTick(); prevB = b; requestAnimationFrame(poll); return; }
+    if (listen) {
+      const any = b.findIndex((x, i) => x && i < 16);
+      if (!listen.ready) { if (any < 0) listen.ready = true; }
+      else if (any >= 0) {
+        const L = layoutOf(), map = Object.assign({}, L.map), r = listen.r, old = srcFor(r);
+        const other = SCHEME.map((x) => x[0]).find((q) => q !== r && srcFor(q) === any);
+        map[r] = any; if (other != null) map[other] = old;
+        saveLayout({ style: L.style, map }); listen = null; renderMenu();
+        toast(SCHEME.find((x) => x[0] === r)[1] + ' is now ' + PADNAME[any] + (other != null ? ' (swapped)' : ''));
+      }
+      if (listen && t > listen.until) { listen = null; renderMenu(); toast('Not changed'); }
+      prevB = b; requestAnimationFrame(poll); return;
+    }
     if (hit(16)) { if (failed) quit(); else openMenu(); }
     if (menuOpen) {
+      releaseAll();
       for (const d of ['up', 'down', 'left', 'right']) {
         if (!dir[d]) { held[d] = 0; continue; }
         if (!held[d]) { held[d] = t + FIRST; nav(d); }
         else if (t >= held[d]) { held[d] = t + NEXT; if (d === 'up' || d === 'down') nav(d); }
       }
       if (hit(0)) nav('a'); else if (hit(1)) nav('b'); else if (hit(9) && !b[8]) closeMenu();
-    } else { for (const d in held) held[d] = 0; if (failed && (hit(1) || hit(0))) quit(); }
+    } else {
+      for (const d in held) held[d] = 0;
+      if (failed && (hit(1) || hit(0))) quit();
+      if (started) feed(pads);
+    }
     prevB = b;
     if (b[8] && b[9]) { if (!comboSince) comboSince = t; if (!comboUsed && t - comboSince > 450) { comboUsed = true; openMenu(); } }
     else { comboSince = 0; comboUsed = false; }

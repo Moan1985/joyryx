@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.9
+
+- **Every controller works in retro games, wired or Bluetooth.** Some controllers, often over Bluetooth, report their buttons in an unusual order. The pause menu's D-pad didn't work with them (only the stick did), and Start never reached the game, so games sat on their title screen. JOYRYX Retro now reads every connected controller itself and translates each one to the standard layout:
+  - PlayStation (DualShock 4, DualSense), Switch Pro and 8BitDo controllers are recognized in their Bluetooth and DirectInput layouts, including the D-pad "hat" many controllers report;
+  - when Windows lists the same controller twice (a virtual copy, from Steam for example), the copy follows the real one instead of taking player 1;
+  - each other controller that presses a button joins as the next player, up to 4.
+- **Pause › Controls is new:**
+  - **Button layout:** pick any console button and press the controller button you want for it. Saved for each console.
+  - **Layout style:** by position (like the original controller) or by letter (like an Xbox controller).
+  - **Left stick:** moves the D-pad, or works as the analog stick (the N64 default).
+  - **Set up my controller:** press each button as it's shown, for controllers JOYRYX doesn't know. It's remembered for every console.
+
 ## 0.3.8
 
 - **Store spotlight redesigned.** The featured game's text no longer runs into the row below it. Its logo, short description, price and "In your library" tag now stack upward from a fixed gap above the rows, with a soft shade behind them so they read on any background.

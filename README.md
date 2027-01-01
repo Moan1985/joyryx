@@ -75,6 +75,12 @@ The long code it prints should match the one on the release page exactly.
 
 ## What's new
 
+**0.3.9:** Every controller works in retro games, wired or Bluetooth, and Pause › Controls lets you change the button layout for each console or teach JOYRYX a new controller.
+
+**0.3.8:** A redesigned Store spotlight.
+
+**0.3.7:** Deals work again when CheapShark is busy, and every Store game has art (Steam's own pictures, SteamGridDB fan art, IGDB or a JOYRYX-made cover).
+
 **0.3.6:** The JOYRYX Store: every launcher's catalog inside JOYRYX, with game pages, trailers, every store's price and a wishlist. Buying happens in each store's own app or page.
 
 **0.3.5:** Real PlayStation and Xbox controllers in the tour, fan art or a JOYRYX-made cover for every game, a scrollable BIOS page, and a fixed Library launcher bar.

@@ -37,6 +37,26 @@ function setSettings(patch, sysId) {
     if (k === 'size' && ['fit', 'full'].includes(v)) clean[k] = v;
     if (k === 'engine' && ['builtin', 'retroarch'].includes(v)) clean[k] = v;
     if ((k === 'hint' || k === 'autosave') && typeof v === 'boolean') clean[k] = v;
+    if (k === 'stick' && ['dpad', 'analog'].includes(v)) clean[k] = v;
+    if (k === 'layout' && v && typeof v === 'object') {
+      const map = {};
+      for (const [r, src] of Object.entries(v.map || {})) if (/^\d+$/.test(r) && +r < 16 && Number.isInteger(src) && src >= -1 && src <= 16) map[r] = src;
+      clean.layout = { style: v.style === 'letter' ? 'letter' : 'position', map };
+    }
+  }
+  // controllers taught in the player (Pause > Controls > Set up my controller): kept for every system
+  if (patch && patch.pads && typeof patch.pads === 'object') {
+    const okBind = (b) => b && typeof b === 'object' && Number.isInteger(b.i) && b.i >= 0 && b.i < 64 &&
+      ((b.t === 'b') || (b.t === 'axis' && (b.dir === 1 || b.dir === -1)) || (b.t === 'hat' && typeof b.v === 'number' && Math.abs(b.v) <= 2));
+    const pads = Object.assign({}, st.retroPads);
+    for (const [id, prof] of Object.entries(patch.pads)) {
+      if (typeof id !== 'string' || id.length > 200 || !prof || typeof prof !== 'object') continue;
+      const b = {};
+      for (const [i, bd] of Object.entries(prof.b || {})) if (/^\d+$/.test(i) && +i <= 16 && okBind(bd)) b[i] = bd.t === 'b' ? { t: 'b', i: bd.i } : bd.t === 'axis' ? { t: 'axis', i: bd.i, dir: bd.dir } : { t: 'hat', i: bd.i, v: +bd.v.toFixed(3) };
+      pads[id] = { b, n: String(prof.n || '').slice(0, 60) };
+    }
+    const ids = Object.keys(pads); if (ids.length > 30) ids.slice(0, ids.length - 30).forEach((k) => delete pads[k]);
+    st.retroPads = pads;
   }
   if (sysId && sysById(sysId)) { st.retroSys = Object.assign({}, st.retroSys); st.retroSys[sysId] = Object.assign({}, st.retroSys[sysId], clean); }
   else st.retro = Object.assign({}, st.retro, clean);
@@ -163,7 +183,7 @@ function ctxForPlayer() {
     sys: { id: s.id, t: s.t, full: s.full, maker: s.maker, year: s.year, family: s.family, c: s.c, core: s.core, aspect: s.aspect },
     urls: { game: base + 'game/' + encodeURIComponent(path.basename(cur.file)), bios: cur.bios ? base + 'bios/' + encodeURIComponent(path.basename(cur.bios)) : '',
       disc: Object.fromEntries(Object.keys(cur.disc).map((n) => ['/' + n, base + 'disc/' + encodeURIComponent(n)])) },
-    settings: settingsFor(s.id), states: listStates(), resume: cur.resume
+    settings: settingsFor(s.id), states: listStates(), resume: cur.resume, pads: opts.getSettings().retroPads || {}
   };
 }
 function launch(game, o) {
