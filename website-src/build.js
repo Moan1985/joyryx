@@ -17,6 +17,7 @@ comp.state.ac = 'var(--ac)';
 const V = comp.renderVals();
 
 const OPTS = { xml: { xmlMode: false, recognizeSelfClosing: true, decodeEntities: false, lowerCaseAttributeNames: false } };
+let ALLIF = new Set();
 const VOID = new Set(['img', 'br', 'input', 'meta', 'link', 'hr']);
 const look = (ctx, p) => p.split('.').reduce((o, k) => (o == null ? undefined : o[k]), ctx);
 const holes = (s, ctx) => s.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, p) => { const v = look(ctx, p); return v == null ? '' : String(v); });
@@ -39,6 +40,7 @@ function render(html, ctx) {
     }
     if (tag === 'sc-if') {
       const m = (n.attribs.value || '').match(/\{\{\s*([\w.]+)\s*\}\}/);
+      if (m && ALLIF.has(m[1])) { out += '<div data-if="' + m[1] + '"' + (look(ctx, m[1]) ? '' : ' hidden') + ' style="display: contents">' + render(inner, ctx) + '</div>'; continue; }
       if (m && look(ctx, m[1])) out += render(inner, ctx);
       continue;
     }
@@ -62,6 +64,10 @@ function render(html, ctx) {
 }
 
 let html = render(body, V);
+const SHOW_HELP = process.env.SHOW_HELP === '1';
+if (SHOW_HELP) html = html.replace(/href="HelpBuild\.dc\.html"/g, 'href="help.html"');
+else html = html.replace(/<a class="hbb"[\s\S]*?<\/a>\n?/, '');
+if (/HelpBuild\.dc\.html/.test(html)) throw new Error('a link to the design page was left in');
 
 // pictures
 const BLOB = {
@@ -121,5 +127,26 @@ fs.writeFileSync(OUT + '/index.html', page);
 fs.writeFileSync(OUT + '/.nojekyll', '');
 const used = new Set((page.match(/assets\/[\w.-]+/g) || []).map((x) => x.slice(7)));
 for (const f of used) fs.copyFileSync(ART + '/assets/' + f, OUT + '/assets/' + f);
+if (SHOW_HELP || process.env.BUILD_HELP === '1') {
+  const hsrc = fs.readFileSync(ART + '/project/HelpBuild.dc.html', 'utf8');
+  const htpl = hsrc.match(/<x-dc>([\s\S]*)<\/x-dc>/)[1];
+  const hhelmet = htpl.match(/<helmet>([\s\S]*?)<\/helmet>/)[1];
+  const hbody = htpl.replace(/<helmet>[\s\S]*?<\/helmet>/, '');
+  const hscript = hsrc.match(/data-dc-script[^>]*>([\s\S]*?)<\/script>/)[1];
+  const HC = new Function('DCLogic', hscript + '\nreturn Component;')(DCLogic);
+  const hc = new HC({ accent: '#FF6542' });
+  ALLIF = new Set(['isIdea', 'isFeedback', 'isBug', 'notSent', 'sent', 't.selected']);
+  let hh = render(hbody, hc.renderVals());
+  ALLIF = new Set();
+  hh = hh.replace(/\/_blob\/([0-9a-f]{32})/g, (m, id) => { if (!BLOB[id]) throw new Error('unknown picture ' + id); return 'assets/' + BLOB[id]; })
+    .replace(/href="Main\.dc\.html"/g, 'href="./"')
+    .replace(/<span data-previewnote=""[^>]*>[^<]*<\/span>/, '')
+    .replace('<div data-panel="" style="', '<div data-panel="" style="').replace(/(<div data-panel=""[^>]*>)/, '$1<input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="display: none">');
+  if (/\{\{|<sc-|Main\.dc\.html|data-previewnote/.test(hh)) throw new Error('help page left a design-only piece in');
+  const hdesc = 'Help build JOYRYX: share an idea, give feedback or report a problem. No account needed.';
+  const hpage = `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Help build JOYRYX</title>\n<meta name="description" content="${hdesc}">\n<meta name="theme-color" content="#0B070B">\n<link rel="icon" type="image/svg+xml" href="assets/joyryx-symbol-solar-ember.svg">\n<meta property="og:title" content="Help build JOYRYX">\n<meta property="og:description" content="${hdesc}">\n<meta property="og:image" content="${SITE}assets/home.jpg">\n${hhelmet.replace('<style>', '<style>\n:root{--ac:#FF6542}\n[hidden]{display:none !important}')}\n</head>\n<body>\n` + hh.trim() + '\n<script>\n' + fs.readFileSync(path.join(__dirname, 'app-help.js'), 'utf8') + '\n</script>\n</body>\n</html>\n';
+  fs.writeFileSync(OUT + '/help.html', hpage);
+  console.log('help.html', hpage.length, 'bytes');
+}
 const left = page.match(/\{\{[^}]*\}\}|<sc-|<x-dc|onClick=/g);
 console.log('index.html', page.length, 'bytes; leftovers:', left || 'none');

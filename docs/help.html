@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help build JOYRYX</title>
+<meta name="description" content="Help build JOYRYX: share an idea, give feedback or report a problem. No account needed.">
+<meta name="theme-color" content="#0B070B">
+<link rel="icon" type="image/svg+xml" href="assets/joyryx-symbol-solar-ember.svg">
+<meta property="og:title" content="Help build JOYRYX">
+<meta property="og:description" content="Help build JOYRYX: share an idea, give feedback or report a problem. No account needed.">
+<meta property="og:image" content="https://moan1985.github.io/joyryx/assets/home.jpg">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--ac:#FF6542}
+[hidden]{display:none !important}
+body{margin:0;background:#0B070B}
+a{color:#FFF5ED;text-decoration:none}a:hover{color:#FFCB70}
+.hb *{box-sizing:border-box}.hb h1,.hb h2,.hb h3{font-family:'Barlow Semi Condensed',sans-serif;margin:0;letter-spacing:-.01em}
+@keyframes rise{from{opacity:0;transform:translateY(32px)}}
+@keyframes drift{to{background-position:240px 0}}
+@keyframes glowb{50%{transform:translate(40px,30px) scale(1.12);opacity:.8}}
+@keyframes floatA{50%{transform:translate(18px,-26px) rotate(8deg)}}
+@keyframes floatB{50%{transform:translate(-22px,20px) rotate(-10deg)}}
+@keyframes ringSpin{to{transform:rotate(360deg)}}
+@keyframes ripple{0%{transform:scale(.9);opacity:.7}100%{transform:scale(1.5);opacity:0}}
+@keyframes flow{to{background-position:-200% 0}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@keyframes draw{from{stroke-dashoffset:60}}
+@keyframes blink{50%{opacity:.35}}
+.rise{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}
+.r2{animation-delay:.08s}.r3{animation-delay:.16s}.r4{animation-delay:.24s}
+@supports (animation-timeline: view()){.rv{animation:rise linear both;animation-timeline:view();animation-range:entry 0% cover 26%}}
+.pick{transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .35s,background .3s}.pick:hover{transform:translateY(-8px)}
+.pick .ic{transition:transform .45s cubic-bezier(.2,.8,.2,1)}.pick:hover .ic{transform:scale(1.1) rotate(-6deg)}
+.seg{transition:background .2s,border-color .2s,color .2s,transform .2s}.seg:hover{transform:translateY(-2px)}
+.fld{width:100%;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:#120C12;color:#FFF5ED;font:500 15px Inter,system-ui,sans-serif;transition:border-color .2s,box-shadow .2s}
+.fld:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 22%,transparent)}
+.fld::placeholder{color:#7D7178}
+textarea.fld{resize:vertical;min-height:120px;line-height:1.55}
+select.fld{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#C9BFC4 50%),linear-gradient(135deg,#C9BFC4 50%,transparent 50%);background-position:calc(100% - 22px) 52%,calc(100% - 16px) 52%;background-size:6px 6px;background-repeat:no-repeat}
+.send{position:relative;overflow:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}.send:hover{transform:translateY(-3px);box-shadow:0 18px 50px -10px var(--ac)}.send:active{transform:scale(.97)}
+.send .sh{position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);animation:sheen 3.2s ease-in-out infinite}
+@keyframes sheen{0%,60%{left:-60%}100%{left:130%}}
+@media (max-width:900px){.three{grid-template-columns:1fr !important}.two{grid-template-columns:1fr !important}.h1x{font-size:54px !important}.hide-s{display:none !important}}
+@media (prefers-reduced-motion: reduce){.hb *{animation:none !important;transition:none !important}}
+</style>
+
+</head>
+<body>
+<div class="hb" style="--ac: #FF6542; font-family: Inter, system-ui, sans-serif; color: #FFF5ED; background: #0B070B; min-height: 100vh; overflow: hidden; overflow: clip">
+
+<nav style="position: sticky; top: 0; z-index: 50; background: rgba(11,7,11,.78); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,.07)">
+<div style="max-width: 1240px; margin: 0 auto; padding: 16px 28px; display: flex; align-items: center; gap: 24px">
+<a href="./" aria-label="JOYRYX home" style="display: flex"><img src="assets/joyryx-horizontal-solar-ember.svg" alt="JOYRYX" style="height: 26px"></a>
+<span class="hide-s" style="width: 1px; height: 22px; background: rgba(255,255,255,.16)"></span>
+<span class="hide-s" style="font-size: 12px; font-weight: 700; letter-spacing: .24em; color: #C9BFC4">HELP BUILD</span>
+<a href="./" style="margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>Back to JOYRYX</a>
+</div>
+</nav>
+
+<header style="position: relative; padding: 96px 28px 72px">
+<div aria-hidden="true" style="position: absolute; right: -14%; top: -40%; width: 70%; height: 170%; transform: rotate(24deg); background: repeating-linear-gradient(90deg, color-mix(in srgb, #FF6542 20%, transparent) 0 34px, transparent 34px 80px); mask-image: linear-gradient(90deg, transparent, #000 40%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%, transparent); animation: drift 14s linear infinite"></div>
+<div aria-hidden="true" style="position: absolute; left: 18%; top: -30%; width: 760px; height: 760px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, #FF6542 34%, transparent), transparent 65%); animation: glowb 10s ease-in-out infinite"></div>
+<div aria-hidden="true" class="hide-s" style="position: absolute; inset: 0; pointer-events: none">
+<span style="position: absolute; right: 12%; top: 18%; width: 64px; height: 64px; border-radius: 50%; background: #3FB950; color: #0E0A0E; display: flex; align-items: center; justify-content: center; font: 800 28px 'Barlow Semi Condensed', sans-serif; box-shadow: 0 18px 50px -12px #3FB950; animation: floatA 7s ease-in-out infinite">A</span>
+<span style="position: absolute; right: 24%; top: 52%; width: 50px; height: 50px; border-radius: 50%; background: #F85149; color: #0E0A0E; display: flex; align-items: center; justify-content: center; font: 800 22px 'Barlow Semi Condensed', sans-serif; box-shadow: 0 18px 50px -12px #F85149; animation: floatB 8s ease-in-out infinite">B</span>
+<span style="position: absolute; right: 6%; top: 60%; width: 56px; height: 56px; border-radius: 50%; background: #4C8DFF; color: #0E0A0E; display: flex; align-items: center; justify-content: center; font: 800 24px 'Barlow Semi Condensed', sans-serif; box-shadow: 0 18px 50px -12px #4C8DFF; animation: floatA 9s ease-in-out infinite reverse">X</span>
+<span style="position: absolute; right: 33%; top: 14%; width: 44px; height: 44px; border-radius: 50%; background: #E3B341; color: #0E0A0E; display: flex; align-items: center; justify-content: center; font: 800 20px 'Barlow Semi Condensed', sans-serif; box-shadow: 0 18px 50px -12px #E3B341; animation: floatB 6.5s ease-in-out infinite">Y</span>
+<span style="position: absolute; right: 14%; top: 34%; width: 150px; height: 150px; border-radius: 50%; border: 2px dashed color-mix(in srgb, #FF6542 55%, transparent); animation: ringSpin 24s linear infinite"></span>
+</div>
+<div style="position: relative; max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; max-width: 1240px">
+<span class="rise" style="display: inline-flex; align-self: flex-start; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 99px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); font-size: 13px; font-weight: 600; color: #FFCB70"><span style="width: 8px; height: 8px; border-radius: 50%; background: #3FB950; animation: blink 1.6s ease-in-out infinite"></span>Every message is read</span>
+<h1 class="rise r2 h1x" style="font-size: 92px; line-height: .95; font-weight: 800; max-width: 760px">Help build <span style="color: #FF6542">JOYRYX.</span></h1>
+<p class="rise r3" style="margin: 0; max-width: 600px; font-size: 19px; line-height: 1.6; color: #C9BFC4">JOYRYX is made by one developer, with you. Share an idea, tell me what you think, or report something that isn’t working. No account needed.</p>
+</div>
+</header>
+
+<section style="padding: 8px 28px 40px">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px">
+<div style="display: flex; align-items: center; gap: 14px"><span style="width: 34px; height: 34px; border-radius: 10px; background: #FF6542; color: #100B10; display: flex; align-items: center; justify-content: center; font: 800 17px 'Barlow Semi Condensed', sans-serif">1</span><h2 style="font-size: 30px; font-weight: 700">What would you like to send?</h2></div>
+<div class="three" role="radiogroup" aria-label="What would you like to send?" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+
+<button class="pick rise" data-card="idea" role="radio" aria-checked="true" style="position: relative; text-align: left; cursor: pointer; padding: 30px 28px 28px; min-height: 300px; border-radius: 26px; border: 2px solid #FFCB70; background: linear-gradient(160deg, color-mix(in srgb, #FFCB70 14%, #171017), #120C12); color: #FFF5ED; font: inherit; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 30px 80px -30px #FFCB70; overflow: hidden">
+<span aria-hidden="true" style="position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, #FFCB70 30%, transparent), transparent 70%)"></span>
+<span style="position: relative; display: flex; align-items: center; justify-content: space-between">
+<span class="ic" style="position: relative; width: 68px; height: 68px; border-radius: 20px; background: color-mix(in srgb, #FFCB70 18%, #160F16); border: 1px solid color-mix(in srgb, #FFCB70 45%, transparent); display: flex; align-items: center; justify-content: center">
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#FFCB70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"></path></svg>
+
+
+<div data-if="t.selected" style="display: contents"><span aria-hidden="true" style="position: absolute; inset: -6px; border-radius: 24px; border: 2px solid #FFCB70; animation: ripple 1.8s ease-out infinite"></span></div>
+</span>
+<span data-hintwrap="" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; border-radius: 99px; background: rgba(255,255,255,.06); font-size: 12px; font-weight: 700; color: #C9BFC4"><span style="width: 22px; height: 22px; border-radius: 50%; background: #3FB950; color: #0E0A0E; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 11px">A</span><span data-hint="">Selected</span></span>
+</span>
+<span style="position: relative; font-size: 12px; font-weight: 700; letter-spacing: .2em; color: #FFCB70">IDEAS</span>
+<h3 style="position: relative; font-size: 34px; font-weight: 800; line-height: 1">Share an idea</h3>
+<span style="position: relative; font-size: 15px; line-height: 1.6; color: #A89CA5">A feature you’d love to see in JOYRYX, big or small.</span>
+<span data-bar="" style="position: relative; margin-top: auto; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #FFCB70, transparent, #FFCB70); background-size: 200% 100%; opacity: 1; animation: flow 2.4s linear infinite"></span>
+</button>
+
+<button class="pick rise" data-card="feedback" role="radio" aria-checked="false" style="position: relative; text-align: left; cursor: pointer; padding: 30px 28px 28px; min-height: 300px; border-radius: 26px; border: 2px solid rgba(255,255,255,.08); background: #140E14; color: #FFF5ED; font: inherit; display: flex; flex-direction: column; gap: 16px; box-shadow: none; overflow: hidden">
+<span aria-hidden="true" style="position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, #5CF2C4 30%, transparent), transparent 70%)"></span>
+<span style="position: relative; display: flex; align-items: center; justify-content: space-between">
+<span class="ic" style="position: relative; width: 68px; height: 68px; border-radius: 20px; background: color-mix(in srgb, #5CF2C4 18%, #160F16); border: 1px solid color-mix(in srgb, #5CF2C4 45%, transparent); display: flex; align-items: center; justify-content: center">
+
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#5CF2C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8"></path><path d="M8 13h5"></path></svg>
+
+<div data-if="t.selected" hidden style="display: contents"><span aria-hidden="true" style="position: absolute; inset: -6px; border-radius: 24px; border: 2px solid #5CF2C4; animation: ripple 1.8s ease-out infinite"></span></div>
+</span>
+<span data-hintwrap="" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; border-radius: 99px; background: rgba(255,255,255,.06); font-size: 12px; font-weight: 700; color: #C9BFC4"><span style="width: 22px; height: 22px; border-radius: 50%; background: #3FB950; color: #0E0A0E; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 11px">A</span><span data-hint="">Select</span></span>
+</span>
+<span style="position: relative; font-size: 12px; font-weight: 700; letter-spacing: .2em; color: #5CF2C4">FEEDBACK</span>
+<h3 style="position: relative; font-size: 34px; font-weight: 800; line-height: 1">Give feedback</h3>
+<span style="position: relative; font-size: 15px; line-height: 1.6; color: #A89CA5">What you think of JOYRYX so far: what works and what doesn’t.</span>
+<span data-bar="" style="position: relative; margin-top: auto; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #5CF2C4, transparent, #5CF2C4); background-size: 200% 100%; opacity: 0; animation: flow 2.4s linear infinite"></span>
+</button>
+
+<button class="pick rise" data-card="bug" role="radio" aria-checked="false" style="position: relative; text-align: left; cursor: pointer; padding: 30px 28px 28px; min-height: 300px; border-radius: 26px; border: 2px solid rgba(255,255,255,.08); background: #140E14; color: #FFF5ED; font: inherit; display: flex; flex-direction: column; gap: 16px; box-shadow: none; overflow: hidden">
+<span aria-hidden="true" style="position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, #F85149 30%, transparent), transparent 70%)"></span>
+<span style="position: relative; display: flex; align-items: center; justify-content: space-between">
+<span class="ic" style="position: relative; width: 68px; height: 68px; border-radius: 20px; background: color-mix(in srgb, #F85149 18%, #160F16); border: 1px solid color-mix(in srgb, #F85149 45%, transparent); display: flex; align-items: center; justify-content: center">
+
+
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#F85149" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="14" rx="5"></rect><path d="M12 7V4"></path><path d="M9 4l1.5 2"></path><path d="M15 4l-1.5 2"></path><path d="M3 12h4"></path><path d="M17 12h4"></path><path d="M4 18l3-2"></path><path d="M20 18l-3-2"></path><path d="M4 6l3 2"></path><path d="M20 6l-3 2"></path></svg>
+<div data-if="t.selected" hidden style="display: contents"><span aria-hidden="true" style="position: absolute; inset: -6px; border-radius: 24px; border: 2px solid #F85149; animation: ripple 1.8s ease-out infinite"></span></div>
+</span>
+<span data-hintwrap="" style="display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; border-radius: 99px; background: rgba(255,255,255,.06); font-size: 12px; font-weight: 700; color: #C9BFC4"><span style="width: 22px; height: 22px; border-radius: 50%; background: #3FB950; color: #0E0A0E; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 11px">A</span><span data-hint="">Select</span></span>
+</span>
+<span style="position: relative; font-size: 12px; font-weight: 700; letter-spacing: .2em; color: #F85149">ISSUES</span>
+<h3 style="position: relative; font-size: 34px; font-weight: 800; line-height: 1">Report a problem</h3>
+<span style="position: relative; font-size: 15px; line-height: 1.6; color: #A89CA5">Something broken, stuck or not working the way it should.</span>
+<span data-bar="" style="position: relative; margin-top: auto; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #F85149, transparent, #F85149); background-size: 200% 100%; opacity: 0; animation: flow 2.4s linear infinite"></span>
+</button>
+
+</div>
+</div>
+</section>
+
+<section style="padding: 30px 28px 100px">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px">
+<div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap"><span style="width: 34px; height: 34px; border-radius: 10px; background: #FF6542; color: #100B10; display: flex; align-items: center; justify-content: center; font: 800 17px 'Barlow Semi Condensed', sans-serif">2</span><h2 data-formtitle="" style="font-size: 30px; font-weight: 700">Tell me about your idea</h2><span data-chip="" style="padding: 6px 12px; border-radius: 99px; background: color-mix(in srgb, #FFCB70 16%, transparent); border: 1px solid color-mix(in srgb, #FFCB70 45%, transparent); color: #FFCB70; font-size: 12px; font-weight: 700; letter-spacing: .14em">IDEAS</span></div>
+
+<div class="two" style="display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 24px; align-items: start">
+<div data-panel="" style="position: relative; border-radius: 28px; padding: 36px; background: linear-gradient(160deg, #1A121A, #110B11); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 40px 90px -40px rgba(0,0,0,.9), 0 0 70px -40px #FFCB70"><input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="display: none">
+
+<div data-if="notSent" style="display: contents">
+<div style="display: flex; flex-direction: column; gap: 22px">
+
+<div data-if="isIdea" style="display: contents">
+<div style="display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="i-title" style="font-weight: 600; font-size: 15px">Your idea in a few words</label><input id="i-title" name="idea_title" class="fld" type="text" placeholder="For example: a retro TV channel mode in the Arcade"></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="i-what" style="font-weight: 600; font-size: 15px">What would it do?</label><textarea id="i-what" name="idea_what" class="fld" placeholder="Describe how it would work on the couch, with a controller."></textarea></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="i-why" style="font-weight: 600; font-size: 15px">Why would it help you?</label><textarea id="i-why" name="idea_why" class="fld" placeholder="What would it make easier or more fun?" style="min-height: 90px"></textarea></div>
+<div style="display: flex; flex-direction: column; gap: 10px"><span id="i-want" style="font-weight: 600; font-size: 15px">How much do you want it?</span>
+<div role="radiogroup" aria-labelledby="i-want" style="display: flex; gap: 10px; flex-wrap: wrap">
+<button class="seg" data-want="Nice to have" role="radio" aria-checked="false" style="cursor: pointer; padding: 12px 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: #120C12; color: #C9BFC4; font: 600 14px Inter, sans-serif">Nice to have</button><button class="seg" data-want="I’d use it a lot" role="radio" aria-checked="true" style="cursor: pointer; padding: 12px 18px; border-radius: 14px; border: 1px solid #FFCB70; background: color-mix(in srgb, #FFCB70 18%, #160F16); color: #FFCB70; font: 600 14px Inter, sans-serif">I’d use it a lot</button><button class="seg" data-want="Must have" role="radio" aria-checked="false" style="cursor: pointer; padding: 12px 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: #120C12; color: #C9BFC4; font: 600 14px Inter, sans-serif">Must have</button>
+</div></div>
+</div>
+</div>
+
+<div data-if="isFeedback" hidden style="display: contents">
+<div style="display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 10px"><span id="f-rate" style="font-weight: 600; font-size: 15px">How is JOYRYX so far?</span>
+<div role="radiogroup" aria-labelledby="f-rate" style="display: flex; gap: 10px; flex-wrap: wrap">
+<button class="seg" data-rate="1" role="radio" aria-checked="false" aria-label="1 out of 5: Not good yet" style="cursor: pointer; width: 64px; height: 64px; border-radius: 18px; border: 1px solid #5CF2C4; background: color-mix(in srgb, #5CF2C4 13%, #160F16); color: #5CF2C4; font: 800 24px 'Barlow Semi Condensed', sans-serif; display: flex; align-items: center; justify-content: center">1</button><button class="seg" data-rate="2" role="radio" aria-checked="false" aria-label="2 out of 5: Needs work" style="cursor: pointer; width: 64px; height: 64px; border-radius: 18px; border: 1px solid #5CF2C4; background: color-mix(in srgb, #5CF2C4 16%, #160F16); color: #5CF2C4; font: 800 24px 'Barlow Semi Condensed', sans-serif; display: flex; align-items: center; justify-content: center">2</button><button class="seg" data-rate="3" role="radio" aria-checked="false" aria-label="3 out of 5: It’s okay" style="cursor: pointer; width: 64px; height: 64px; border-radius: 18px; border: 1px solid #5CF2C4; background: color-mix(in srgb, #5CF2C4 19%, #160F16); color: #5CF2C4; font: 800 24px 'Barlow Semi Condensed', sans-serif; display: flex; align-items: center; justify-content: center">3</button><button class="seg" data-rate="4" role="radio" aria-checked="true" aria-label="4 out of 5: I like it" style="cursor: pointer; width: 64px; height: 64px; border-radius: 18px; border: 1px solid #5CF2C4; background: color-mix(in srgb, #5CF2C4 22%, #160F16); color: #5CF2C4; font: 800 24px 'Barlow Semi Condensed', sans-serif; display: flex; align-items: center; justify-content: center">4</button><button class="seg" data-rate="5" role="radio" aria-checked="false" aria-label="5 out of 5: I love it" style="cursor: pointer; width: 64px; height: 64px; border-radius: 18px; border: 1px solid rgba(255,255,255,.12); background: #120C12; color: #7D7178; font: 800 24px 'Barlow Semi Condensed', sans-serif; display: flex; align-items: center; justify-content: center">5</button>
+</div><span data-rateword="" style="font-size: 13px; color: #A89CA5">4 out of 5: I like it</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="f-like" style="font-weight: 600; font-size: 15px">What do you like?</label><textarea id="f-like" name="feedback_like" class="fld" placeholder="The pages, the look, a feature you use every day…" style="min-height: 96px"></textarea></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="f-off" style="font-weight: 600; font-size: 15px">What feels off, or could be better?</label><textarea id="f-off" name="feedback_off" class="fld" placeholder="Anything confusing, slow or missing." style="min-height: 96px"></textarea></div>
+</div>
+</div>
+
+<div data-if="isBug" hidden style="display: contents">
+<div style="display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="b-what" style="font-weight: 600; font-size: 15px">What happened?</label><textarea id="b-what" name="bug_what" class="fld" placeholder="For example: the Store showed no covers on the EA tab." style="min-height: 96px"></textarea></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="b-expect" style="font-weight: 600; font-size: 15px">What did you expect to happen?</label><input id="b-expect" name="bug_expected" class="fld" type="text" placeholder="For example: every game shows its cover."></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="b-steps" style="font-weight: 600; font-size: 15px">How can I make it happen too?</label><textarea id="b-steps" name="bug_steps" class="fld" placeholder="1. Open the Store&#10;2. Press RB to the EA tab&#10;3. …" style="min-height: 96px"></textarea></div>
+<div class="three" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="b-ver" style="font-weight: 600; font-size: 14px">JOYRYX version</label><select id="b-ver" name="joyryx_version" class="fld"><option>0.3.8</option><option>0.3.7</option><option>Older</option><option>Not sure</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="b-win" style="font-weight: 600; font-size: 14px">Windows</label><select id="b-win" name="windows" class="fld"><option>Windows 11</option><option>Windows 10</option><option>Not sure</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="b-pad" style="font-weight: 600; font-size: 14px">Controller</label><select id="b-pad" name="controller" class="fld"><option>Xbox</option><option>PlayStation</option><option>8BitDo</option><option>Nintendo-style</option><option>Keyboard and mouse</option><option>Other</option></select></div>
+</div>
+<span style="display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: #A89CA5; line-height: 1.5"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFCB70" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5"></path><path d="M12 16h.01"></path></svg>Have a screenshot? Leave your email, and reply to my answer with it attached.</span>
+</div>
+</div>
+
+<div style="height: 1px; background: rgba(255,255,255,.08)"></div>
+<div class="two" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="c-name" style="font-weight: 600; font-size: 14px">Name <span style="color: #7D7178; font-weight: 500">(optional)</span></label><input id="c-name" name="name" class="fld" type="text" autocomplete="nickname" placeholder="What should I call you?"></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label for="c-mail" style="font-weight: 600; font-size: 14px">Email <span style="color: #7D7178; font-weight: 500">(optional)</span></label><input id="c-mail" name="email" class="fld" type="email" autocomplete="email" placeholder="Only if you’d like a reply"></div>
+</div>
+<label for="c-credit" style="display: flex; align-items: center; gap: 12px; font-size: 14px; color: #C9BFC4; cursor: pointer"><input id="c-credit" name="credit_ok" type="checkbox" style="width: 20px; height: 20px; accent-color: #FF6542">If this makes it into JOYRYX, you can credit me by name in the release notes</label>
+<div style="display: flex; align-items: center; gap: 18px; flex-wrap: wrap">
+<button class="send" data-send="" data-sendlabel="" style="cursor: pointer; display: inline-flex; align-items: center; gap: 12px; padding: 17px 28px; border: none; border-radius: 16px; background: #FF6542; color: #100B10; font: 700 17px Inter, sans-serif"><span class="sh"></span><span style="width: 26px; height: 26px; border-radius: 50%; background: #100B10; color: #FF6542; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px">A</span>Send my idea</button>
+<span data-error="" role="alert" style="display: none; width: 100%; font-size: 14px; color: #F85149"></span>
+<span style="font-size: 13px; color: #A89CA5; max-width: 320px; line-height: 1.5">Your email is only used to reply to you, and is never shared or published.</span>
+</div>
+</div>
+</div>
+
+<div data-if="sent" hidden style="display: contents">
+<div aria-live="polite" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; padding: 40px 10px">
+<span style="position: relative; width: 120px; height: 120px; display: flex; align-items: center; justify-content: center">
+<span aria-hidden="true" style="position: absolute; inset: 0; border-radius: 50%; border: 3px solid #FFCB70; animation: ripple 1.8s ease-out infinite"></span>
+<span style="width: 96px; height: 96px; border-radius: 50%; background: #FFCB70; display: flex; align-items: center; justify-content: center; animation: pop .6s cubic-bezier(.2,.8,.2,1) both; box-shadow: 0 20px 60px -14px #FFCB70"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#100B10" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" style="stroke-dasharray: 60; animation: draw .7s .25s ease-out both"></path></svg></span>
+</span>
+<h3 data-senttitle="" style="font-size: 40px; font-weight: 800">Idea received!</h3>
+<p style="margin: 0; max-width: 460px; font-size: 16px; line-height: 1.6; color: #C9BFC4">It’s on its way to the developer’s inbox. If you left your email, you’ll get a reply there.</p>
+
+<button class="seg" data-again="" style="cursor: pointer; margin-top: 6px; padding: 14px 22px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: transparent; color: #FFF5ED; font: 600 15px Inter, sans-serif">Send something else</button>
+</div>
+</div>
+</div>
+
+<aside style="display: flex; flex-direction: column; gap: 18px">
+<div data-if="isBug" hidden style="display: contents">
+<div style="border-radius: 24px; padding: 26px; background: #140E14; border: 1px solid rgba(248,81,73,.35); display: flex; flex-direction: column; gap: 14px">
+<span style="display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; letter-spacing: .2em; color: #F85149"><span style="width: 8px; height: 8px; border-radius: 50%; background: #F85149; animation: blink 1.4s ease-in-out infinite"></span>KNOWN ISSUES</span>
+<span style="font-size: 14px; color: #A89CA5; line-height: 1.5">Already on my list, so no need to report these:</span>
+<div style="padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.04); display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600; font-size: 14px">Windows shows a “protected your PC” screen on first install</span><span style="font-size: 13px; color: #A89CA5">Click More info, then Run anyway. Code signing is being set up.</span></div><div style="padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.04); display: flex; flex-direction: column; gap: 4px"><span style="font-weight: 600; font-size: 14px">Store prices can load slowly when the deals service is busy</span><span style="font-size: 13px; color: #A89CA5">JOYRYX waits and tries again by itself.</span></div>
+</div>
+</div>
+<div style="border-radius: 24px; padding: 26px; background: #140E14; border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: .2em; color: #FF6542">GOOD TO KNOW</span>
+<span style="display: flex; gap: 12px; font-size: 14px; color: #E5DCDF; line-height: 1.5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF6542" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12l5 5L20 7"></path></svg>No account, no sign-up</span>
+<span style="display: flex; gap: 12px; font-size: 14px; color: #E5DCDF; line-height: 1.5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF6542" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12l5 5L20 7"></path></svg>Every message is read by the developer</span>
+<span style="display: flex; gap: 12px; font-size: 14px; color: #E5DCDF; line-height: 1.5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF6542" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12l5 5L20 7"></path></svg>The most requested ideas are considered first</span>
+<span style="display: flex; gap: 12px; font-size: 14px; color: #E5DCDF; line-height: 1.5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF6542" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M5 12l5 5L20 7"></path></svg>Get credited when your idea ships</span>
+</div>
+</aside>
+</div>
+</div>
+</section>
+
+<section style="padding: 100px 28px; background: #0F0A0F; border-top: 1px solid rgba(255,255,255,.06)">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px">
+<div class="rv" style="display: flex; flex-direction: column; gap: 14px; max-width: 640px">
+<span style="font-size: 13px; font-weight: 700; letter-spacing: .24em; color: #FF6542">WHAT HAPPENS NEXT</span>
+<h2 style="font-size: 52px; line-height: 1; font-weight: 800">From your idea to the next update.</h2>
+</div>
+<div style="position: relative">
+<div aria-hidden="true" class="hide-s" style="position: absolute; left: 8%; right: 8%; top: 38px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #FF6542, #FFCB70, #5CF2C4, #FF6542); background-size: 200% 100%; animation: flow 4s linear infinite; opacity: .7"></div>
+<div class="three" style="position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+
+<div class="rv" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px">
+<span style="width: 78px; height: 78px; border-radius: 50%; background: #160F16; border: 3px solid #FF6542; display: flex; align-items: center; justify-content: center; font: 800 30px 'Barlow Semi Condensed', sans-serif; color: #FF6542; box-shadow: 0 0 40px -10px #FF6542">1</span>
+<h3 style="font-size: 26px; font-weight: 700">You send it</h3>
+<p style="margin: 0; max-width: 320px; font-size: 15px; line-height: 1.6; color: #A89CA5">Pick an idea, feedback or a problem, and write it in your own words. It takes a minute.</p>
+</div>
+
+<div class="rv" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px">
+<span style="width: 78px; height: 78px; border-radius: 50%; background: #160F16; border: 3px solid #FFCB70; display: flex; align-items: center; justify-content: center; font: 800 30px 'Barlow Semi Condensed', sans-serif; color: #FFCB70; box-shadow: 0 0 40px -10px #FFCB70">2</span>
+<h3 style="font-size: 26px; font-weight: 700">I read every one</h3>
+<p style="margin: 0; max-width: 320px; font-size: 15px; line-height: 1.6; color: #A89CA5">Each message lands in the developer’s inbox. Leave your email and you’ll get a reply.</p>
+</div>
+
+<div class="rv" style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px">
+<span style="width: 78px; height: 78px; border-radius: 50%; background: #160F16; border: 3px solid #5CF2C4; display: flex; align-items: center; justify-content: center; font: 800 30px 'Barlow Semi Condensed', sans-serif; color: #5CF2C4; box-shadow: 0 0 40px -10px #5CF2C4">3</span>
+<h3 style="font-size: 26px; font-weight: 700">It shapes JOYRYX</h3>
+<p style="margin: 0; max-width: 320px; font-size: 15px; line-height: 1.6; color: #A89CA5">The most wanted ideas and the worst bugs go first. When yours ships, you can be credited.</p>
+</div>
+
+</div>
+</div>
+</div>
+</section>
+
+<footer style="padding: 44px 28px; border-top: 1px solid rgba(255,255,255,.06)">
+<div style="max-width: 1240px; margin: 0 auto; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; font-size: 13px; color: #A89CA5">
+<img src="assets/joyryx-horizontal-solar-ember.svg" alt="JOYRYX" style="height: 20px">
+<span>Free and open source under the GNU GPL v3.</span>
+<a href="./" style="margin-left: auto; color: #C9BFC4; font-weight: 600">Back to the JOYRYX website</a>
+</div>
+</footer>
+</div>
+<script>
+(function () {
+  'use strict';
+  var KEY = '5178714a-92b8-4e6f-a848-b31d02cbfb44';
+  var T = {
+    idea: { c: '#FFCB70', k: 'IDEAS', tag: 'Idea', form: 'Tell me about your idea', send: 'Send my idea', sent: 'Idea received!', main: ['idea_title', 'idea_what'] },
+    feedback: { c: '#5CF2C4', k: 'FEEDBACK', tag: 'Feedback', form: 'Tell me what you think', send: 'Send my feedback', sent: 'Thanks for the feedback!', main: ['feedback_like', 'feedback_off'] },
+    bug: { c: '#F85149', k: 'ISSUES', tag: 'Bug', form: 'Tell me what went wrong', send: 'Send the report', sent: 'Report received!', main: ['bug_what'] } };
+  var RW = ['Not good yet', 'Needs work', 'It\u2019s okay', 'I like it', 'I love it'];
+  var $ = function (s, el) { return (el || document).querySelector(s); }, $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+  var st = { type: 'idea', want: 1, rate: 4, busy: false };
+  var show = function (name, on) { $$('[data-if="' + name + '"]').forEach(function (el) { el.hidden = !on; }); };
+  var field = function (n) { var el = $('[name="' + n + '"]'); return el ? (el.type === 'checkbox' ? (el.checked ? 'Yes' : 'No') : el.value.trim()) : ''; };
+
+  function paint() {
+    var cur = T[st.type];
+    $$('[data-card]').forEach(function (b) {
+      var id = b.getAttribute('data-card'), t = T[id], on = id === st.type;
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.style.borderColor = on ? t.c : 'rgba(255,255,255,.08)';
+      b.style.background = on ? 'linear-gradient(160deg, color-mix(in srgb, ' + t.c + ' 14%, #171017), #120C12)' : '#140E14';
+      b.style.boxShadow = on ? '0 30px 80px -30px ' + t.c : 'none';
+      var bar = $('[data-bar]', b); if (bar) bar.style.opacity = on ? '1' : '0';
+      var h = $('[data-hint]', b); if (h) h.textContent = on ? 'Selected' : 'Select';
+      $$('[data-if="t.selected"]', b).forEach(function (el) { el.hidden = !on; });
+    });
+    show('isIdea', st.type === 'idea'); show('isFeedback', st.type === 'feedback'); show('isBug', st.type === 'bug');
+    var ft = $('[data-formtitle]'); if (ft) ft.textContent = cur.form;
+    var chip = $('[data-chip]'); if (chip) { chip.textContent = cur.k; chip.style.color = cur.c; chip.style.background = 'color-mix(in srgb, ' + cur.c + ' 16%, transparent)'; chip.style.borderColor = 'color-mix(in srgb, ' + cur.c + ' 45%, transparent)'; }
+    var panel = $('[data-panel]'); if (panel) panel.style.boxShadow = '0 40px 90px -40px rgba(0,0,0,.9), 0 0 70px -40px ' + cur.c;
+    var sl = $('[data-sendlabel]'); if (sl) sl.lastChild.textContent = st.busy ? 'Sending\u2026' : cur.send;
+    var stt = $('[data-senttitle]'); if (stt) stt.textContent = cur.sent;
+    $$('[data-if="sent"] [style*="border: 3px solid"], [data-if="sent"] [style*="animation: pop"]').forEach(function (el) { if (el.style.border) el.style.borderColor = cur.c; else { el.style.background = cur.c; el.style.boxShadow = '0 20px 60px -14px ' + cur.c; } });
+    $$('[data-want]').forEach(function (b, i) { var on = i === st.want; b.setAttribute('aria-checked', on ? 'true' : 'false'); b.style.borderColor = on ? '#FFCB70' : 'rgba(255,255,255,.12)'; b.style.background = on ? 'color-mix(in srgb, #FFCB70 18%, #160F16)' : '#120C12'; b.style.color = on ? '#FFCB70' : '#C9BFC4'; });
+    $$('[data-rate]').forEach(function (b) { var n = +b.getAttribute('data-rate'), on = n <= st.rate; b.setAttribute('aria-checked', n === st.rate ? 'true' : 'false'); b.style.borderColor = on ? '#5CF2C4' : 'rgba(255,255,255,.12)'; b.style.background = on ? 'color-mix(in srgb, #5CF2C4 ' + (10 + n * 3) + '%, #160F16)' : '#120C12'; b.style.color = on ? '#5CF2C4' : '#7D7178'; });
+    var rw = $('[data-rateword]'); if (rw) rw.textContent = st.rate + ' out of 5: ' + RW[st.rate - 1];
+  }
+  function error(msg) { var e = $('[data-error]'); if (!e) return; e.textContent = msg || ''; e.style.display = msg ? 'block' : 'none'; }
+
+  $$('[data-card]').forEach(function (b) { b.addEventListener('click', function () { st.type = b.getAttribute('data-card'); error(''); show('notSent', true); show('sent', false); paint(); }); });
+  $$('[data-want]').forEach(function (b, i) { b.addEventListener('click', function () { st.want = i; paint(); }); });
+  $$('[data-rate]').forEach(function (b) { b.addEventListener('click', function () { st.rate = +b.getAttribute('data-rate'); paint(); }); });
+  var again = $('[data-again]'); if (again) again.addEventListener('click', function () { show('sent', false); show('notSent', true); });
+
+  var sendBtn = $('[data-send]');
+  if (sendBtn) sendBtn.addEventListener('click', function () {
+    if (st.busy) return;
+    var cur = T[st.type];
+    if (!cur.main.some(function (n) { return field(n); })) { error('Please write a little about it first.'); return; }
+    var email = field('email');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { error('That email address doesn\u2019t look right.'); return; }
+    var bot = $('[name="botcheck"]'); if (bot && bot.checked) return;
+    var first = field(cur.main[0]) || field(cur.main[1] || '') || '';
+    var data = { access_key: KEY, from_name: 'JOYRYX Help build', subject: '[' + cur.tag + '] ' + (first.length > 70 ? first.slice(0, 67) + '\u2026' : first), type: cur.tag, name: field('name') || 'Anonymous', credit_ok: field('credit_ok') };
+    if (email) { data.email = email; data.replyto = email; }
+    if (st.type === 'idea') { data.idea = field('idea_title'); data.what_it_would_do = field('idea_what'); data.why_it_helps = field('idea_why'); data.how_much_wanted = ['Nice to have', 'I\u2019d use it a lot', 'Must have'][st.want]; }
+    if (st.type === 'feedback') { data.rating = st.rate + ' out of 5 (' + RW[st.rate - 1] + ')'; data.likes = field('feedback_like'); data.could_be_better = field('feedback_off'); }
+    if (st.type === 'bug') { data.what_happened = field('bug_what'); data.expected = field('bug_expected'); data.steps = field('bug_steps'); data.joyryx_version = field('joyryx_version'); data.windows = field('windows'); data.controller = field('controller'); }
+    st.busy = true; error(''); paint();
+    fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json().catch(function () { return { success: r.ok }; }); })
+      .then(function (res) {
+        st.busy = false; paint();
+        if (!res || !res.success) { error('Sorry, it didn\u2019t send. Please try again in a minute.'); return; }
+        $$('[data-panel] input:not([type=checkbox]):not([name=botcheck]), [data-panel] textarea').forEach(function (el) { el.value = ''; });
+        var cr = $('[name="credit_ok"]'); if (cr) cr.checked = false;
+        show('notSent', false); show('sent', true);
+        var box = $('[data-panel]'); if (box) window.scrollTo({ top: box.getBoundingClientRect().top + window.scrollY - 190, behavior: 'smooth' });
+      })
+      .catch(function () { st.busy = false; paint(); error('Sorry, it didn\u2019t send. Check your internet connection and try again.'); });
+  });
+  paint();
+})();
+
+</script>
+</body>
+</html>

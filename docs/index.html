@@ -38,6 +38,13 @@ a{color:#FFF5ED;text-decoration:none}a:hover{color:#FFCB70}
 .sw{transition:transform .25s}.sw:hover{transform:scale(1.15)}
 .faq summary{list-style:none;cursor:pointer}.faq summary::-webkit-details-marker{display:none}
 @media (max-width:860px){.two{grid-template-columns:1fr !important}.hide-s{display:none !important}.h1x{font-size:52px !important}}
+.hbb::before{content:"";position:absolute;inset:-1.5px;border-radius:19.5px;z-index:-1;background:conic-gradient(from var(--hba,0deg),var(--ac),#FFCB70,#5CF2C4,var(--ac));animation:hbspin 4s linear infinite;opacity:.85}
+.hbb::after{content:"";position:absolute;inset:0;border-radius:18px;z-index:-1;background:#140E14}
+@property --hba{syntax:"<angle>";initial-value:0deg;inherits:false}
+@keyframes hbspin{to{--hba:360deg}}
+.hbb{transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}.hbb:hover{transform:translateY(-3px);box-shadow:0 18px 50px -16px var(--ac)}
+.hbb .hbb-ic svg{animation:hbtw 2.6s ease-in-out infinite}@keyframes hbtw{50%{transform:scale(1.15) rotate(12deg)}}
+.hbb .hbb-ar{transition:transform .3s}.hbb:hover .hbb-ar{transform:translateX(5px)}
 @media (prefers-reduced-motion: reduce){.jx *{animation:none !important;transition:none !important}}
 .hs{animation:hsPulse 1.8s ease-in-out infinite}
 @keyframes hsPulse{50%{box-shadow:0 0 34px var(--ac,#FF6542)}}
