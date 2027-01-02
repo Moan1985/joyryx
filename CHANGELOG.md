@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.11
+
+- **Console photos show on the Arcade's console cards again.** JOYRYX took each console's main picture from its Wikipedia article. Some articles now show two photos side by side, which gives no main picture, so JOYRYX kept its drawing and never tried again. Now:
+  - if the main picture doesn't work, JOYRYX tries a known free photo of the console, then the other photos in the article, and only uses freely licensed ones;
+  - a console without a photo is looked up again after a week instead of never, and consoles marked "no photo" by earlier versions are looked up again once.
+
 ## 0.3.10
 
 - **Zipped retro games are found.** A zip can hold a game for any console, so JOYRYX only counted zips inside a folder named exactly after a console, like `snes`. Whole sets in folders such as `snes-romset-ultra-us` were skipped. Now:
