@@ -176,7 +176,7 @@ contextBridge.exposeInMainWorld('rally', {
   gameFiles: (game) => ipcRenderer.invoke('game:files', game),
   steamAction: (appid, what) => ipcRenderer.invoke('game:steamAction', appid, what),
   onToast: on('toast'),
-  retroAddBios: (dir) => ipcRenderer.invoke('retro:addBios', dir), retroConsoleArt: (ids) => ipcRenderer.invoke('retro:consoleArt', ids),
+  retroAddBios: (dir) => ipcRenderer.invoke('retro:addBios', dir), retroConsoleArt: (ids) => ipcRenderer.invoke('retro:consoleArt', ids), retroSetConsoleArt: (id, file) => ipcRenderer.invoke('retro:setConsoleArt', id, file), retroClearConsoleArt: (id) => ipcRenderer.invoke('retro:clearConsoleArt', id),
   pcsx2Status: () => ipcRenderer.invoke('pcsx2:status'), pcsx2SetPath: (dir) => ipcRenderer.invoke('pcsx2:setPath', dir), pcsx2Install: () => ipcRenderer.invoke('pcsx2:install'), onPcsx2Progress: on('pcsx2:progress'),
   scrapeStart: (games, opts) => ipcRenderer.invoke('scrape:start', games, opts), scrapeStop: () => ipcRenderer.invoke('scrape:stop'), scrapeCandidates: (g, q) => ipcRenderer.invoke('scrape:candidates', g, q),
   scrapePick: (g, name) => ipcRenderer.invoke('scrape:pick', g, name), scrapeClear: (g) => ipcRenderer.invoke('scrape:clear', g), scrapeStats: (games) => ipcRenderer.invoke('scrape:stats', games), onScrape: on('scrape:progress'),

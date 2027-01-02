@@ -1005,6 +1005,13 @@
       if (a === 'ropen') return R.retroOpen(d.which || 'root').then((r) => toast(r && r.ok ? 'Opened ' + r.path + ' on the desktop' : 'Couldn\'t open that folder'));
       if (a === 'rimport') return J.openFolderPicker((dir) => doImport(dir));
       if (a === 'raddsys') return J.openFolderPicker((dir) => doImport(dir, d.sys));
+      if (o && o.type === 'rsys' && /^rf/.test(a)) return sysFilterAct(o, a, d);
+      if (a === 'rpic') return J.openFiles({ pick: ['image', 'gif'], startIcon: 'pics', title: 'Pick a picture for ' + rsys(d.sys).t, onPick: async (it) => {
+        const r = await R.retroSetConsoleArt(d.sys, it.path);
+        if (!r || r.error) return toast((r && r.error) || 'Couldn\'t use that picture');
+        RX.carts[d.sys] = r.file; toast(rsys(d.sys).t + ' uses your picture now'); render();
+      } });
+      if (a === 'rpicoff') return R.retroClearConsoleArt(d.sys).then((r) => { delete RX.carts[d.sys]; RX.cartsAsked[d.sys] = 0; toast(rsys(d.sys).t + ' is back to the default picture'); render(); });
       if (a === 'ropt') return cycleOpt(d.k, 1);
       if (a === 'rreset') return R.retroResetSystem(d.sys).then((i) => { RX.info = i; toast(rsys(d.sys).t + ' now uses your settings for all consoles'); render(); });
       if (a === 'rsysset') return openSub('arcade', { type: 'rset', sys: d.sys, parent: o || null });
@@ -1032,16 +1039,60 @@
     J.sfx('move');
     R.retroSetSettings({ [k]: v }, sys || undefined).then((i2) => { RX.info = i2; render(); });
   }
+  function sysFilterAct(o, a, d) {
+    J.sfx('move');
+    if (a === 'rfq') return J.openTextIn({ title: 'Search ' + rsys(o.id).t + ' games', sub: 'Type part of a name. Menu searches, ' + 'B goes back.', value: o.q || '',
+      done: (v) => { o.q = String(v || '').trim().slice(0, 60); o.letter = ''; render(); }, cancel: () => render() });
+    if (a === 'rff') o.f = d.f;
+    if (a === 'rfl') o.letter = o.letter === d.l ? '' : d.l;
+    if (a === 'rfsort') { const i = RSORT.findIndex((x) => x[0] === (o.sort || 'az')); o.sort = RSORT[(i + 1) % RSORT.length][0]; }
+    if (a === 'rfclear') { o.q = ''; o.letter = ''; o.f = 'all'; }
+    render();
+  }
+  // Search, filters and A–Z for a console's games, so a big collection is quick to get through.
+  const normT = (t) => String(t || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
+  const RF = [['all', 'All'], ['fav', 'Favorites'], ['played', 'Played'], ['new', 'Not played yet']];
+  const RSORT = [['az', 'A to Z'], ['recent', 'Recently played'], ['most', 'Most played']];
+  function sysFiltered(o, all) {
+    const f = o.f || 'all', L = o.letter || '', words = normT(o.q).split(' ').filter(Boolean);
+    let out = all.filter((g) => {
+      if (f === 'fav' && !S.fav[g.id]) return false;
+      if (f === 'played' && !g.lastPlayed) return false;
+      if (f === 'new' && g.lastPlayed) return false;
+      const n = normT(g.title);
+      if (L && (L === '#' ? /^[a-z]/.test(n) : !n.startsWith(L.toLowerCase()))) return false;
+      return words.every((w) => n.includes(w));
+    });
+    if (o.sort === 'recent') out = out.slice().sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0) || a.title.localeCompare(b.title));
+    if (o.sort === 'most') out = out.slice().sort((a, b) => (b.minutes || 0) - (a.minutes || 0) || a.title.localeCompare(b.title));
+    return out;
+  }
+  function sysTools(o, all) {
+    const chip = (a, label, on, data) => '<button class="pf pbtn rfChip' + (on ? ' sel' : '') + '" data-a="' + a + '"' + (data || '') + '><span>' + esc(label) + '</span></button>';
+    const busy = !!(o.q || o.letter || (o.f && o.f !== 'all'));
+    const sortName = (RSORT.find((x) => x[0] === (o.sort || 'az')) || RSORT[0])[1];
+    let h = '<div class="prow pgBtns rfBar">' +
+      '<button class="pf pbtn rfSearch' + (o.q ? ' sel' : '') + '" data-a="rfq" data-hint="Search">' + ic('M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5') + '<span>' + esc(o.q ? '“' + o.q + '”' : 'Search') + '</span></button>' +
+      RF.map((x) => chip('rff', x[1], (o.f || 'all') === x[0], ' data-f="' + x[0] + '"')).join('') +
+      chip('rfsort', 'Sort: ' + sortName, false, ' data-hint="Change order"') +
+      (busy ? chip('rfclear', 'Clear', false, ' data-hint="Show every game"') : '') + '</div>';
+    const have = new Set(all.map((g) => { const c = normT(g.title).charAt(0); return /[a-z]/.test(c) ? c.toUpperCase() : '#'; }));
+    const letters = ['#'].concat('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')).filter((c) => have.has(c));
+    if (all.length > 24 && letters.length > 1) h += '<div class="prow rfLetters">' + letters.map((c) => '<button class="pf rfLet' + (o.letter === c ? ' sel' : '') + '" data-a="rfl" data-l="' + c + '" data-hint="' + (o.letter === c ? 'Show all letters' : 'Games starting with ' + c) + '">' + c + '</button>').join('') + '</div>';
+    return h;
+  }
   function renderSystem(o) {
-    const x = rsys(o.id), list = (S.emu || []).filter((g) => g.system === o.id).sort((a, b) => a.title.localeCompare(b.title));
+    const x = rsys(o.id), all = (S.emu || []).filter((g) => g.system === o.id).sort((a, b) => a.title.localeCompare(b.title)), list = all;
     let h = '<header class="pgHero rsysHero" style="--sc:' + esc(x.c) + '"><div class="pgHeroMain"><span class="pgKick"><i></i>' + esc((x.maker || '').toUpperCase() + (x.year ? ' · ' + x.year : '')) + '</span><h1>' + esc(x.full || x.t) + '</h1><p>' +
       list.length + ' game' + (list.length === 1 ? '' : 's') + (x.builtin ? ' · plays inside JOYRYX' : x.standalone === 'pcsx2' ? ' · plays through PCSX2, full screen' : ' · plays through RetroArch') + '</p><div class="prow pgBtns">' +
       (list.length ? btn('rplay', 'Play ' + (list[0].title.length > 22 ? 'first game' : list[0].title), { primary: true, data: ' data-id="' + esc(list[0].id) + '"' }) : '') +
-      btn('raddsys', RX.importing ? 'Adding…' : 'Add ' + x.t + ' games', { icon: I.plus, data: ' data-sys="' + esc(o.id) + '"' }) + (x.standalone === 'pcsx2' ? btn('rps2', 'PS2 setup', { icon: I.shield }) : btn('rsysset', x.t + ' settings', { icon: I.brush, data: ' data-sys="' + esc(o.id) + '"' })) + btn('rscrape', 'Scrape art', { icon: I.layers, data: ' data-sys="' + esc(o.id) + '"' }) + btn('ropen', 'Open folder', { icon: I.disk, data: ' data-which="' + esc(o.id) + '"' }) + '</div></div>' +
+      btn('raddsys', RX.importing ? 'Adding…' : 'Add ' + x.t + ' games', { icon: I.plus, data: ' data-sys="' + esc(o.id) + '"' }) + (x.standalone === 'pcsx2' ? btn('rps2', 'PS2 setup', { icon: I.shield }) : btn('rsysset', x.t + ' settings', { icon: I.brush, data: ' data-sys="' + esc(o.id) + '"' })) + btn('rscrape', 'Scrape art', { icon: I.layers, data: ' data-sys="' + esc(o.id) + '"' }) + btn('ropen', 'Open folder', { icon: I.disk, data: ' data-which="' + esc(o.id) + '"' }) + btn('rpic', 'Console picture', { icon: I.image, data: ' data-sys="' + esc(o.id) + '"' }) + (String(RX.carts[o.id] || '').includes('.mine') ? btn('rpicoff', 'Default picture', { icon: I.back, data: ' data-sys="' + esc(o.id) + '"' }) : '') + '</div></div>' +
       '<div class="rsysArt' + ((RX.carts[o.id] || cartsWant(o.id)) ? ' photo' : '') + '">' + (RX.carts[o.id] ? '<span class="rsStage"><img src="' + esc(J.fileUrl(RX.carts[o.id])) + '" alt=""></span>' : (RDEV[x.family] || RDEV.cart)) + '</div><div class="rSpot" id="rSpot"></div></header>';
-    const cols = 6, rows = [];
-    for (let i = 0; i < list.length; i += cols) rows.push('<div class="prow pgGridRow rgrid" style="--cols:' + cols + '">' + list.slice(i, i + cols).map(retroCard).join('') + '</div>');
-    h += '<section class="pgSec"><h2 class="pgH"><i></i>Games <span>A plays · X details · Y favorite</span></h2>' + (rows.join('') || '<div class="pgEmpty">No ' + esc(x.t) + ' games yet. Choose Add ' + esc(x.t) + ' games and pick the folder your ' + esc(x.t) + ' games are in.</div>') + '</section>';
+    const shown = sysFiltered(o, all), cols = 6, rows = [];
+    for (let i = 0; i < shown.length; i += cols) rows.push('<div class="prow pgGridRow rgrid" style="--cols:' + cols + '">' + shown.slice(i, i + cols).map(retroCard).join('') + '</div>');
+    const count = shown.length === all.length ? '' : shown.length + ' of ' + all.length + ' · ';
+    h += '<section class="pgSec"><h2 class="pgH"><i></i>Games <span>' + count + 'A plays · X details · Y favorite</span></h2>' + (all.length ? sysTools(o, all) : '') +
+      (rows.join('') || (all.length ? '<div class="pgEmpty">No games match. Try fewer letters, or choose Clear.</div>' : '<div class="pgEmpty">No ' + esc(x.t) + ' games yet. Choose Add ' + esc(x.t) + ' games and pick the folder your ' + esc(x.t) + ' games are in.</div>')) + '</section>';
     return h;
   }
   function renderAch(o) {

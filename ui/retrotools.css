@@ -15,12 +15,12 @@
 
 /* console photos: the console on a bright showcase stage, so photos with white backgrounds look intentional */
 .rsys.photo .rsStage { flex: 1; margin: 1.4vh 1.2vw 0; border-radius: 14px; display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;
-  background: radial-gradient(ellipse at 50% 40%, #ffffff 0%, #eeeef3 55%, #d6d6de 100%); box-shadow: inset 0 -12px 24px rgba(0,0,0,.08), 0 10px 26px rgba(0,0,0,.45); }
-.rsys.photo .rsStage::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--sc); }
-.rsStage img { width: 88%; height: 86%; object-fit: contain; mix-blend-mode: multiply; transition: transform .4s cubic-bezier(.2,.8,.2,1); }
+  background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--sc) 34%, transparent) 0%, transparent 68%); }
+.rsys.photo .rsStage::after { content: none; }
+.rsStage img { width: 88%; height: 86%; object-fit: contain; filter: drop-shadow(0 14px 18px rgba(0,0,0,.55)); transition: transform .4s cubic-bezier(.2,.8,.2,1); }
 .rsys.photo.on .rsStage img { transform: scale(1.08) rotate(-1.5deg); }
 .rsys.photo .rsStripe { opacity: .35; }
-.rsysArt.photo .rsStage { width: 100%; aspect-ratio: 4 / 3; border-radius: 18px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #fff, #e6e6ec 70%, #cfcfd8); box-shadow: 0 18px 44px rgba(0,0,0,.55), 0 0 0 3px color-mix(in srgb, var(--sc) 60%, transparent); }
+.rsysArt.photo .rsStage { width: 100%; aspect-ratio: 4 / 3; border-radius: 18px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--sc) 38%, transparent) 0%, transparent 70%); }
 
 /* ---------------- Scraper ---------------- */
 .scScreen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 4vw; padding: 7vh 5vw 11vh; align-items: start; overflow: hidden;
@@ -119,3 +119,13 @@ body.calm .scBeam { animation: none; top: 50%; }
 .apTag { position: absolute; top: 1.2vh; left: 1.2vh; z-index: 3; padding: .3vh 1vh; border-radius: 999px; background: #7B4DFF; color: #fff; font: 800 clamp(9px, 1.2vh, 20px) Bahnschrift, sans-serif; letter-spacing: .12em; font-style: normal; }
 .apTag.mk { background: var(--accent); color: var(--on-accent); }
 .apNote { text-align: center; color: var(--muted); margin: 1.6vh 0 0; }
+
+/* Console page: search, filters and A–Z */
+.rfBar { margin: 0 0 1.2vh; gap: .7vw; }
+.rfBar .pbtn { padding: .9vh 1.2vw; font-size: 1.5vh; }
+.pgBtns .pbtn.rfChip.sel, .pgBtns .pbtn.rfSearch.sel { background: color-mix(in srgb, var(--accent, #C28BFF) 30%, rgba(0,0,0,.2)); border-color: var(--accent, #C28BFF); color: #fff; }
+.rfSearch { min-width: 14vw; justify-content: flex-start; }
+.rfSearch span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 22vw; }
+.rfLetters { display: flex; flex-wrap: wrap; gap: .4vw; margin: 0 0 2vh; }
+.rfLet { min-width: 2.6vw; height: 4.2vh; padding: 0 .5vw; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); color: #E9E2EC; font: 700 1.6vh/1 inherit; cursor: pointer; }
+.rfLetters .rfLet.sel { background: var(--accent, #C28BFF); color: #140E1C; border-color: transparent; }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.12
+
+- **New console pictures.** The Wikipedia photos from 0.3.11 were sometimes the wrong device (a PC for the SNES, an iPod for the N64). JOYRYX now uses [system_images](https://github.com/dmmarti/system_images), a community collection of console pictures with see-through backgrounds made for game front ends. Every console JOYRYX supports has one. The wrong photos are cleared out by themselves.
+- **Your own console picture.** On a console's page, **Console picture** lets you pick any PNG, JPG, WebP or GIF with the controller. JOYRYX keeps a copy, so it stays even if you move the original. **Default picture** goes back.
+- **Find games quicker on a console's page:**
+  - **Search:** type part of a name with the controller's on-screen keyboard or a real keyboard. "mega x" finds Mega Man X and X2;
+  - **Filters:** All, Favorites, Played, Not played yet;
+  - **Sort:** A to Z, Recently played or Most played;
+  - **A to Z:** pick a letter to show only games starting with it (# for numbers). Only letters that have games are shown;
+  - **Clear** shows every game again, and the heading says how many are showing ("12 of 608").
+- A real keyboard now types into every JOYRYX typing box (search, rename, notes), instead of its letters acting as shortcuts.
+
 ## 0.3.11
 
 - **Console photos show on the Arcade's console cards again.** JOYRYX took each console's main picture from its Wikipedia article. Some articles now show two photos side by side, which gives no main picture, so JOYRYX kept its drawing and never tried again. Now:

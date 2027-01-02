@@ -20,14 +20,14 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("JOYRYX")]
 [assembly: AssemblyCompany("Moan1985")]
 [assembly: AssemblyCopyright("JOYRYX contributors, GPL-3.0")]
-[assembly: AssemblyVersion("0.3.11.0")]
-[assembly: AssemblyFileVersion("0.3.11.0")]
+[assembly: AssemblyVersion("0.3.12.0")]
+[assembly: AssemblyFileVersion("0.3.12.0")]
 
 namespace JoyryxSetup
 {
     static class Info
     {
-        public const string Version = "0.3.11";
+        public const string Version = "0.3.12";
         public const string AppExe = "JOYRYX.exe";
         public const string UninstallExe = "Uninstall JOYRYX.exe";
         public const string ListFile = "uninstall.dat";

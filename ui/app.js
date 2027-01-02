@@ -4230,6 +4230,12 @@
       if (e.key === 'Escape') { e.preventDefault(); setup = null; closeOv(); toast('Controller setup cancelled'); }
       return;
     }
+    // Typing boxes (search, rename, notes…): a real keyboard types into them; arrows still move the on-screen keyboard
+    if (S.ov && S.ov.type === 'textin' && kbTarget && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      if (e.key.length === 1) { e.preventDefault(); kbTarget.type(e.key); return; }
+      if (e.key === 'Backspace') { e.preventDefault(); kbTarget.key('Backspace'); return; }
+      if (e.key === 'Enter') { e.preventDefault(); kbTarget.key('Enter'); return; }
+    }
     if (e.key === 'F11') { e.preventDefault(); R.win('fullscreen'); return; }
     if (e.ctrlKey && e.shiftKey && (e.key === 'M' || e.key === 'm')) { e.preventDefault(); R.win('nextDisplay'); return; }
     if ((e.key === 'c' || e.key === 'C') && !S.ov) { e.preventDefault(); startSetup(activePad()); return; }

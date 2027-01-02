@@ -496,6 +496,8 @@ ipcMain.handle('scrape:pick', async (_e, g, name) => { try { return await scrape
 ipcMain.handle('scrape:clear', async (_e, g) => scraper.clear(g));
 ipcMain.handle('scrape:stats', async (_e, games) => scraper.stats(Array.isArray(games) ? games : []));
 ipcMain.handle('retro:consoleArt', async (_e, ids) => consoleart.many((Array.isArray(ids) ? ids : []).map(String).slice(0, 40)));
+ipcMain.handle('retro:setConsoleArt', async (_e, id, file) => { try { return consoleart.setMine(String(id || ''), String(file || '')); } catch (e) { return { error: 'Couldn\'t copy that picture' }; } });
+ipcMain.handle('retro:clearConsoleArt', async (_e, id) => consoleart.clearMine(String(id || '')));
 ipcMain.handle('emu:list', async (_e, dir) => emulators.listDir(dir));
 ipcMain.handle('emu:addFolder', async (_e, dir) => {
   if (!dir || !fs.existsSync(dir)) return emuInfo();
