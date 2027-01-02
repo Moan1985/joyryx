@@ -77,7 +77,7 @@ contextBridge.exposeInMainWorld('rally', {
   emuInstallCore: (sys) => ipcRenderer.invoke('emu:installCore', sys),
   emuLaunch: (game) => ipcRenderer.invoke('emu:launch', game),
   retroInfo: () => ipcRenderer.invoke('retro:info'), retroSetSettings: (patch, sysId) => ipcRenderer.invoke('retro:setSettings', patch, sysId),
-  retroResetSystem: (sysId) => ipcRenderer.invoke('retro:resetSystem', sysId), retroImport: (dir) => ipcRenderer.invoke('retro:import', dir),
+  retroResetSystem: (sysId) => ipcRenderer.invoke('retro:resetSystem', sysId), retroImport: (dir, sys) => ipcRenderer.invoke('retro:import', dir, sys),
   retroAllStates: (games) => ipcRenderer.invoke('retro:allStates', games), retroOpen: (which) => ipcRenderer.invoke('retro:open', which),
   onRetroInfo: (fn) => ipcRenderer.on('retro:info', (_e, i) => fn(i)),
   onEmuCore: on('emu:core'),

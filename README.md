@@ -75,6 +75,8 @@ The long code it prints should match the one on the release page exactly.
 
 ## What's new
 
+**0.3.10:** Zipped retro games are found wherever they are, and each console's Add games button picks your own folder.
+
 **0.3.9:** Every controller works in retro games, wired or Bluetooth, and Pause › Controls lets you change the button layout for each console or teach JOYRYX a new controller.
 
 **0.3.8:** A redesigned Store spotlight.

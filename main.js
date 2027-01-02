@@ -595,7 +595,7 @@ ipcMain.on('retro:quitNow', (e) => { if (retro.isSender(e)) retro.closeNow(); })
 ipcMain.handle('retro:info', async () => retro.info());
 ipcMain.handle('retro:setSettings', async (_e, patch, sysId) => retro.setSettings(patch, sysId));
 ipcMain.handle('retro:resetSystem', async (_e, sysId) => retro.resetSystem(sysId));
-ipcMain.handle('retro:import', async (_e, dir) => retro.importFrom(dir));
+ipcMain.handle('retro:import', async (_e, dir, sys) => retro.importFrom(dir, typeof sys === 'string' ? sys : null));
 ipcMain.handle('retro:addBios', async (_e, dir) => retro.addBios(String(dir || '')));
 // PCSX2 (PlayStation 2)
 const pcsx2Status = () => { const p = pcsx2.find(settings); const bd = retro.info().biosDir; return { found: !!p, own: !!(p && p.own), path: p ? p.exe : '', setUp: p ? pcsx2.setUp(p) : false, bios: pcsx2.biosIn([bd, path.join(bd, 'ps2')]).map((f) => path.basename(f)) }; };

@@ -8,6 +8,7 @@ const { pathToFileURL } = require('url');
 const { BrowserWindow, net, session, screen } = require('electron');
 const RS = require('./retro-systems');
 const PS2 = require('./pcsx2');
+const ZS = require('./zipsniff');
 
 const SCHEME = 'joyryx-retro';
 const PARTITION = 'persist:joyryx-retro';
@@ -221,7 +222,10 @@ function systemForFolder(name) {
   const s = RS.SYSTEMS.find((x) => x.id === n || x.t.toLowerCase() === n || x.full.toLowerCase() === n);
   return s || (RS.ALIASES[n] ? sysById(RS.ALIASES[n]) : null);
 }
-async function importFrom(dir) {
+// A folder named after a console, exactly or inside a longer name ("snes-romset-ultra-us").
+const guessFolder = (name) => systemForFolder(name) || ZS.folderGuess(name, systemForFolder);
+async function importFrom(dir, forceSys) {
+  const forced = forceSys ? sysById(forceSys) : null;
   if (!dir || !exists(dir)) return { error: 'That folder is gone' };
   const R = root(), res = { copied: 0, bios: 0, already: 0, unknown: [], bySystem: {} };
   const biosNames = new Set(RS.SYSTEMS.flatMap((s) => (s.bios || []).flatMap((b) => b.files.map((f) => f.toLowerCase()))));
@@ -237,18 +241,20 @@ async function importFrom(dir) {
     const names = ents.map((e) => e.name.toLowerCase());
     for (const e of ents) {
       const full = path.join(d, e.name);
-      if (e.isDirectory()) { if (!/^(saves|states|\$)/i.test(e.name)) await walk(full, depth + 1, systemForFolder(e.name) || sys); continue; }
+      if (e.isDirectory()) { if (!/^(saves|states|\$)/i.test(e.name)) await walk(full, depth + 1, systemForFolder(e.name) || sys || ZS.folderGuess(e.name, systemForFolder)); continue; }
       const low = e.name.toLowerCase(), ext = path.extname(low).slice(1);
       if (biosNames.has(low) || (/\.bin$/i.test(low) && PS2.isPs2Bios(full))) { if (await copyTo(full, path.join(R, 'bios'))) res.bios++; continue; }
       let s = sys && (sys.ext.includes(ext) || RS.SHARED_EXT.includes(ext)) ? sys : null;
       if (!s) s = RS.SYSTEMS.find((x) => x.ext.includes(ext)) || null;
+      if (ext === 'zip') s = ZS.zipSystem(full, RS.SYSTEMS, RS.SHARED_EXT) || s; // what's inside wins over the folder
+      if (!s && forced && (forced.ext.includes(ext) || ['zip', '7z'].includes(ext))) s = forced;
       if (!s) { if (RS.SHARED_EXT.includes(ext) && res.unknown.length < 40) res.unknown.push(e.name); continue; }
       if (ext === 'bin' && names.some((n) => n.endsWith('.cue'))) continue; // copied with its .cue
       if (await copyTo(full, path.join(R, s.id))) { res.copied++; res.bySystem[s.t] = (res.bySystem[s.t] || 0) + 1; }
       if (['cue', 'gdi', 'm3u'].includes(ext)) for (const f of Object.values(discFiles(full))) await copyTo(f, path.join(R, s.id));
     }
   };
-  await walk(dir, 0, systemForFolder(path.basename(dir)));
+  await walk(dir, 0, guessFolder(path.basename(dir)) || forced);
   return res;
 }
 

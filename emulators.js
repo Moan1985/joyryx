@@ -20,6 +20,7 @@ const DB = { nes: 'Nintendo - Nintendo Entertainment System', snes: 'Nintendo - 
   wswan: 'Bandai - WonderSwan Color', '3do': 'The 3DO Company - 3DO', arcade: 'FBNeo - Arcade Games' };
 const SYSTEMS = RS.SYSTEMS.map((x) => ({ id: x.id, t: x.t, db: DB[x.id] || x.full, ext: x.ext, core: x.ra || '', builtin: x.core || '', c: x.c }));
 const SHARED_EXT = RS.SHARED_EXT;
+const ZS = require('./zipsniff');
 const ALIASES = RS.ALIASES;
 
 const BUILDBOT = 'https://buildbot.libretro.com/nightly/windows/x86_64/latest/';
@@ -64,12 +65,13 @@ function scan(folders) {
     const names = new Set(entries.map((e) => e.name.toLowerCase()));
     for (const e of entries) {
       const full = path.join(dir, e.name);
-      if (e.isDirectory()) { if (depth === 0 && /^(bios|saves|states)$/i.test(e.name)) continue; walk(full, depth + 1, systemForFolder(e.name) || sys); continue; }
+      if (e.isDirectory()) { if (depth === 0 && /^(bios|saves|states)$/i.test(e.name)) continue; walk(full, depth + 1, systemForFolder(e.name) || sys || ZS.folderGuess(e.name, systemForFolder)); continue; }
       const ext = path.extname(e.name).slice(1).toLowerCase();
       if (!ext) continue;
       let s = sys;
       if (s && !(s.ext.includes(ext) || SHARED_EXT.includes(ext))) s = null;
       if (!s) s = SYSTEMS.find((x) => x.ext.includes(ext)) || null;
+      if (ext === 'zip') s = ZS.zipSystem(full, SYSTEMS, SHARED_EXT) || s; // what's inside wins over the folder
       if (ext === 'bin' && [...names].some((n) => n.endsWith('.cue'))) continue; // the .cue file starts the game
       // disc images: the disc itself says which console it is for (a PS2 game in the wrong folder, or loose)
       if (DISC_EXT.includes(ext)) { const id = discid.sniff(full); if (id) s = SYSTEMS.find((x) => x.id === id) || s; else if (!s || ext === 'bin') continue; }
@@ -81,7 +83,7 @@ function scan(folders) {
       games.push({ id, launcher: 'emu', system: s.id, systemName: s.t, title: cleanTitle(e.name), file: full, installDir: '', art: { cover: thumbUrl(s, e.name) }, minutes: 0, lastPlayed: 0 });
     }
   };
-  for (const f of folders) if (exists(f)) walk(f, 0, systemForFolder(path.basename(f)));
+  for (const f of folders) if (exists(f)) walk(f, 0, systemForFolder(path.basename(f)) || ZS.folderGuess(path.basename(f), systemForFolder));
   games.sort((a, b) => a.title.localeCompare(b.title));
   return games;
 }

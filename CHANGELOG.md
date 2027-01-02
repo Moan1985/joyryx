@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.10
+
+- **Zipped retro games are found.** A zip can hold a game for any console, so JOYRYX only counted zips inside a folder named exactly after a console, like `snes`. Whole sets in folders such as `snes-romset-ultra-us` were skipped. Now:
+  - JOYRYX looks inside each zip (only its list of files, not the whole game), so a zip with a .sfc or .smc file in it counts as SNES wherever it is;
+  - a console's name anywhere in a folder's name counts, like `snes-romset-ultra-us`, `Super Nintendo ROMs` or `[PS1] collection`.
+- **Add SNES games (and every other console's Add button) now asks for your folder** and copies every game in it into JOYRYX, even when the folder's name doesn't say which console. Before, the button only opened JOYRYX's own empty folder. **Open folder** is next to it.
+
 ## 0.3.9
 
 - **Every controller works in retro games, wired or Bluetooth.** Some controllers, often over Bluetooth, report their buttons in an unusual order. The pause menu's D-pad didn't work with them (only the stick did), and Start never reached the game, so games sat on their title screen. JOYRYX Retro now reads every connected controller itself and translates each one to the standard layout:

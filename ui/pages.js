@@ -1004,16 +1004,18 @@
       if (a === 'scan') { toast('Looking for games…'); return J.loadEmu(true).then(() => retroLoad(true)).then(() => render()); }
       if (a === 'ropen') return R.retroOpen(d.which || 'root').then((r) => toast(r && r.ok ? 'Opened ' + r.path + ' on the desktop' : 'Couldn\'t open that folder'));
       if (a === 'rimport') return J.openFolderPicker((dir) => doImport(dir));
+      if (a === 'raddsys') return J.openFolderPicker((dir) => doImport(dir, d.sys));
       if (a === 'ropt') return cycleOpt(d.k, 1);
       if (a === 'rreset') return R.retroResetSystem(d.sys).then((i) => { RX.info = i; toast(rsys(d.sys).t + ' now uses your settings for all consoles'); render(); });
       if (a === 'rsysset') return openSub('arcade', { type: 'rset', sys: d.sys, parent: o || null });
       if (a === 'files') return J.openFiles({ dir: (RX.info && RX.info.root) || (S.emuInfo && S.emuInfo.root) || '', title: 'Game files' });
     }
   };
-  async function doImport(dir) {
-    go('arcade'); RX.importing = dir; render();
+  async function doImport(dir, sys) {
+    if (!sys) go('arcade');
+    RX.importing = dir; render();
     toast('Copying your games into JOYRYX…', 8000);
-    let r; try { r = await R.retroImport(dir); } catch (e) { r = { error: String(e) }; }
+    let r; try { r = await R.retroImport(dir, sys || null); } catch (e) { r = { error: String(e) }; }
     RX.importing = false;
     if (r.error) { toast(r.error); return render(); }
     await J.loadEmu(false); await retroLoad(true);
@@ -1035,11 +1037,11 @@
     let h = '<header class="pgHero rsysHero" style="--sc:' + esc(x.c) + '"><div class="pgHeroMain"><span class="pgKick"><i></i>' + esc((x.maker || '').toUpperCase() + (x.year ? ' · ' + x.year : '')) + '</span><h1>' + esc(x.full || x.t) + '</h1><p>' +
       list.length + ' game' + (list.length === 1 ? '' : 's') + (x.builtin ? ' · plays inside JOYRYX' : x.standalone === 'pcsx2' ? ' · plays through PCSX2, full screen' : ' · plays through RetroArch') + '</p><div class="prow pgBtns">' +
       (list.length ? btn('rplay', 'Play ' + (list[0].title.length > 22 ? 'first game' : list[0].title), { primary: true, data: ' data-id="' + esc(list[0].id) + '"' }) : '') +
-      btn('ropen', 'Add ' + x.t + ' games', { icon: I.plus, data: ' data-which="' + esc(o.id) + '"' }) + (x.standalone === 'pcsx2' ? btn('rps2', 'PS2 setup', { icon: I.shield }) : btn('rsysset', x.t + ' settings', { icon: I.brush, data: ' data-sys="' + esc(o.id) + '"' })) + btn('rscrape', 'Scrape art', { icon: I.layers, data: ' data-sys="' + esc(o.id) + '"' }) + '</div></div>' +
+      btn('raddsys', RX.importing ? 'Adding…' : 'Add ' + x.t + ' games', { icon: I.plus, data: ' data-sys="' + esc(o.id) + '"' }) + (x.standalone === 'pcsx2' ? btn('rps2', 'PS2 setup', { icon: I.shield }) : btn('rsysset', x.t + ' settings', { icon: I.brush, data: ' data-sys="' + esc(o.id) + '"' })) + btn('rscrape', 'Scrape art', { icon: I.layers, data: ' data-sys="' + esc(o.id) + '"' }) + btn('ropen', 'Open folder', { icon: I.disk, data: ' data-which="' + esc(o.id) + '"' }) + '</div></div>' +
       '<div class="rsysArt' + ((RX.carts[o.id] || cartsWant(o.id)) ? ' photo' : '') + '">' + (RX.carts[o.id] ? '<span class="rsStage"><img src="' + esc(J.fileUrl(RX.carts[o.id])) + '" alt=""></span>' : (RDEV[x.family] || RDEV.cart)) + '</div><div class="rSpot" id="rSpot"></div></header>';
     const cols = 6, rows = [];
     for (let i = 0; i < list.length; i += cols) rows.push('<div class="prow pgGridRow rgrid" style="--cols:' + cols + '">' + list.slice(i, i + cols).map(retroCard).join('') + '</div>');
-    h += '<section class="pgSec"><h2 class="pgH"><i></i>Games <span>A plays · X details · Y favorite</span></h2>' + (rows.join('') || '<div class="pgEmpty">No ' + esc(x.t) + ' games yet. Choose Add ' + esc(x.t) + ' games, put the files in the folder that opens, then Rescan.</div>') + '</section>';
+    h += '<section class="pgSec"><h2 class="pgH"><i></i>Games <span>A plays · X details · Y favorite</span></h2>' + (rows.join('') || '<div class="pgEmpty">No ' + esc(x.t) + ' games yet. Choose Add ' + esc(x.t) + ' games and pick the folder your ' + esc(x.t) + ' games are in.</div>') + '</section>';
     return h;
   }
   function renderAch(o) {
